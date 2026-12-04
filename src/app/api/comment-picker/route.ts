@@ -49,19 +49,43 @@ export async function POST(req: Request) {
 
         if (getConfiguredYouTubeApiKeys().length === 0) {
             return NextResponse.json(
-                { error: "Server configuration error" },
-                { status: 500 }
+                { error: "YouTube comment loading is temporarily unavailable. Please try again later." },
+                { status: 503 }
             );
         }
 
+        type CommentThreadItem = {
+            id?: string;
+            snippet?: {
+                topLevelComment?: {
+                    snippet?: {
+                        textDisplay?: string;
+                        authorDisplayName?: string;
+                        authorProfileImageUrl?: string;
+                        authorChannelUrl?: string;
+                        publishedAt?: string;
+                        likeCount?: number;
+                    };
+                };
+            };
+        };
+
         type CommentThreadsPage = {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            items?: any[];
+            items?: CommentThreadItem[];
             nextPageToken?: string;
         };
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const allComments: any[] = [];
+        interface NormalizedComment {
+            id: string;
+            text: string;
+            authorDisplayName: string;
+            authorProfileImageUrl: string;
+            authorChannelUrl: string;
+            publishedAt: string;
+            likeCount: number;
+        }
+
+        const allComments: NormalizedComment[] = [];
         let nextPageToken: string | null = "";
         const maxComments = 2000; // Safety limit
         let fetchedCount = 0;
@@ -77,30 +101,41 @@ export async function POST(req: Request) {
 
             if (!apiRes.ok) {
                 const rawErr = apiRes.rawError as { error?: { errors?: Array<{ reason?: string }> } } | undefined;
-                if (rawErr?.error?.errors?.[0]?.reason === "commentsDisabled") {
+                if (rawErr?.error?.errors?.some((e) => e.reason === "commentsDisabled")) {
                     return NextResponse.json(
                         { error: "Comments are disabled for this video." },
                         { status: 400 }
                     );
                 }
+                if (apiRes.quotaExhausted || apiRes.status >= 500 || apiRes.status === 429) {
+                    return NextResponse.json(
+                        { error: "YouTube comment loading is temporarily unavailable. Please try again later." },
+                        { status: 503 }
+                    );
+                }
                 return NextResponse.json(
-                    { error: "YouTube API error" },
+                    { error: "Could not load comments for this video." },
                     { status: apiRes.status }
                 );
             }
             const data: CommentThreadsPage = apiRes.data;
 
             if (Array.isArray(data.items)) {
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const comments = data.items.map((item: any) => ({
-                    id: item.id,
-                    text: item.snippet.topLevelComment.snippet.textDisplay,
-                    authorDisplayName: item.snippet.topLevelComment.snippet.authorDisplayName,
-                    authorProfileImageUrl: item.snippet.topLevelComment.snippet.authorProfileImageUrl,
-                    authorChannelUrl: item.snippet.topLevelComment.snippet.authorChannelUrl,
-                    publishedAt: item.snippet.topLevelComment.snippet.publishedAt,
-                    likeCount: item.snippet.topLevelComment.snippet.likeCount,
-                }));
+                const comments = data.items
+                    .map((item): NormalizedComment | null => {
+                        const s = item?.snippet?.topLevelComment?.snippet;
+                        if (!s) return null;
+                        return {
+                            id: item?.id ?? "",
+                            text: s.textDisplay ?? "",
+                            authorDisplayName: s.authorDisplayName ?? "YouTube User",
+                            authorProfileImageUrl: s.authorProfileImageUrl ?? "",
+                            authorChannelUrl: s.authorChannelUrl ?? "",
+                            publishedAt: s.publishedAt ?? "",
+                            likeCount: typeof s.likeCount === "number" ? s.likeCount : 0,
+                        };
+                    })
+                    .filter((comment): comment is NormalizedComment => Boolean(comment));
                 allComments.push(...comments);
                 fetchedCount += comments.length;
             }

@@ -20,6 +20,71 @@ interface CalendarEntry {
     type: "Tutorial" | "Vlog" | "Short" | "Review" | "Other";
 }
 
+function extractCalendarJson(text: string): unknown {
+    try {
+        return JSON.parse(text);
+    } catch {
+        // Fallback: scan balanced JSON object or array blocks (skipping prose brackets like "[1]")
+    }
+
+    const isCalendarCandidate = (val: unknown): boolean => {
+        if (Array.isArray(val)) {
+            return val.some((item) => typeof item === "object" && item !== null && !Array.isArray(item));
+        }
+        if (typeof val === "object" && val !== null) {
+            const record = val as Record<string, unknown>;
+            return Array.isArray(record.calendar);
+        }
+        return false;
+    };
+
+    for (let start = 0; start < text.length; start++) {
+        const ch = text[start];
+        if (ch !== "{" && ch !== "[") continue;
+
+        const stack: string[] = [];
+        let inString = false;
+        let escaped = false;
+
+        for (let i = start; i < text.length; i++) {
+            const cur = text[i];
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (cur === "\\") {
+                    escaped = true;
+                } else if (cur === '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            if (cur === '"') {
+                inString = true;
+            } else if (cur === "{" || cur === "[") {
+                stack.push(cur === "{" ? "}" : "]");
+            } else if (cur === "}" || cur === "]") {
+                const expected = stack.pop();
+                if (cur !== expected) {
+                    break;
+                }
+                if (stack.length === 0) {
+                    try {
+                        const candidate: unknown = JSON.parse(text.slice(start, i + 1));
+                        if (isCalendarCandidate(candidate)) {
+                            return candidate;
+                        }
+                    } catch {
+                        // Continue scanning later candidates
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    throw new SyntaxError("No valid calendar JSON found in response");
+}
+
 const frequencyOptions = [
     { value: "daily", label: "Daily (7 videos/week)" },
     { value: "weekly", label: "Weekly (1 video/week)" },
@@ -51,10 +116,13 @@ export default function ContentCalendarGenerator() {
         setCalendar([]);
         setError("");
 
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
         try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 45000);
-            const dayCount = parseInt(days, 10) || 30;
+            timeoutId = setTimeout(() => controller.abort(), 45000);
+            const parsedDays = parseInt(days, 10);
+            const dayCount = Math.min(90, Math.max(7, Number.isFinite(parsedDays) ? parsedDays : 30));
 
             const response = await fetch("/api/generate", {
                 method: "POST",
@@ -73,53 +141,91 @@ export default function ContentCalendarGenerator() {
                 signal: controller.signal,
             });
 
-            clearTimeout(timeoutId);
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (!response.ok || data.error) {
-                setError(data.error || "Failed to generate calendar. Please try again.");
+            if (!response.ok || !data || data.error) {
+                setError(data?.error || "Failed to generate calendar. Please try again.");
                 return;
             }
 
-            increment("youtube-content-calendar-generator");
+            const resultStr = typeof data.result === "string"
+                ? data.result
+                : data.result && typeof data.result === "object"
+                    ? JSON.stringify(data.result)
+                    : "";
+            const cleaned = resultStr.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
 
-            let resultStr = data.result || "";
-            resultStr = resultStr.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
-
-            // Prefer first JSON array/object if the model wrapped it in prose
-            const arrayMatch = resultStr.match(/\[[\s\S]*\]/);
-            const objectMatch = resultStr.match(/\{[\s\S]*\}/);
-            if (arrayMatch) resultStr = arrayMatch[0];
-            else if (objectMatch) resultStr = objectMatch[0];
-
+            let parsed: unknown;
             try {
-                const parsed = JSON.parse(resultStr);
-                if (Array.isArray(parsed)) {
-                    setCalendar(parsed);
-                } else if (typeof parsed === "object" && parsed.calendar) {
-                    setCalendar(parsed.calendar);
-                } else {
-                    throw new Error("Invalid format");
-                }
-
-                // Save to Cloud History
-                const historyContent = Array.isArray(parsed) ? { calendar: parsed } : parsed;
-                try {
-                    await saveHistory('youtube-content-calendar-generator', {
-                        niche,
-                        frequency,
-                        days,
-                        result: historyContent
-                    });
-                } catch (error) {
-                    console.error("Failed to save to cloud history:", error);
-                }
-
+                parsed = extractCalendarJson(cleaned);
             } catch (e) {
                 console.error("Parsing error", e);
-                setError(
-                    "Could not parse the calendar response. Please try generating again.",
-                );
+                setError("Could not parse the calendar response. Please try generating again.");
+                return;
+            }
+
+            const rawItems = Array.isArray(parsed)
+                ? parsed
+                : parsed && typeof parsed === "object" && Array.isArray((parsed as Record<string, unknown>).calendar)
+                    ? (parsed as { calendar: unknown[] }).calendar
+                    : null;
+
+            if (!rawItems) {
+                setError("Could not parse the calendar response. Please try generating again.");
+                return;
+            }
+
+            const normalizeType = (val: unknown): CalendarEntry["type"] => {
+                if (typeof val !== "string") return "Other";
+                const lower = val.trim().toLowerCase();
+                if (lower === "tutorial") return "Tutorial";
+                if (lower === "vlog") return "Vlog";
+                if (lower === "short" || lower === "shorts") return "Short";
+                if (lower === "review") return "Review";
+                return "Other";
+            };
+
+            const normalized: CalendarEntry[] = rawItems
+                .map((item: unknown, idx: number) => {
+                    const obj = typeof item === "object" && item !== null ? (item as Record<string, unknown>) : {};
+                    const title = typeof obj.title === "string" ? obj.title.trim() : "";
+                    const rawDay =
+                        typeof obj.day === "number" || (typeof obj.day === "string" && obj.day.trim() !== "")
+                            ? Number(obj.day)
+                            : NaN;
+                    const hasValidDay = Number.isFinite(rawDay) && rawDay >= 1;
+                    const hasValidType = typeof obj.type === "string" && obj.type.trim().length > 0;
+                    if (!title || (!hasValidDay && !hasValidType)) {
+                        return null;
+                    }
+                    const day = hasValidDay ? Math.round(rawDay) : idx + 1;
+                    return {
+                        day,
+                        title,
+                        type: normalizeType(obj.type),
+                    };
+                })
+                .filter((entry): entry is CalendarEntry => entry !== null);
+
+            if (normalized.length === 0) {
+                setError("No valid calendar entries were returned. Please try generating again.");
+                return;
+            }
+
+            setCalendar(normalized);
+            // Increment strictly AFTER verified parsing and non-empty validation
+            increment("youtube-content-calendar-generator");
+
+            // Save to Cloud History
+            try {
+                await saveHistory("youtube-content-calendar-generator", {
+                    niche: niche.trim(),
+                    frequency,
+                    days: String(dayCount),
+                    result: { calendar: normalized },
+                });
+            } catch (histError) {
+                console.error("Failed to save to cloud history:", histError);
             }
         } catch (err) {
             console.error("Generation error:", err);
@@ -129,6 +235,7 @@ export default function ContentCalendarGenerator() {
                     : "Failed to generate calendar. Please try again.",
             );
         } finally {
+            if (timeoutId) clearTimeout(timeoutId);
             setLoading(false);
         }
     };
@@ -154,38 +261,47 @@ export default function ContentCalendarGenerator() {
                 <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
                 {/* Input Section */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div className="md:col-span-2">
+                <form
+                    noValidate
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleGenerate();
+                    }}
+                    className="space-y-4"
+                >
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="md:col-span-2">
+                            <Input
+                                label="Channel Niche"
+                                placeholder="e.g., Tech tutorials, Travel vlogs"
+                                value={niche}
+                                onChange={(e) => setNiche(e.target.value)}
+                            />
+                        </div>
+                        <Select
+                            label="Posting Frequency"
+                            options={frequencyOptions}
+                            value={frequency}
+                            onChange={(e) => setFrequency(e.target.value)}
+                        />
                         <Input
-                            label="Channel Niche"
-                            placeholder="e.g., Tech tutorials, Travel vlogs"
-                            value={niche}
-                            onChange={(e) => setNiche(e.target.value)}
+                            type="number"
+                            label="Number of Days"
+                            placeholder="30"
+                            value={days}
+                            onChange={(e) => setDays(e.target.value)}
+                            min={7}
+                            max={90}
                         />
                     </div>
-                    <Select
-                        label="Posting Frequency"
-                        options={frequencyOptions}
-                        value={frequency}
-                        onChange={(e) => setFrequency(e.target.value)}
-                    />
-                    <Input
-                        type="number"
-                        label="Number of Days"
-                        placeholder="30"
-                        value={days}
-                        onChange={(e) => setDays(e.target.value)}
-                        min={7}
-                        max={90}
-                    />
-                </div>
 
-                <Button onClick={handleGenerate} isLoading={loading}>
-                    <FaCalendarAlt className="mr-2" />
-                    Generate Calendar
-                </Button>
+                    <Button type="submit" isLoading={loading} disabled={loading}>
+                        <FaCalendarAlt className="mr-2" />
+                        Generate Calendar
+                    </Button>
+                </form>
 
-                {error && <ErrorNotice message={error} onRetry={() => setError("")} />}
+                {error && <ErrorNotice message={error} onRetry={() => void handleGenerate()} />}
 
 
                 {/* Empty state before first run */}
@@ -239,7 +355,7 @@ export default function ContentCalendarGenerator() {
                                                 <span className={`px-3 py-1 rounded-full text-xs font-medium
                           ${entry.type === "Tutorial" ? "bg-blue-100 text-blue-700" :
                                                         entry.type === "Vlog" ? "bg-purple-100 text-purple-700" :
-                                                            entry.type === "Short" ? "bg-pink-100 text-emerald-700" :
+                                                            entry.type === "Short" ? "bg-rose-100 text-rose-700" :
                                                                 entry.type === "Review" ? "bg-green-100 text-green-700" :
                                                                     "bg-slate-100 text-slate-700"
                                                     }

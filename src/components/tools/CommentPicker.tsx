@@ -5,8 +5,9 @@ import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
+import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
-import { FaSearch, FaSpinner, FaTrophy, FaFilter, FaQuoteLeft } from "react-icons/fa";
+import { FaSearch, FaSpinner, FaTrophy, FaFilter, FaQuoteLeft, FaUser } from "react-icons/fa";
 import Image from "next/image";
 import confetti from "canvas-confetti";
 import { saveHistory } from "@/lib/history";
@@ -19,10 +20,71 @@ interface Comment {
     id: string;
     text: string;
     authorDisplayName: string;
-    authorProfileImageUrl: string;
-    authorChannelUrl: string;
-    publishedAt: string;
-    likeCount: number;
+    authorProfileImageUrl?: string;
+    authorChannelUrl?: string;
+    publishedAt?: string;
+    likeCount?: number;
+}
+
+const ALLOWED_AVATAR_HOSTS = new Set([
+    "yt3.ggpht.com",
+    "yt3.googleusercontent.com",
+    "lh3.googleusercontent.com",
+    "i.ytimg.com",
+    "img.youtube.com",
+    "avatars.githubusercontent.com",
+    "placehold.co",
+]);
+
+function isAllowedAvatarUrl(url?: string | null): url is string {
+    if (!url || typeof url !== "string" || !url.trim()) return false;
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === "https:" && ALLOWED_AVATAR_HOSTS.has(parsed.hostname.toLowerCase());
+    } catch {
+        return false;
+    }
+}
+
+function isSafeHttpUrl(url?: string | null): url is string {
+    if (!url || typeof url !== "string" || !url.trim()) return false;
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+    } catch {
+        return false;
+    }
+}
+
+function formatPublishedDate(dateStr?: string): string {
+    if (!dateStr) return "Unknown date";
+    const parsed = new Date(dateStr);
+    return Number.isNaN(parsed.getTime()) ? "Unknown date" : parsed.toLocaleDateString();
+}
+
+function computeFilteredComments(
+    comments: Comment[],
+    duplicates: boolean,
+    text: string
+): Comment[] {
+    let result = [...comments];
+
+    if (text) {
+        const lowerFilter = text.toLowerCase();
+        result = result.filter((c) => (c.text ?? "").toLowerCase().includes(lowerFilter));
+    }
+
+    if (duplicates) {
+        const seen = new Set<string>();
+        result = result.filter((c) => {
+            const uniqueId = c.authorChannelUrl || c.authorDisplayName || c.id;
+            if (seen.has(uniqueId)) return false;
+            seen.add(uniqueId);
+            return true;
+        });
+    }
+
+    return result;
 }
 
 const COMMENT_PRESETS = [
@@ -37,6 +99,10 @@ export default function CommentPicker() {
     const [fetching, setFetching] = useState(false);
     const [error, setError] = useState("");
     const [activePreset, setActivePreset] = useState<string | null>(null);
+    const [hasFetched, setHasFetched] = useState(false);
+    const [loadedVideoId, setLoadedVideoId] = useState("");
+    const [loadedUrl, setLoadedUrl] = useState("");
+    const [avatarError, setAvatarError] = useState(false);
 
     // Data
     const [originalComments, setOriginalComments] = useState<Comment[]>([]);
@@ -58,8 +124,17 @@ export default function CommentPicker() {
 
     const handleLoadComments = async (overrideUrl?: string) => {
         const targetUrl = (overrideUrl ?? url).trim();
+        if (pickTimerRef.current) {
+            clearTimeout(pickTimerRef.current);
+            pickTimerRef.current = null;
+        }
+        setLoading(false);
         setError("");
         setWinner(null);
+        setAvatarError(false);
+        setHasFetched(false);
+        setLoadedVideoId("");
+        setLoadedUrl("");
         setOriginalComments([]);
         setFilteredComments([]);
 
@@ -79,15 +154,35 @@ export default function CommentPicker() {
                 body: JSON.stringify({ url: targetUrl }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (!response.ok) {
-                setError(data.error || "Failed to load comments");
+            if (!response.ok || !data || data.error) {
+                setError(
+                    data?.error ||
+                        (response.status === 503
+                            ? "YouTube comment lookup is temporarily unavailable. Please try again later."
+                            : "Failed to load comments")
+                );
                 return;
             }
 
+            if (!Array.isArray(data.comments)) {
+                setError("Unexpected response from comment service. Please try again.");
+                return;
+            }
+
+            const resolvedVideoId =
+                typeof data.videoId === "string" && data.videoId.trim()
+                    ? data.videoId.trim()
+                    : extractVideoId(targetUrl) || "";
+
+            setLoadedVideoId(resolvedVideoId);
+            setLoadedUrl(targetUrl);
+            setHasFetched(true);
             setOriginalComments(data.comments);
-            applyFilters(data.comments);
+            setFilteredComments(
+                computeFilteredComments(data.comments, filterDuplicates, filterText)
+            );
         } catch (err) {
             console.error("Comment load error:", err);
             setError("An unexpected error occurred. Please try again.");
@@ -96,55 +191,11 @@ export default function CommentPicker() {
         }
     };
 
-    const applyFilters = (comments: Comment[] = originalComments) => {
-        let result = [...comments];
-
-        // 1. Text filter
-        if (filterText) {
-            const lowerFilter = filterText.toLowerCase();
-            result = result.filter(c => c.text.toLowerCase().includes(lowerFilter));
-        }
-
-        // 2. Duplicates
-        if (filterDuplicates) {
-            const seen = new Set();
-            result = result.filter(c => {
-                const uniqueId = c.authorChannelUrl;
-                if (seen.has(uniqueId)) return false;
-                seen.add(uniqueId);
-                return true;
-            });
-        }
-
-        // 3. Exclude specific users (comma separated names) - optional basic implementation
-
-        setFilteredComments(result);
-        setWinner(null); // Reset winner if filters change
-    };
-
     // Re-apply filters when settings change
     const handleSettingChange = (duplicates: boolean, text: string) => {
         setFilterDuplicates(duplicates);
         setFilterText(text);
-
-        // We need to apply filters to original comments with NEW settings
-        // But we can't use state immediately here, so pass args or use effect
-        // Using a helper function for clarity
-        let result = [...originalComments];
-        if (text) {
-            const lowerFilter = text.toLowerCase();
-            result = result.filter(c => c.text.toLowerCase().includes(lowerFilter));
-        }
-        if (duplicates) {
-            const seen = new Set();
-            result = result.filter(c => {
-                const uniqueId = c.authorChannelUrl; // Use channel URL as unique user ID
-                if (seen.has(uniqueId)) return false;
-                seen.add(uniqueId);
-                return true;
-            });
-        }
-        setFilteredComments(result);
+        setFilteredComments(computeFilteredComments(originalComments, duplicates, text));
         setWinner(null);
     };
 
@@ -155,6 +206,7 @@ export default function CommentPicker() {
             clearTimeout(pickTimerRef.current);
         }
 
+        setAvatarError(false);
         setLoading(true);
         // Simulate "rolling" effect
         pickTimerRef.current = setTimeout(async () => {
@@ -167,7 +219,8 @@ export default function CommentPicker() {
             // Save to Cloud History
             try {
                 await saveHistory('youtube-comment-picker', {
-                    url,
+                    url: loadedUrl || url,
+                    videoId: loadedVideoId,
                     winnerName: luckyWinner.authorDisplayName,
                     winnerComment: luckyWinner.text
                 });
@@ -226,6 +279,12 @@ export default function CommentPicker() {
                                 onChange={(e) => {
                                     setUrl(e.target.value);
                                     setActivePreset(null);
+                                    if (error) setError("");
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" && !fetching) {
+                                        void handleLoadComments();
+                                    }
                                 }}
                                 error={error}
                             />
@@ -247,6 +306,8 @@ export default function CommentPicker() {
                         </div>
                     </div>
 
+                    {error && <ErrorNotice message={error} onRetry={() => void handleLoadComments()} />}
+
                     {/* Filters - Only show if we have comments or if we want to set them beforehand? Better to show always or after load? Show always for convenience */}
                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-4">
                         <h3 className="font-semibold text-slate-900 flex items-center gap-2">
@@ -267,10 +328,11 @@ export default function CommentPicker() {
                             <div className="flex-1">
                                 <input
                                     type="text"
+                                    aria-label="Filter comments containing text"
                                     placeholder="Must contain text (e.g. #giveaway)"
                                     value={filterText}
                                     onChange={(e) => handleSettingChange(filterDuplicates, e.target.value)}
-                                    className="w-full text-sm rounded-lg border-slate-300 bg-white focus:ring-emerald-500 focus:border-emerald-500"
+                                    className="w-full px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 rounded-xl border border-slate-300 bg-white shadow-2xs focus:outline-none focus:border-purple-600 focus:ring-4 focus:ring-purple-500/10 transition-all"
                                 />
                             </div>
                         </div>
@@ -278,12 +340,18 @@ export default function CommentPicker() {
                 </div>
 
 
-                {/* Empty state before first load */}
-                {!fetching && !error && originalComments.length === 0 && (
+                {/* Empty state before first load or when 0 comments returned */}
+                {!fetching && !error && !hasFetched && originalComments.length === 0 && (
                     <ToolEmptyState
                         title="Giveaway entries will appear here"
                         description="Paste a video URL above and load up to 2,000 public top-level comments — filter duplicates or keyword entries, then draw a random winner."
                     />
+                )}
+
+                {!fetching && !error && hasFetched && originalComments.length === 0 && (
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center text-sm font-medium text-amber-900">
+                        No public top-level comments were found on this video. Comments may be disabled or empty.
+                    </div>
                 )}
 
                 {/* Status Bar */}
@@ -293,7 +361,7 @@ export default function CommentPicker() {
                             <div className="font-medium">
                                 Loaded <span className="font-bold">{originalComments.length}</span> public top-level comments.
                                 <span className="mx-2 opacity-50">|</span>
-                                <span className="font-bold text-green-600">{filteredComments.length}</span> qualified entries.
+                                <span className="font-bold text-emerald-700">{filteredComments.length}</span> qualified entries.
                             </div>
                             <Button onClick={pickWinner} isLoading={loading} disabled={loading || filteredComments.length === 0} variant="primary">
                                 <FaTrophy className="mr-2" />
@@ -315,14 +383,19 @@ export default function CommentPicker() {
                             <h2 className="text-2xl font-bold text-slate-900 mb-6">🎉 We have a Winner! 🎉</h2>
 
                             <div className="inline-block relative mb-4">
-                                <div className="w-24 h-24 rounded-full border-4 border-yellow-400 shadow-xl overflow-hidden relative">
-                                    <Image
-                                        src={winner.authorProfileImageUrl}
-                                        alt={`${winner.authorDisplayName} YouTube profile picture`}
-                                        fill
-                                        sizes="96px"
-                                        className="object-cover"
-                                    />
+                                <div className="w-24 h-24 rounded-full border-4 border-yellow-400 shadow-xl overflow-hidden relative bg-amber-100 flex items-center justify-center">
+                                    {isAllowedAvatarUrl(winner.authorProfileImageUrl) && !avatarError ? (
+                                        <Image
+                                            src={winner.authorProfileImageUrl}
+                                            alt={`${winner.authorDisplayName} YouTube profile picture`}
+                                            fill
+                                            sizes="96px"
+                                            className="object-cover"
+                                            onError={() => setAvatarError(true)}
+                                        />
+                                    ) : (
+                                        <FaUser aria-hidden="true" className="w-10 h-10 text-amber-800" />
+                                    )}
                                 </div>
                                 <div className="absolute -bottom-2 -right-2 bg-yellow-400 text-yellow-900 p-2 rounded-full shadow-lg">
                                     <FaTrophy className="w-5 h-5" />
@@ -332,32 +405,35 @@ export default function CommentPicker() {
                             <h3 className="text-xl font-bold text-slate-900 mb-1">
                                 {winner.authorDisplayName}
                             </h3>
-                            <a href={winner.authorChannelUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-slate-500 hover:text-emerald-500 underline mb-6 inline-block">
-                                View Channel
-                            </a>
+                            {isSafeHttpUrl(winner.authorChannelUrl) && (
+                                <a href={winner.authorChannelUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-slate-600 hover:text-emerald-700 underline mb-6 inline-block">
+                                    View Channel
+                                </a>
+                            )}
 
                             <div className="bg-white/80 rounded-xl p-6 max-w-xl mx-auto backdrop-blur-sm relative">
                                 <FaQuoteLeft className="absolute top-4 left-4 text-slate-300 w-6 h-6" />
                                 <p className="text-lg text-slate-700 italic relative z-10 px-6">
                                     &quot;{winner.text}&quot;
                                 </p>
-                                <div className="mt-4 flex items-center justify-center gap-4 text-sm text-slate-500">
-                                    <span>❤️ {winner.likeCount} likes</span>
-                                    <span>📅 {new Date(winner.publishedAt).toLocaleDateString()}</span>
+                                <div className="mt-4 flex items-center justify-center gap-4 text-sm text-slate-600">
+                                    <span>❤️ {winner.likeCount ?? 0} likes</span>
+                                    <span>📅 {formatPublishedDate(winner.publishedAt)}</span>
                                 </div>
                             </div>
 
-                            <div className="mt-8">
-                                <a
-                                    href={`https://www.youtube.com/watch?v=${extractVideoId(url)}&lc=${winner.id}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    <Button variant="outline">
+                            {loadedVideoId && (
+                                <div className="mt-8">
+                                    <a
+                                        href={`https://www.youtube.com/watch?v=${encodeURIComponent(loadedVideoId)}&lc=${encodeURIComponent(winner.id)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-purple-500/20 border border-purple-300 bg-white text-purple-700 hover:bg-purple-50 hover:border-purple-500 px-6 py-3 text-base"
+                                    >
                                         View Comment on YouTube
-                                    </Button>
-                                </a>
-                            </div>
+                                    </a>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}
@@ -369,6 +445,7 @@ export default function CommentPicker() {
 }
 
 function getSecureRandomIndex(length: number) {
+    if (length <= 1) return 0;
     const values = new Uint32Array(1);
     const maxUnbiasedValue = Math.floor(0x100000000 / length) * length;
 

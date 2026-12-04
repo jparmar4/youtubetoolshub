@@ -3,6 +3,8 @@
 import { useState, useMemo } from "react";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
+import { toast } from "@/components/ui/Toast";
+import { extractVideoId } from "@/lib/utils";
 import {
   FaCode,
   FaCopy,
@@ -12,6 +14,7 @@ import {
   FaLaptopCode } from "react-icons/fa";
 
 type RatioType = "16:9" | "9:16" | "4:3" | "1:1";
+type CodeTab = "html" | "react";
 
 export default function EmbedCodeGenerator() {
   const [videoUrl, setVideoUrl] = useState<string>("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
@@ -23,23 +26,31 @@ export default function EmbedCodeGenerator() {
   const [mute, setMute] = useState<boolean>(false);
   const [startTime, setStartTime] = useState<string>("");
   const [endTime, setEndTime] = useState<string>("");
+  const [codeTab, setCodeTab] = useState<CodeTab>("html");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState<string>("");
 
   const embedData = useMemo(() => {
-    let videoId = "dQw4w9WgXcQ";
+    const trimmedUrl = videoUrl.trim();
+    const extracted = extractVideoId(trimmedUrl);
+    const isValidVideo = Boolean(extracted && /^[a-zA-Z0-9_-]{11}$/.test(extracted));
+    const videoId = isValidVideo && extracted ? extracted : "";
+    const urlError =
+      !trimmedUrl
+        ? "Please enter a YouTube video URL or 11-character video ID."
+        : !isValidVideo
+          ? "Invalid YouTube URL or video ID. Paste a valid youtube.com, youtu.be, Shorts link, or 11-character ID."
+          : "";
 
-    // Extract Video ID
-    const url = videoUrl.trim();
-    if (url.includes("youtu.be/")) {
-      videoId = url.split("youtu.be/")[1]?.split(/[?&]/)[0] || videoId;
-    } else if (url.includes("watch?v=")) {
-      videoId = url.split("watch?v=")[1]?.split("&")[0] || videoId;
-    } else if (url.includes("shorts/")) {
-      videoId = url.split("shorts/")[1]?.split(/[?&]/)[0] || videoId;
-    } else if (url.includes("embed/")) {
-      videoId = url.split("embed/")[1]?.split(/[?&]/)[0] || videoId;
-    } else if (url.length === 11 && !url.includes(" ")) {
-      videoId = url;
+    if (!isValidVideo) {
+      return {
+        isValidVideo: false,
+        urlError,
+        videoId: "",
+        iframeSrc: "",
+        responsiveHtml: "",
+        reactCode: "",
+      };
     }
 
     const domain = privacyMode ? "https://www.youtube-nocookie.com" : "https://www.youtube.com";
@@ -65,11 +76,11 @@ export default function EmbedCodeGenerator() {
 
     if (startTime) {
       const s = parseInt(startTime, 10);
-      if (!isNaN(s) && s > 0) params.set("start", s.toString());
+      if (Number.isFinite(s) && s > 0) params.set("start", s.toString());
     }
     if (endTime) {
       const e = parseInt(endTime, 10);
-      if (!isNaN(e) && e > 0) params.set("end", e.toString());
+      if (Number.isFinite(e) && e > 0) params.set("end", e.toString());
     }
 
     const queryString = params.toString() ? `?${params.toString()}` : "";
@@ -80,6 +91,15 @@ export default function EmbedCodeGenerator() {
     if (aspectRatio === "9:16") paddingBottom = "177.77%";
     else if (aspectRatio === "4:3") paddingBottom = "75%";
     else if (aspectRatio === "1:1") paddingBottom = "100%";
+
+    const tailwindAspectClass =
+      aspectRatio === "9:16"
+        ? "aspect-[9/16]"
+        : aspectRatio === "4:3"
+          ? "aspect-[4/3]"
+          : aspectRatio === "1:1"
+            ? "aspect-square"
+            : "aspect-video";
 
     const responsiveHtml = `<div style="position:relative;width:100%;padding-bottom:${paddingBottom};height:0;overflow:hidden;border-radius:12px;">
   <iframe 
@@ -92,7 +112,7 @@ export default function EmbedCodeGenerator() {
   </iframe>
 </div>`;
 
-    const reactCode = `<div className="relative w-full ${aspectRatio === "9:16" ? "aspect-[9/16]" : aspectRatio === "1:1" ? "aspect-square" : "aspect-video"} rounded-xl overflow-hidden">
+    const reactCode = `<div className="relative w-full ${tailwindAspectClass} rounded-xl overflow-hidden">
   <iframe
     className="absolute top-0 left-0 w-full h-full border-0"
     src="${iframeSrc}"
@@ -104,16 +124,33 @@ export default function EmbedCodeGenerator() {
 </div>`;
 
     return {
+      isValidVideo: true,
+      urlError: "",
       videoId,
       iframeSrc,
       responsiveHtml,
-      reactCode };
+      reactCode,
+    };
   }, [videoUrl, aspectRatio, privacyMode, autoplay, loop, hideControls, mute, startTime, endTime]);
 
-  const handleCopy = (text: string, key: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2500);
+  const handleCopy = async (text: string, key: string) => {
+    if (!text) return;
+    setCopyError("");
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      const msg = "Clipboard unavailable — select the code block and copy manually.";
+      setCopyError(msg);
+      toast.error(msg);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 2500);
+    } catch {
+      const msg = "Copy failed — your browser blocked clipboard access. Select the code and copy manually.";
+      setCopyError(msg);
+      toast.error(msg);
+    }
   };
 
   return (
@@ -145,14 +182,16 @@ export default function EmbedCodeGenerator() {
           {/* Controls Panel */}
           <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-1">
+              <label htmlFor="embed-video-url" className="block text-sm font-bold text-slate-800 mb-1">
                 YouTube Video or Shorts URL
               </label>
               <Input
+                id="embed-video-url"
                 type="text"
                 value={videoUrl}
                 onChange={(e) => setVideoUrl(e.target.value)}
                 placeholder="https://www.youtube.com/watch?v=..."
+                error={embedData.urlError}
                 className="text-base font-semibold"
               />
             </div>
@@ -183,10 +222,11 @@ export default function EmbedCodeGenerator() {
             {/* Timestamps */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="embed-start-time" className="block text-xs font-bold text-slate-700 mb-1">
                   Start Time (seconds)
                 </label>
                 <Input
+                  id="embed-start-time"
                   type="number"
                   min="0"
                   value={startTime}
@@ -196,10 +236,11 @@ export default function EmbedCodeGenerator() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="embed-end-time" className="block text-xs font-bold text-slate-700 mb-1">
                   End Time (seconds)
                 </label>
                 <Input
+                  id="embed-end-time"
                   type="number"
                   min="0"
                   value={endTime}
@@ -264,48 +305,95 @@ export default function EmbedCodeGenerator() {
           <div className="lg:col-span-6 space-y-4">
             {/* Live Preview */}
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                 <FaTv className="text-blue-500" /> Live Embed Preview
               </span>
-              <div
-                className="relative w-full rounded-xl overflow-hidden bg-black"
-                style={{
-                  paddingBottom:
-                    aspectRatio === "9:16"
-                      ? "177.77%"
-                      : aspectRatio === "4:3"
-                      ? "75%"
-                      : aspectRatio === "1:1"
-                      ? "100%"
-                      : "56.25%" }}
-              >
-                <iframe
-                  src={embedData.iframeSrc}
-                  title="YouTube Preview"
-                  className="absolute top-0 left-0 w-full h-full border-0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
+              {embedData.isValidVideo ? (
+                <div
+                  className="relative w-full rounded-xl overflow-hidden bg-black"
+                  style={{
+                    paddingBottom:
+                      aspectRatio === "9:16"
+                        ? "177.77%"
+                        : aspectRatio === "4:3"
+                        ? "75%"
+                        : aspectRatio === "1:1"
+                        ? "100%"
+                        : "56.25%" }}
+                >
+                  <iframe
+                    src={embedData.iframeSrc}
+                    title="YouTube Preview"
+                    className="absolute top-0 left-0 w-full h-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs font-medium text-slate-600">
+                  Enter a valid YouTube URL or 11-character video ID to preview and generate embed code.
+                </div>
+              )}
             </div>
 
             {/* HTML / React Code Exports */}
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                  <FaLaptopCode className="text-indigo-500" /> Responsive HTML + CSS Code
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                    <FaLaptopCode className="text-indigo-500" /> Embed Code
+                  </span>
+                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setCodeTab("html")}
+                      className={`cursor-pointer px-2.5 py-1 text-[11px] font-bold rounded-md transition-colors ${
+                        codeTab === "html" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      HTML + CSS
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCodeTab("react")}
+                      className={`cursor-pointer px-2.5 py-1 text-[11px] font-bold rounded-md transition-colors ${
+                        codeTab === "react" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      React JSX
+                    </button>
+                  </div>
+                </div>
                 <button
                   type="button"
-                  onClick={() => handleCopy(embedData.responsiveHtml, "html")}
-                  className="cursor-pointer px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition-all shadow-sm"
+                  disabled={!embedData.isValidVideo}
+                  onClick={() =>
+                    void handleCopy(
+                      codeTab === "html" ? embedData.responsiveHtml : embedData.reactCode,
+                      codeTab
+                    )
+                  }
+                  className="cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition-all shadow-sm"
                 >
-                  {copiedKey === "html" ? <FaCheckCircle /> : <FaCopy />}
-                  {copiedKey === "html" ? "Copied HTML!" : "Copy Code"}
+                  {copiedKey === codeTab ? <FaCheckCircle /> : <FaCopy />}
+                  {copiedKey === codeTab
+                    ? codeTab === "html"
+                      ? "Copied HTML!"
+                      : "Copied JSX!"
+                    : "Copy Code"}
                 </button>
               </div>
-              <pre className="bg-slate-900 text-slate-200 p-3 rounded-lg text-xs font-mono overflow-x-auto whitespace-pre-wrap max-h-36">
-                {embedData.responsiveHtml}
+              {copyError && (
+                <p role="alert" className="text-xs font-medium text-red-600">
+                  {copyError}
+                </p>
+              )}
+              <pre className="bg-slate-900 text-slate-200 p-3 rounded-lg text-xs font-mono overflow-x-auto whitespace-pre-wrap max-h-44">
+                {embedData.isValidVideo
+                  ? codeTab === "html"
+                    ? embedData.responsiveHtml
+                    : embedData.reactCode
+                  : "// Waiting for a valid YouTube URL or 11-character video ID..."}
               </pre>
             </div>
           </div>

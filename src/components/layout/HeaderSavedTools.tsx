@@ -2,12 +2,12 @@
 
 import { useState, useRef, useEffect, memo } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { FaStar, FaTimes, FaExternalLinkAlt, FaClock, FaTrashAlt } from "react-icons/fa";
 import { useFavoriteTools } from "@/lib/favorites";
 import { useRecentTools } from "@/lib/recent-tools";
 import { getToolMetaBySlug, toolMeta } from "@/config/tool-meta";
 import { toast } from "@/components/ui/Toast";
+import ToolIcon3D from "@/components/ui/ToolIcon3D";
 
 function HeaderSavedTools() {
   const { favorites, removeFavorite, addFavorite, isFavorite } = useFavoriteTools();
@@ -158,17 +158,9 @@ function HeaderSavedTools() {
                         onClick={() => setIsOpen(false)}
                         className="flex items-center gap-2.5 flex-1 min-w-0"
                       >
-                        <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 shadow-xs overflow-hidden flex items-center justify-center flex-shrink-0">
-                          <Image
-                            src={`/images/tools/${tool.slug}.webp`}
-                            alt=""
-                            width={64}
-                            height={64}
-                            unoptimized
-                            className="w-full h-full object-contain scale-[1.06]"
-                            aria-hidden="true"
-                          />
-                        </div>
+                        <span className="shrink-0">
+                          <ToolIcon3D slug={tool.slug} category={tool.category} size="sm" />
+                        </span>
                         <div className="truncate">
                           <p className="text-xs font-bold text-slate-800 group-hover:text-purple-600 truncate transition-colors">
                             {tool.name}
@@ -216,17 +208,9 @@ function HeaderSavedTools() {
                       onClick={() => setIsOpen(false)}
                       className="flex items-center gap-2.5 flex-1 min-w-0"
                     >
-                      <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 shadow-xs overflow-hidden flex items-center justify-center flex-shrink-0">
-                        <Image
-                          src={`/images/tools/${tool.slug}.webp`}
-                          alt=""
-                          width={64}
-                          height={64}
-                          unoptimized
-                          className="w-full h-full object-contain scale-[1.06]"
-                          aria-hidden="true"
-                        />
-                      </div>
+                      <span className="shrink-0">
+                        <ToolIcon3D slug={tool.slug} category={tool.category} size="sm" />
+                      </span>
                       <div className="truncate">
                         <p className="text-xs font-bold text-slate-800 group-hover:text-purple-600 truncate transition-colors">
                           {tool.name}

@@ -118,6 +118,11 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
             [slug]: (prev[slug] || 0) + 1
         }));
 
+        if (status !== "authenticated") {
+            incrementLocalUsage(slug);
+            return;
+        }
+
         try {
             await incrementUserUsage(slug);
             if (!isPro) {
@@ -133,7 +138,7 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
             // Still update local storage as fallback for guests
             incrementLocalUsage(slug);
         }
-    }, [isPro]);
+    }, [status, isPro]);
 
     const checkAndIncrement = useCallback(async (slug: string): Promise<boolean> => {
         if (!checkLimit(slug)) {

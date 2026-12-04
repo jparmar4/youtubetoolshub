@@ -85,13 +85,26 @@ async function extractTagsForVideoId(videoId: string, req: NextRequest) {
           isDemo: true,
           tags: [],
           videoInfo: null,
-          message:
-            "YouTube API keys not configured. Add YOUTUBE_API_KEYS or YOUTUBE_API_KEY in environment variables.",
-          error: "YouTube API key not configured on the server.",
+          message: "Tag extraction is currently running in limited preview mode.",
+          error: "Video tag extraction service is not configured.",
         });
       }
 
-      throw new Error(apiRes.error || "YouTube API request failed");
+      if (apiRes.quotaExhausted || apiRes.status >= 500 || apiRes.status === 429) {
+        return jsonError(
+          "YouTube tag extraction is temporarily unavailable. Please try again later.",
+          503,
+        );
+      }
+
+      if (apiRes.status === 404 || apiRes.status === 400) {
+        return jsonError("Video not found or unavailable.", 404);
+      }
+
+      return jsonError(
+        "YouTube tag extraction is temporarily unavailable. Please try again later.",
+        503,
+      );
     }
 
     const data = apiRes.data;

@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
+import { parseCalculatorInput } from "@/lib/calculator-input";
 import { formatMoneyRounded } from "@/lib/currency-data";
 import {
   FaUniversity,
@@ -51,13 +52,73 @@ export default function AdSenseFeeCalculator() {
   const [selectedCountry, setSelectedCountry] = useState<string>("uk");
   const [usViewerPercent, setUsViewerPercent] = useState<string>("45");
   const [copied, setCopied] = useState<boolean>(false);
+  const [copyError, setCopyError] = useState<string>("");
+
+  const results = useMemo(() => {
+    const parsedGross = parseCalculatorInput(monthlyEarnings);
+    if (monthlyEarnings.trim() === "" || !Number.isFinite(parsedGross) || parsedGross <= 0) {
+      return null;
+    }
+
+    const grossMonthly = parsedGross;
+    const country = COUNTRY_PROFILES.find((c) => c.id === selectedCountry) || COUNTRY_PROFILES[0];
+    const parsedUs = parseCalculatorInput(usViewerPercent);
+    const isUsEmpty = usViewerPercent.trim() === "";
+    const isUsInvalid = !isUsEmpty && (!Number.isFinite(parsedUs) || parsedUs < 0 || parsedUs > 100);
+    const usPercent = isUsEmpty || !Number.isFinite(parsedUs)
+      ? 45
+      : Math.min(100, Math.max(0, parsedUs));
+    const usRatio = usPercent / 100;
+
+    // 1. US Withholding Tax (W-8BEN applies only to revenue generated from US viewers)
+    const usRevenue = grossMonthly * usRatio;
+    const usWithholdingMonthly = usRevenue * (country.w8benRate / 100);
+
+    const postTaxMonthly = Math.max(0, grossMonthly - usWithholdingMonthly);
+
+    // 2. Traditional Bank Wire Losses:
+    // Fixed Intermediary & Inward Wire Fee ($15 - $30)
+    const fixedWireFee = postTaxMonthly > 0 ? country.avgWireFeeUsd : 0;
+    const wireFeeExceedsPayout = postTaxMonthly > 0 && postTaxMonthly <= fixedWireFee;
+    // Hidden FX Spread on remaining payout after wire fee (clamped at $0)
+    const feeSubjectAmount = Math.max(0, postTaxMonthly - fixedWireFee);
+    const bankFxSpread = feeSubjectAmount * (country.bankFxMarkupPercent / 100);
+    const traditionalNetMonthly = Math.max(0, postTaxMonthly - fixedWireFee - bankFxSpread);
+    const totalTraditionalLossMonthly = Math.max(0, postTaxMonthly - traditionalNetMonthly);
+
+    // 3. Multi-Currency Business Account (Wise / Relay / Mercury):
+    // Zero wire receiving fee for USD ACH + transparent mid-market FX fee
+    const modernFxSpread = postTaxMonthly * (country.wiseFxMarkupPercent / 100);
+    const modernNetMonthly = Math.max(0, postTaxMonthly - modernFxSpread);
+
+    const monthlySavings = Math.max(0, modernNetMonthly - traditionalNetMonthly);
+    const annualSavings = monthlySavings * 12;
+
+    return {
+      grossMonthly,
+      usPercent,
+      isUsInvalid,
+      usWithholdingMonthly: Math.round(usWithholdingMonthly),
+      fixedWireFee,
+      wireFeeExceedsPayout,
+      postTaxMonthly: Math.round(postTaxMonthly),
+      bankFxSpread: Math.round(bankFxSpread),
+      totalTraditionalLossMonthly: Math.round(totalTraditionalLossMonthly),
+      traditionalNetMonthly: Math.round(traditionalNetMonthly),
+      modernNetMonthly: Math.round(modernNetMonthly),
+      monthlySavings: Math.round(monthlySavings),
+      annualSavings: Math.round(annualSavings),
+      country };
+  }, [monthlyEarnings, selectedCountry, usViewerPercent]);
 
   const handleCopyBreakdown = async () => {
+    if (!results) return;
+    setCopyError("");
     const report = `💳 YouTube AdSense Bank Fee & Payout Audit (YouTube Tools Hub)
 ---------------------------------------------------------------
 • Gross AdSense Earnings: $${results.grossMonthly.toLocaleString()}/mo
 • Country Profile: ${results.country.name}
-• Estimated US Audience Share: ${usViewerPercent}%
+• Estimated US Audience Share: ${results.usPercent}%
 ${results.usWithholdingMonthly > 0 ? `• US Withholding Tax (W-8BEN): -$${results.usWithholdingMonthly.toLocaleString()}/mo
 ` : ''}• SWIFT Intermediary Wire Deductions: -$${results.fixedWireFee}/mo
 • Bank Hidden FX Spread (${results.country.bankFxMarkupPercent}%): -$${results.bankFxSpread.toLocaleString()}/mo
@@ -73,49 +134,10 @@ Audited with: https://www.youtubetoolshub.com/tools/youtube-adsense-fee-calculat
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      /* ignore */
+      setCopied(false);
+      setCopyError("Could not copy report. Please copy the payout numbers manually.");
     }
   };
-
-  const results = useMemo(() => {
-    const grossMonthly = Math.max(0, parseFloat(monthlyEarnings) || 0);
-    const country = COUNTRY_PROFILES.find((c) => c.id === selectedCountry) || COUNTRY_PROFILES[0];
-    const usRatio = Math.min(100, Math.max(0, parseFloat(usViewerPercent) || 45)) / 100;
-
-    // 1. US Withholding Tax (W-8BEN applies only to revenue generated from US viewers)
-    const usRevenue = grossMonthly * usRatio;
-    const usWithholdingMonthly = usRevenue * (country.w8benRate / 100);
-
-    const postTaxMonthly = grossMonthly - usWithholdingMonthly;
-
-    // 2. Traditional Bank Wire Losses:
-    // Fixed Intermediary & Inward Wire Fee ($15 - $30)
-    const fixedWireFee = postTaxMonthly > 0 ? country.avgWireFeeUsd : 0;
-    // Hidden FX Spread on remaining payout
-    const bankFxSpread = (postTaxMonthly - fixedWireFee) * (country.bankFxMarkupPercent / 100);
-    const totalTraditionalLossMonthly = fixedWireFee + bankFxSpread;
-    const traditionalNetMonthly = postTaxMonthly - totalTraditionalLossMonthly;
-
-    // 3. Multi-Currency Business Account (Wise / Relay / Mercury):
-    // Zero wire receiving fee for USD ACH + transparent mid-market FX fee
-    const modernFxSpread = postTaxMonthly * (country.wiseFxMarkupPercent / 100);
-    const modernNetMonthly = postTaxMonthly - modernFxSpread;
-
-    const monthlySavings = modernNetMonthly - traditionalNetMonthly;
-    const annualSavings = monthlySavings * 12;
-
-    return {
-      grossMonthly,
-      usWithholdingMonthly: Math.round(usWithholdingMonthly),
-      fixedWireFee,
-      bankFxSpread: Math.round(bankFxSpread),
-      totalTraditionalLossMonthly: Math.round(totalTraditionalLossMonthly),
-      traditionalNetMonthly: Math.round(traditionalNetMonthly),
-      modernNetMonthly: Math.round(modernNetMonthly),
-      monthlySavings: Math.round(monthlySavings),
-      annualSavings: Math.round(annualSavings),
-      country };
-  }, [monthlyEarnings, selectedCountry, usViewerPercent]);
 
   return (
     <ToolPageLayout
@@ -157,13 +179,12 @@ Audited with: https://www.youtubetoolshub.com/tools/youtube-adsense-fee-calculat
               <div className="relative">
                 <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-bold">$</span>
                 <Input
-                  type="number"
-                  min="50"
-                  step="100"
+                  type="text"
+                  inputMode="decimal"
                   value={monthlyEarnings}
                   onChange={(e) => setMonthlyEarnings(e.target.value)}
                   className="pl-8 text-lg font-bold"
-                  placeholder="3000"
+                  placeholder="3000 or 3k"
                 />
               </div>
             </div>
@@ -191,9 +212,8 @@ Audited with: https://www.youtubetoolshub.com/tools/youtube-adsense-fee-calculat
               </label>
               <div className="relative">
                 <Input
-                  type="number"
-                  min="0"
-                  max="100"
+                  type="text"
+                  inputMode="decimal"
                   value={usViewerPercent}
                   onChange={(e) => setUsViewerPercent(e.target.value)}
                   className="pr-8 text-base font-semibold"
@@ -204,101 +224,129 @@ Audited with: https://www.youtubetoolshub.com/tools/youtube-adsense-fee-calculat
               <p className="text-xs text-slate-500 mt-1">
                 Google withholding tax (W-8BEN) applies strictly to income generated from viewers located in the US.
               </p>
+              {results?.isUsInvalid && (
+                <p role="status" className="text-xs font-semibold text-amber-700 mt-1">
+                  Enter a US view percentage between 0 and 100 ({results.usPercent}% applied until valid).
+                </p>
+              )}
             </div>
           </div>
 
           {/* Results Summary Card */}
           <div className="lg:col-span-6 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 rounded-2xl p-6 text-white shadow-lg flex flex-col justify-between space-y-6">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-                Hidden Banking Cost Audit
-              </span>
-
-              <div className="mt-4 p-4 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
-                <p className="text-xs text-slate-300">You Can Recover Annually:</p>
-                <p className="text-4xl font-black text-emerald-400 mt-1">
-                  +${results.annualSavings.toLocaleString()} / yr
-                </p>
-                {results.country.currencyCode !== "USD" && (
-                  <p className="text-xs font-semibold text-emerald-200 mt-1">
-                    Approx. {formatMoneyRounded(results.annualSavings, results.country.currencyCode)} / year in {results.country.currencyCode}
-                  </p>
-                )}
-                <p className="text-xs text-slate-300 mt-1">
-                  By switching from traditional SWIFT bank wires to modern multi-currency creator accounts.
+            {!results ? (
+              <div className="my-auto rounded-xl bg-white/10 border border-amber-400/40 p-5 text-center">
+                <p role="status" className="text-sm font-semibold text-amber-200">
+                  Enter a valid monthly AdSense payout greater than $0 (such as 3000 or 3k) to audit wire fees and FX spread.
                 </p>
               </div>
+            ) : (
+              <>
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                    Hidden Banking Cost Audit
+                  </span>
 
-              {/* Monthly Breakdown */}
-              <div className="mt-5 space-y-2.5 text-xs sm:text-sm divide-y divide-white/10">
-                <div className="flex justify-between pt-1">
-                  <span className="text-slate-500">Gross Monthly AdSense:</span>
-                  <span className="font-bold text-white">${results.grossMonthly.toLocaleString()}</span>
-                </div>
-                {results.usWithholdingMonthly > 0 && (
-                  <div className="flex justify-between pt-2 text-rose-300">
-                    <span>US W-8BEN Tax Withholding:</span>
-                    <span className="font-bold">-${results.usWithholdingMonthly.toLocaleString()}</span>
+                  <div className="mt-4 p-4 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
+                    <p className="text-xs text-slate-300">You Can Recover Annually:</p>
+                    <p className="text-4xl font-black text-emerald-400 mt-1">
+                      +${results.annualSavings.toLocaleString()} / yr
+                    </p>
+                    {results.country.currencyCode !== "USD" && (
+                      <p className="text-xs font-semibold text-emerald-200 mt-1">
+                        Approx. {formatMoneyRounded(results.annualSavings, results.country.currencyCode)} / year in {results.country.currencyCode}
+                      </p>
+                    )}
+                    <p className="text-xs text-slate-300 mt-1">
+                      By switching from traditional SWIFT bank wires to modern multi-currency creator accounts.
+                    </p>
                   </div>
-                )}
-                <div className="flex justify-between pt-2 text-amber-300">
-                  <span>SWIFT Intermediary Wire Fee:</span>
-                  <span className="font-bold">-${results.fixedWireFee}</span>
-                </div>
-                <div className="flex justify-between pt-2 text-amber-300">
-                  <span>Bank Hidden FX Spread ({results.country.bankFxMarkupPercent}%):</span>
-                  <span className="font-bold">-${results.bankFxSpread.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between pt-2 font-bold text-white text-base">
-                  <span>Traditional Bank Net Received:</span>
-                  <span>~${results.traditionalNetMonthly.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between pt-2 font-bold text-emerald-400 text-base">
-                  <span>Multi-Currency Account Net:</span>
-                  <span>~${results.modernNetMonthly.toLocaleString()}</span>
-                </div>
-              </div>
-            </div>
 
-            {/* Copy Payout Audit Button */}
-            <button
-              type="button"
-              onClick={handleCopyBreakdown}
-              className="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-md shadow-emerald-600/30"
-            >
-              {copied ? (
-                <>
-                  <FaCheck className="text-emerald-200" />
-                  <span>Payout Audit Copied to Clipboard!</span>
-                </>
-              ) : (
-                <>
-                  <FaCopy />
-                  <span>Copy Payout Fee Audit Report</span>
-                </>
-              )}
-            </button>
+                  {results.wireFeeExceedsPayout && (
+                    <div role="status" className="mt-4 rounded-xl border border-amber-400/50 bg-amber-500/15 p-3 text-xs text-amber-200">
+                      <strong>Wire Fee Exceeds Payout:</strong> Your post-tax payout (${results.postTaxMonthly.toLocaleString()}) is less than or equal to the ${results.fixedWireFee} SWIFT wire fee, leaving $0 net after traditional bank wire deductions.
+                    </div>
+                  )}
 
-            <div className="bg-white/5 border border-white/10 p-3.5 rounded-xl text-xs text-slate-300">
-              <span className="font-bold text-emerald-300 flex items-center gap-1.5 mb-1">
-                <FaCheckCircle /> Creator Banking Pro-Tip:
-              </span>
-              Avoid direct USD wire transfers into non-USD accounts. Link an ACH multi-currency routing number (such as Wise or Relay) to AdSense to receive USD at zero fee, then convert at mid-market spot rates.
-              <div className="mt-2.5 pt-2.5 border-t border-white/10 flex flex-wrap gap-3">
-                <Link
-                  href={results.country.countrySlug ? `/tools/youtube-earnings-calculator/${results.country.countrySlug}` : "/tools/youtube-earnings-calculator"}
-                  className="font-bold text-emerald-300 hover:text-emerald-200 underline"
-                >
-                  Model {results.country.name.split(" (")[0]} YouTube RPM →
-                </Link>
-                <Link
-                  href="/tools/youtube-tax-deduction-calculator"
-                  className="font-bold text-slate-200 hover:text-white underline"
-                >
-                  Tax Write-Offs →
-                </Link>
-              </div>
-            </div>
+                  {/* Monthly Breakdown */}
+                  <div className="mt-5 space-y-2.5 text-xs sm:text-sm divide-y divide-white/10">
+                    <div className="flex justify-between pt-1">
+                      <span className="text-slate-300">Gross Monthly AdSense:</span>
+                      <span className="font-bold text-white">${results.grossMonthly.toLocaleString()}</span>
+                    </div>
+                    {results.usWithholdingMonthly > 0 && (
+                      <div className="flex justify-between pt-2 text-rose-300">
+                        <span>US W-8BEN Tax Withholding:</span>
+                        <span className="font-bold">-${results.usWithholdingMonthly.toLocaleString()}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between pt-2 text-amber-300">
+                      <span>SWIFT Intermediary Wire Fee:</span>
+                      <span className="font-bold">-${results.fixedWireFee}</span>
+                    </div>
+                    <div className="flex justify-between pt-2 text-amber-300">
+                      <span>Bank Hidden FX Spread ({results.country.bankFxMarkupPercent}%):</span>
+                      <span className="font-bold">-${results.bankFxSpread.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between pt-2 font-bold text-white text-base">
+                      <span>Traditional Bank Net Received:</span>
+                      <span>~${results.traditionalNetMonthly.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between pt-2 font-bold text-emerald-400 text-base">
+                      <span>Multi-Currency Account Net:</span>
+                      <span>~${results.modernNetMonthly.toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Copy Payout Audit Button */}
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyBreakdown}
+                    className="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-md shadow-emerald-600/30"
+                  >
+                    {copied ? (
+                      <>
+                        <FaCheck className="text-emerald-200" />
+                        <span>Payout Audit Copied to Clipboard!</span>
+                      </>
+                    ) : (
+                      <>
+                        <FaCopy />
+                        <span>Copy Payout Fee Audit Report</span>
+                      </>
+                    )}
+                  </button>
+                  {copyError && (
+                    <p role="alert" className="text-xs text-amber-300 text-center">
+                      {copyError}
+                    </p>
+                  )}
+                </div>
+
+                <div className="bg-white/5 border border-white/10 p-3.5 rounded-xl text-xs text-slate-300">
+                  <span className="font-bold text-emerald-300 flex items-center gap-1.5 mb-1">
+                    <FaCheckCircle /> Creator Banking Pro-Tip:
+                  </span>
+                  Avoid direct USD wire transfers into non-USD accounts. Link an ACH multi-currency routing number (such as Wise or Relay) to AdSense to receive USD at zero fee, then convert at mid-market spot rates.
+                  <div className="mt-2.5 pt-2.5 border-t border-white/10 flex flex-wrap gap-3">
+                    <Link
+                      href={results.country.countrySlug ? `/tools/youtube-earnings-calculator/${results.country.countrySlug}` : "/tools/youtube-earnings-calculator"}
+                      className="font-bold text-emerald-300 hover:text-emerald-200 underline"
+                    >
+                      Model {results.country.name.split(" (")[0]} YouTube RPM →
+                    </Link>
+                    <Link
+                      href="/tools/youtube-tax-deduction-calculator"
+                      className="font-bold text-slate-200 hover:text-white underline"
+                    >
+                      Tax Write-Offs →
+                    </Link>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

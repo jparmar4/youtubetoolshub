@@ -5628,7 +5628,7 @@ Pick up the free plan, import your worst raw footage — the messy, fumbling kin
   {
     slug: "youtube-super-thanks-earnings",
     title: "YouTube Super Thanks: How Much Creators Really Earn",
-    seoTitle: "YouTube Super Thanks Cut (2026): 70/30 Split & Payout Math",
+    seoTitle: "YouTube Super Thanks Payouts (2026): Net Cut After Apple Fees",
     excerpt:
       "YouTube Super Thanks sounds like easy money — a fan clicks a button, you get a tip. But the actual payout is messier, smaller, and far more nuanced than most creators realize. This guide breaks down exactly what Super Thanks pays, who really earns meaningful income from it, and how to set your channel up to maximize it.",
     date: "Mar 11, 2026",
@@ -5637,7 +5637,7 @@ Pick up the free plan, import your worst raw footage — the messy, fumbling kin
     author: "Jitu",
     authorRole: "Founder & Author",
     readTime: "14 min read",
-    metaDescription: "YouTube takes a 30% cut on Super Thanks (you keep ~$35 on $50, ~$350 on $500 before Apple/processing fees). Full 2026 payout math and AdSense rules.",
+    metaDescription: "See what creators actually keep from $2 to $500 YouTube Super Thanks tips after Apple's 30% iOS fee, taxes & AdSense cuts—plus our free payout calculator.",
     keywords: [
       "youtube super thanks earnings",
       "how much does youtube take from super thanks",

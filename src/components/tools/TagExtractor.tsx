@@ -11,7 +11,7 @@ import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
 import { useExport } from "@/hooks/useExport";
-import { extractVideoId } from "@/lib/utils";
+import { extractVideoId, generateCSV } from "@/lib/utils";
 import { FaSearch, FaExclamationTriangle, FaSpinner, FaVideo, FaUser, FaCalendar, FaDownload, FaFileAlt } from "react-icons/fa";
 import Link from "next/link";
 import { saveHistory } from "@/lib/history";
@@ -38,6 +38,8 @@ export default function TagExtractor() {
     const [videoInfo, setVideoInfo] = useState<VideoInfo | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [fallbackNotice, setFallbackNotice] = useState("");
+    const [extractedVideoId, setExtractedVideoId] = useState("");
     const [noTagsFound, setNoTagsFound] = useState(false);
     const [isDemo, setIsDemo] = useState(false);
     const [activePreset, setActivePreset] = useState<string | null>(null);
@@ -48,6 +50,8 @@ export default function TagExtractor() {
     const handleExtract = async (overrideUrl?: string) => {
         const targetUrl = (overrideUrl ?? url).trim();
         setError("");
+        setFallbackNotice("");
+        setExtractedVideoId("");
         setTags([]);
         setVideoInfo(null);
         setNoTagsFound(false);
@@ -74,15 +78,26 @@ export default function TagExtractor() {
                 body: JSON.stringify({ videoUrl: targetUrl, videoId }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (!response.ok || data.error || data.success === false) {
-                setError(data.error || data.message || "Failed to extract tags");
-                if (data.isDemo || data.demo) setIsDemo(true);
+            if (!response.ok || !data || data.error || data.success === false) {
+                const isDemoMode = Boolean(data?.isDemo || data?.demo);
+                if (isDemoMode) {
+                    setIsDemo(true);
+                    setError("");
+                } else {
+                    const rawMsg =
+                        (data && typeof data.error === "string" && data.error.trim()) ||
+                        (data && typeof data.message === "string" && data.message.trim()) ||
+                        `Failed to extract tags (${response.status}). Please try again.`;
+                    setError(
+                        /\.env\.local|youtube_api_key/i.test(rawMsg)
+                            ? "Live tag lookup is temporarily unavailable. Please try again later."
+                            : rawMsg,
+                    );
+                }
                 return;
             }
-
-            increment("youtube-tag-extractor");
 
             const info: VideoInfo | null =
                 data.videoInfo ||
@@ -94,17 +109,35 @@ export default function TagExtractor() {
                       }
                     : null);
 
-            setTags(data.tags || []);
             setVideoInfo(info);
-            setNoTagsFound(!data.tags || data.tags.length === 0);
+            setExtractedVideoId(videoId);
 
-            if (data.tags && data.tags.length > 0) {
+            if (data.fallback === true) {
+                setTags([]);
+                setNoTagsFound(false);
+                setFallbackNotice(
+                    "Public video preview loaded, but live YouTube tag lookup is temporarily unavailable right now. You can still generate SEO tag ideas for this topic using our AI Tag Generator below.",
+                );
+                return;
+            }
+
+            const extractedTags = Array.isArray(data.tags)
+                ? data.tags
+                      .filter((t: unknown): t is string => typeof t === "string" && t.trim().length > 0)
+                      .map((t: string) => t.trim())
+                : [];
+
+            increment("youtube-tag-extractor");
+            setTags(extractedTags);
+            setNoTagsFound(extractedTags.length === 0);
+
+            if (extractedTags.length > 0) {
                 try {
                     await saveHistory("youtube-tag-extractor", {
-                        videoUrl: url,
+                        videoUrl: targetUrl,
                         videoId,
                         videoInfo: info,
-                        tags: data.tags,
+                        tags: extractedTags,
                     });
                 } catch (error) {
                     console.error("Failed to save to cloud history:", error);
@@ -119,21 +152,26 @@ export default function TagExtractor() {
     };
     const csvFormat = tags.join(", ");
     const lineFormat = tags.join("\n");
-    const hasResults = tags.length > 0 || noTagsFound;
+    const hasResults = tags.length > 0 || noTagsFound || Boolean(fallbackNotice);
 
     const handleDownloadCSV = () => {
-        const id = extractVideoId(url) || "youtube";
-        downloadCsv(`extracted-tags-${id}.csv`, csvFormat);
+        const id = extractedVideoId || extractVideoId(url) || "youtube";
+        const csv = generateCSV(
+            tags.map((tag, i) => ({ Index: i + 1, Tag: tag })),
+            ["Index", "Tag"],
+        );
+        downloadCsv(`extracted-tags-${id}.csv`, csv);
     };
 
     const handleDownloadTXT = () => {
-        const id = extractVideoId(url) || "youtube";
+        const id = extractedVideoId || extractVideoId(url) || "youtube";
         downloadText(`extracted-tags-${id}.txt`, lineFormat);
     };
 
     const formatDate = (dateStr: string) => {
         if (!dateStr) return "";
         const date = new Date(dateStr);
+        if (Number.isNaN(date.getTime())) return "";
         return date.toLocaleDateString("en-US", {
             year: "numeric",
             month: "short",
@@ -168,7 +206,13 @@ export default function TagExtractor() {
                         void handleExtract(preset.url);
                     }}
                 />
-                <div className="flex flex-col sm:flex-row gap-4">
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleExtract();
+                    }}
+                    className="flex flex-col sm:flex-row gap-4"
+                >
                     <div className="flex-1">
                         <Input
                             label="YouTube Video URL"
@@ -182,7 +226,7 @@ export default function TagExtractor() {
                         />
                     </div>
                     <div className="sm:pt-7">
-                        <Button onClick={() => void handleExtract()} isLoading={loading} disabled={loading}>
+                        <Button type="submit" isLoading={loading} disabled={loading}>
                             {loading ? (
                                 <>
                                     <FaSpinner className="mr-2 animate-spin" />
@@ -196,25 +240,26 @@ export default function TagExtractor() {
                             )}
                         </Button>
                     </div>
-                </div>
+                </form>
 
 
-                {/* API Key Required Notice */}
+                {/* Temporary Lookup Unavailable Notice */}
                 {isDemo && (
-                    <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
-                        <h4 className="font-medium text-yellow-800 mb-2">
-                            ⚠️ YouTube API Key Required
+                    <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-3" role="status">
+                        <h4 className="font-bold text-amber-900">
+                            Live Tag Lookup Temporarily Unavailable
                         </h4>
-                        <p className="text-sm text-yellow-700 mb-3">
-                            To extract real tags, add your YouTube Data API key to the environment.
+                        <p className="text-sm text-amber-800">
+                            Live YouTube tag extraction is currently unavailable for this request. Please try again in a moment, or generate fresh SEO tags and keyword insights with our free tools below.
                         </p>
-                        <ol className="text-sm text-yellow-700 list-decimal pl-4 space-y-1">
-                            <li>Go to <a href="https://console.developers.google.com/" target="_blank" rel="noopener noreferrer" className="underline">Google Cloud Console</a></li>
-                            <li>Enable the YouTube Data API v3</li>
-                            <li>Create an API key</li>
-                            <li>Add <code className="bg-yellow-100 px-1 rounded">YOUTUBE_API_KEY=your_key</code> to .env.local</li>
-                            <li>Restart the server</li>
-                        </ol>
+                        <div className="flex flex-wrap gap-3">
+                            <Link href="/tools/youtube-tag-generator">
+                                <Button variant="outline">Generate SEO Tags →</Button>
+                            </Link>
+                            <Link href="/tools/youtube-transcript-downloader">
+                                <Button variant="outline">Extract Video Transcript →</Button>
+                            </Link>
+                        </div>
                     </div>
                 )}
 
@@ -266,8 +311,27 @@ export default function TagExtractor() {
                     </div>
                 )}
 
+                {/* Public oEmbed Fallback Banner */}
+                {fallbackNotice && !loading && (
+                    <div className="bg-blue-50 border border-blue-200 rounded-2xl p-6 text-center space-y-3" role="status">
+                        <h3 className="text-base font-bold text-slate-900">
+                            Video Details Loaded (Tag Lookup Unavailable)
+                        </h3>
+                        <p className="text-slate-700 max-w-lg mx-auto text-sm">
+                            {fallbackNotice}
+                        </p>
+                        <Link
+                            href={`/tools/youtube-tag-generator${videoInfo?.videoTitle ? `?topic=${encodeURIComponent(videoInfo.videoTitle)}` : ""}`}
+                        >
+                            <Button variant="outline">
+                                Generate SEO Tags Instead →
+                            </Button>
+                        </Link>
+                    </div>
+                )}
+
                 {/* No Tags Found Message */}
-                {noTagsFound && !loading && (
+                {noTagsFound && !fallbackNotice && !loading && (
                     <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center">
                         <FaExclamationTriangle className="w-12 h-12 mx-auto text-amber-500 mb-4" />
                         <h3 className="text-lg font-bold text-slate-900 mb-2">

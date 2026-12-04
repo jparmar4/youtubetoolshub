@@ -287,7 +287,11 @@ async function fetchViaYouTubeDataApi(
     const videoJson = await videoRes.json();
     const channelId = videoJson?.items?.[0]?.snippet?.channelId;
     if (!videoRes.ok || videoJson?.error || !channelId) {
-      throw new Error(videoJson?.error?.message || "Video lookup failed");
+      const errMsg = videoJson?.error?.message || "Video lookup failed";
+      if (isQuotaExceededError(videoRes.status, videoJson)) {
+        throw new Error(`quotaExceeded: ${errMsg}`);
+      }
+      throw new Error(errMsg);
     }
     channelUrl = `https://www.googleapis.com/youtube/v3/channels?part=${channelPart}&id=${encodeURIComponent(channelId)}&key=${apiKey}`;
   } else {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FaArrowRight, FaChartBar, FaDollarSign } from "react-icons/fa";
+import { FaArrowRight, FaChartBar, FaDollarSign, FaLayerGroup } from "react-icons/fa";
 import AdSlot from "@/components/ads/AdSlot";
 import { AdSectionIgnore } from "@/components/ads/AdSectionTarget";
 import { AD_SLOTS } from "@/lib/adsense";
@@ -12,6 +12,33 @@ interface HighRpmToolLink {
   note: string;
   badge: string;
 }
+
+const WORKFLOW_STEPS: Array<{ slug: string; step: string; label: string; href: string }> = [
+  {
+    slug: "youtube-earnings-calculator",
+    step: "1",
+    label: "Estimate AdSense RPM",
+    href: "/tools/youtube-earnings-calculator",
+  },
+  {
+    slug: "youtube-llc-vs-s-corp-tax-savings-calculator",
+    step: "2",
+    label: "Compare LLC vs. S-Corp Tax",
+    href: "/tools/youtube-llc-vs-s-corp-tax-savings-calculator",
+  },
+  {
+    slug: "youtube-tax-deduction-calculator",
+    step: "3",
+    label: "Plan Studio Write-Offs",
+    href: "/tools/youtube-tax-deduction-calculator",
+  },
+  {
+    slug: "youtube-sponsorship-calculator",
+    step: "4",
+    label: "Price Brand Sponsorships",
+    href: "/tools/youtube-sponsorship-calculator",
+  },
+];
 
 const HIGH_RPM_TOOLS: HighRpmToolLink[] = [
   {
@@ -67,6 +94,15 @@ export default function HighRpmSidebar({
 
   return (
     <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
+      {/* Dedicated Sticky Sidebar AdSense Container above the fold (reserved min-h-[280px], supports 300x600/responsive) */}
+      <AdSlot
+        slot={AD_SLOTS.STICKY_SIDEBAR}
+        preset="sidebar"
+        format="auto"
+        lazy={false}
+        className="w-full mt-0"
+      />
+
       <AdSectionIgnore>
         <div className="card-3d rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -130,16 +166,56 @@ export default function HighRpmSidebar({
             </Link>
           </div>
         </div>
-      </AdSectionIgnore>
 
-      {/* Dedicated Sticky Sidebar AdSense Container (reserved min-h-[280px], supports 300x600/responsive) */}
-      <AdSlot
-        slot={AD_SLOTS.STICKY_SIDEBAR}
-        preset="sidebar"
-        format="auto"
-        lazy={false}
-        className="w-full"
-      />
+        {/* Compact Cross-Tool Workflow Card to lift pages/session */}
+        <div className="card-3d rounded-3xl p-5 space-y-3 mt-6">
+          <div className="flex items-center gap-2">
+            <span className="w-7 h-7 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+              <FaLayerGroup className="w-3.5 h-3.5" aria-hidden="true" />
+            </span>
+            <div>
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 block">
+                Next-Step Pipeline
+              </span>
+              <h2 className="text-sm font-black text-slate-900 font-outfit leading-tight">
+                Continue Your Creator Workflow
+              </h2>
+            </div>
+          </div>
+
+          <ol className="space-y-2">
+            {WORKFLOW_STEPS.map((item) => {
+              const isCurrent = item.slug === currentSlug;
+              return (
+                <li key={item.slug}>
+                  <Link
+                    href={item.href}
+                    className={`flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all ${
+                      isCurrent
+                        ? "border-indigo-300 bg-indigo-50/80 text-indigo-900"
+                        : "border-slate-200/80 bg-slate-50/70 text-slate-700 hover:bg-white hover:border-indigo-300 hover:text-indigo-700"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <span
+                        className={`w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${
+                          isCurrent
+                            ? "bg-indigo-600 text-white"
+                            : "bg-slate-200 text-slate-700"
+                        }`}
+                      >
+                        {item.step}
+                      </span>
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    <FaArrowRight className="w-2.5 h-2.5 shrink-0 opacity-70" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </AdSectionIgnore>
     </aside>
   );
 }

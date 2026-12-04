@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { FaBookmark, FaCheckCircle, FaClipboardCheck, FaShareAlt } from "react-icons/fa";
 import ShareModal from "@/components/ui/ShareModal";
-import { useToolContext } from "@/components/tools/ToolContext";
-import { saveItem } from "@/lib/dashboard";
+import CopyButton from "@/components/ui/CopyButton";
+import ToolPageLayout from "@/components/tools/ToolPageLayout";
+import { toast } from "@/components/ui/Toast";
 import { saveHistory } from "@/lib/history";
 import { siteConfig } from "@/config/site";
 
@@ -51,12 +52,18 @@ export default function ChannelAudit() {
         setScore(nextScore);
         setSaved(false);
 
+        const summary = getSummary(nextScore);
+        const label = channelLabel.trim();
+
         try {
             await saveHistory("youtube-channel-audit", {
-                channelLabel: channelLabel.trim(),
+                title: label ? `${label} (${nextScore}/100)` : `Channel Audit (${nextScore}/100)`,
+                description: summary,
+                channelLabel: label,
                 score: nextScore,
                 completedItems: selected,
             });
+            setSaved(true);
         } catch (error) {
             console.error("Failed to save audit history:", error);
         }
@@ -65,37 +72,36 @@ export default function ChannelAudit() {
     const recommendations = checklist.filter((item) => !selected.includes(item.id));
     const shareText = score === null
         ? ""
-        : `I completed a YouTube channel workflow self-audit and scored ${score}/100. Review your creator workflow with this free checklist.`;
+        : `YouTube Channel Workflow Self-Audit${channelLabel.trim() ? ` (${channelLabel.trim()})` : ""}: ${score}/100 — ${getSummary(score)}`;
 
-    const handleSave = () => {
-        if (score === null) return;
-        saveItem({
-            type: "audit",
-            toolSlug: "youtube-channel-audit",
-            content: {
+    const handleSave = async () => {
+        if (score === null || saved) return;
+        const summary = getSummary(score);
+        const label = channelLabel.trim();
+
+        try {
+            await saveHistory("youtube-channel-audit", {
+                title: label ? `${label} (${score}/100)` : `Channel Audit (${score}/100)`,
+                description: summary,
+                channelLabel: label,
                 score,
-                summary: getSummary(score),
-            },
-        });
-        setSaved(true);
+                completedItems: selected,
+            });
+            setSaved(true);
+            toast.success("Audit saved to your history!");
+        } catch {
+            toast.error("Could not save audit to history. Please try again.");
+        }
     };
 
-    const { hideHeader } = useToolContext();
-
     return (
+        <ToolPageLayout
+            title="Free YouTube Channel Audit Checklist"
+            slug="youtube-channel-audit"
+            description="Score your creator workflow with an honest self-assessment. This free channel audit does not scan YouTube, access private analytics, or invent algorithm scores."
+        >
         <div className="mx-auto w-full max-w-4xl space-y-8">
             <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-                {!hideHeader && (
-                    <div className="mb-6 text-center">
-                        <h1 className="text-3xl font-bold text-slate-900">
-                            Free YouTube Channel Audit Checklist
-                        </h1>
-                        <p className="mx-auto mt-3 max-w-2xl text-slate-600">
-                            Score your creator workflow with an honest self-assessment. This free channel audit does not scan YouTube, access private analytics, or invent algorithm scores.
-                        </p>
-                    </div>
-                )}
-
                 <label className="block text-sm font-medium text-slate-700">
                     Channel name or handle <span className="text-slate-500">(optional)</span>
                     <input
@@ -132,7 +138,7 @@ export default function ChannelAudit() {
             <div className="flex justify-center">
                 <button
                     type="button"
-                    onClick={runAudit}
+                    onClick={() => void runAudit()}
                     className="cursor-pointer inline-flex items-center gap-2 rounded-lg bg-slate-900 px-6 py-3 font-bold text-white transition-colors hover:bg-slate-700"
                 >
                     <FaClipboardCheck />
@@ -151,13 +157,14 @@ export default function ChannelAudit() {
                         <div className="flex flex-wrap gap-3">
                             <button
                                 type="button"
-                                onClick={handleSave}
+                                onClick={() => void handleSave()}
                                 disabled={saved}
                                 className="cursor-pointer inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 disabled:cursor-default"
                             >
                                 {saved ? <FaCheckCircle className="text-green-600" /> : <FaBookmark />}
-                                {saved ? "Saved" : "Save"}
+                                {saved ? "Saved to History" : "Save"}
                             </button>
+                            <CopyButton text={shareText} variant="button" label="Copy Summary" />
                             <button
                                 type="button"
                                 onClick={() => setShowShareModal(true)}
@@ -196,5 +203,6 @@ export default function ChannelAudit() {
                 url={`${siteConfig.url}/tools/youtube-channel-audit`}
             />
         </div>
+        </ToolPageLayout>
     );
 }

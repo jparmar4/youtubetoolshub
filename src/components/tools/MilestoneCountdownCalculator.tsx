@@ -6,6 +6,7 @@ import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import { toast } from "@/components/ui/Toast";
 import Link from "next/link";
 import {
   FaTrophy,
@@ -86,6 +87,15 @@ function MilestoneSearchSync({
   return null;
 }
 
+const MAX_PROJECTION_DAYS = 36500;
+
+function formatRemainingDays(daysNeeded: number): string {
+  if (!Number.isFinite(daysNeeded) || daysNeeded > MAX_PROJECTION_DAYS) {
+    return "36,500+ days";
+  }
+  return `${daysNeeded.toLocaleString()} days`;
+}
+
 export default function MilestoneCountdownCalculator() {
   const [currentSubs, setCurrentSubs] = useState("18500");
   const [monthlyGrowth, setMonthlyGrowth] = useState("1200");
@@ -109,7 +119,9 @@ export default function MilestoneCountdownCalculator() {
     const milestonesWithDates = MILESTONES.map((m) => {
       const remaining = Math.max(0, m.targetSubs - subs);
       const isReached = subs >= m.targetSubs;
-      const progressPercent = Math.min(100, Math.round((subs / m.targetSubs) * 100));
+      const progressPercent = isReached
+        ? 100
+        : Math.min(99, Math.floor((subs / m.targetSubs) * 100));
 
       if (isReached) {
         return {
@@ -118,13 +130,25 @@ export default function MilestoneCountdownCalculator() {
           isReached: true,
           progressPercent: 100,
           daysNeeded: 0,
+          daysLabel: "0 days",
           completionDate: "Unlocked!",
         };
       }
 
-      const daysNeeded = Math.ceil(remaining / Math.max(0.1, dailyVelocity));
-      const targetDate = new Date();
-      targetDate.setDate(targetDate.getDate() + daysNeeded);
+      const daysNeeded = Math.ceil(remaining / dailyVelocity);
+      const exceedsHorizon =
+        !Number.isFinite(daysNeeded) || daysNeeded > MAX_PROJECTION_DAYS;
+
+      let completionDate = "100+ years";
+      if (!exceedsHorizon) {
+        const targetDate = new Date();
+        targetDate.setDate(targetDate.getDate() + daysNeeded);
+        completionDate = targetDate.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        });
+      }
 
       return {
         ...m,
@@ -132,15 +156,15 @@ export default function MilestoneCountdownCalculator() {
         isReached: false,
         progressPercent,
         daysNeeded,
-        completionDate: targetDate.toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        }),
+        daysLabel: formatRemainingDays(daysNeeded),
+        completionDate,
       };
     });
 
-    const nextMilestone = milestonesWithDates.find((m) => !m.isReached) || milestonesWithDates[milestonesWithDates.length - 1];
+    const allReached = milestonesWithDates.every((m) => m.isReached);
+    const nextMilestone =
+      milestonesWithDates.find((m) => !m.isReached) ||
+      milestonesWithDates[milestonesWithDates.length - 1];
 
     return {
       subs,
@@ -148,15 +172,19 @@ export default function MilestoneCountdownCalculator() {
       dailyVelocity,
       milestonesWithDates,
       nextMilestone,
+      allReached,
     };
   }, [currentSubs, monthlyGrowth]);
 
   const handleCopy = async () => {
     if (!calculations) return;
+    const nextGoalLine = calculations.allReached
+      ? "• Milestone Status: All Official Creator Awards Unlocked!"
+      : `• Next Big Goal: ${calculations.nextMilestone.title} (${calculations.nextMilestone.completionDate} · ${calculations.nextMilestone.daysLabel} remaining)`;
     const text = `🏆 YouTube Milestone & Play Button Roadmap:
 • Current Subscribers: ${calculations.subs.toLocaleString()}
 • Monthly Growth Rate: +${calculations.growth.toLocaleString()} subs/mo (~${calculations.dailyVelocity.toFixed(1)} subs/day)
-• Next Big Goal: ${calculations.nextMilestone.title} (${calculations.nextMilestone.completionDate} · ${calculations.nextMilestone.daysNeeded} days remaining)
+${nextGoalLine}
 • Silver Play Button (100K): ${calculations.milestonesWithDates[2].completionDate}
 • Gold Play Button (1M): ${calculations.milestonesWithDates[3].completionDate}
 Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-milestone-countdown-calculator`;
@@ -165,13 +193,21 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
       await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
-      saveHistory("youtube-milestone-countdown-calculator", {
+    } catch {
+      toast.error("Copy failed — your browser blocked clipboard access. Please copy manually.");
+      return;
+    }
+
+    try {
+      await saveHistory("youtube-milestone-countdown-calculator", {
         subs: calculations.subs,
         growth: calculations.growth,
-        nextGoal: calculations.nextMilestone.title,
+        nextGoal: calculations.allReached
+          ? "All Official Creator Awards Unlocked"
+          : calculations.nextMilestone.title,
       });
     } catch {
-      /* ignore */
+      // Non-fatal history failure
     }
   };
 
@@ -227,7 +263,7 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                 <tr>
                   <td><strong>${m.title}</strong></td>
                   <td>${m.award}</td>
-                  <td>${m.isReached ? "✓ Unlocked" : `${m.daysNeeded} days left`}</td>
+                  <td>${m.isReached ? "✓ Unlocked" : `${m.daysLabel} left`}</td>
                   <td><strong>${m.completionDate}</strong></td>
                 </tr>`
                 )
@@ -317,7 +353,9 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
             <div className="p-6 bg-gradient-to-r from-purple-900 to-indigo-900 text-white rounded-3xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <span className="text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full bg-purple-500/30 text-purple-200 border border-purple-400/30">
-                  Next Official Creator Award
+                  {calculations.allReached
+                    ? "All Official Creator Awards Unlocked"
+                    : "Next Official Creator Award"}
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-black font-outfit">
                   {calculations.nextMilestone.title} — {calculations.nextMilestone.award}
@@ -329,13 +367,15 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
 
               <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 text-center shrink-0 border border-white/20">
                 <span className="text-xs uppercase font-extrabold tracking-wider text-purple-200 block mb-0.5">
-                  Projected Date
+                  {calculations.allReached ? "Status" : "Projected Date"}
                 </span>
                 <span className="text-2xl font-black text-white font-outfit block">
                   {calculations.nextMilestone.completionDate}
                 </span>
                 <span className="text-xs text-purple-300">
-                  ({calculations.nextMilestone.daysNeeded} days remaining)
+                  {calculations.allReached
+                    ? "Milestone Complete"
+                    : `(${calculations.nextMilestone.daysLabel} remaining)`}
                 </span>
               </div>
             </div>
@@ -353,8 +393,8 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                     key={m.title}
                     className={`p-5 rounded-2xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${
                       m.isReached
-                        ?"bg-slate-50 border-slate-200 opacity-80"
-                        :"bg-white border-slate-200 shadow-xs"
+                        ? "bg-slate-50 border-slate-200 opacity-80"
+                        : "bg-white border-slate-200 shadow-xs"
                     }`}
                   >
                     <div className="space-y-2 max-w-xl">
@@ -394,7 +434,7 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                       </span>
                       {!m.isReached && (
                         <span className="text-xs text-slate-500 block">
-                          {m.remaining.toLocaleString()} subs to go ({m.daysNeeded} days)
+                          {m.remaining.toLocaleString()} subs to go ({m.daysLabel})
                         </span>
                       )}
                     </div>
@@ -406,13 +446,19 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
             {/* Action Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-purple-50/70 border border-purple-200 rounded-2xl">
               <div className="text-xs font-semibold text-purple-900">
-                Pacing: +{calculations.dailyVelocity.toFixed(1)} subs/day · Next milestone in {calculations.nextMilestone.daysNeeded} days
+                {calculations.allReached
+                  ? `Pacing: +${calculations.dailyVelocity.toFixed(1)} subs/day · All official creator awards unlocked`
+                  : `Pacing: +${calculations.dailyVelocity.toFixed(1)} subs/day · Next milestone in ${calculations.nextMilestone.daysLabel}`}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <ShareResultCardButton
                   badgeText="Play Button Milestone Forecast"
                   headline={`${calculations.nextMilestone.title}: ${calculations.nextMilestone.completionDate}`}
-                  subtitle={`${calculations.nextMilestone.award} (${calculations.nextMilestone.daysNeeded} days at +${calculations.dailyVelocity.toFixed(1)}/day)`}
+                  subtitle={
+                    calculations.allReached
+                      ? `All Official Creator Awards Unlocked (+${calculations.dailyVelocity.toFixed(1)}/day)`
+                      : `${calculations.nextMilestone.award} (${calculations.nextMilestone.daysLabel} at +${calculations.dailyVelocity.toFixed(1)}/day)`
+                  }
                   accent="purple"
                   filename="youtube-play-button-milestone-card.png"
                   metrics={[

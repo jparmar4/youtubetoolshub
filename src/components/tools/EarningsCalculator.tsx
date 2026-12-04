@@ -18,6 +18,7 @@ import {
   FaGlobeAmericas,
 } from "react-icons/fa";
 import { formatCurrency, calculateEarnings } from "@/lib/utils";
+import { parseCalculatorInput } from "@/lib/calculator-input";
 import { CURRENCY_CONFIG, isSupportedCurrency, type SupportedCurrency } from "@/lib/currency-data";
 import { usePreferredCurrency } from "@/lib/currency";
 import { saveHistory } from "@/lib/history";
@@ -95,6 +96,7 @@ export default function EarningsCalculator({
     usePreferredCurrency(currency);
   const [adError, setAdError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState("");
   const [adResult, setAdResult] = useState<{
     monthly: number;
     yearly: number;
@@ -127,8 +129,8 @@ export default function EarningsCalculator({
     const params = new URLSearchParams(window.location.search);
     const viewsParam = params.get("views");
     const rpmParam = params.get("rpm");
-    const parsedViews = viewsParam ? parseFloat(viewsParam.replace(/,/g, "")) : NaN;
-    const parsedRpm = rpmParam ? parseFloat(rpmParam) : NaN;
+    const parsedViews = viewsParam?.trim() ? parseCalculatorInput(viewsParam) : NaN;
+    const parsedRpm = rpmParam?.trim() ? parseCalculatorInput(rpmParam) : NaN;
 
     const validViews = Number.isFinite(parsedViews) && parsedViews > 0 ? parsedViews : 100000;
     const validRpm = Number.isFinite(parsedRpm) && parsedRpm >= 0 ? parsedRpm : initialRPM;
@@ -162,14 +164,14 @@ export default function EarningsCalculator({
   }, [initialRPM]);
 
   const handleCalculateWithValues = (viewsStr: string, rpmStr: string) => {
-    const monthlyViews = parseFloat(viewsStr.replace(/,/g, ""));
-    const rpmValue = parseFloat(rpmStr);
-    if (isNaN(monthlyViews) || monthlyViews <= 0) {
-      setAdError("Enter monthly views greater than zero");
+    const monthlyViews = parseCalculatorInput(viewsStr);
+    const rpmValue = parseCalculatorInput(rpmStr);
+    if (viewsStr.trim() === "" || !Number.isFinite(monthlyViews) || monthlyViews <= 0) {
+      setAdError("Enter monthly views greater than zero (e.g. 100000 or 100k)");
       setAdResult(null);
       return;
     }
-    if (isNaN(rpmValue) || rpmValue < 0) {
+    if (rpmStr.trim() === "" || !Number.isFinite(rpmValue) || rpmValue < 0) {
       setAdError("Enter a valid RPM (e.g. 2.5 or 0.05 for Shorts)");
       setAdResult(null);
       return;
@@ -190,18 +192,14 @@ export default function EarningsCalculator({
       channelValuationMax: Math.round(result.monthly * 36),
     });
 
-    try {
-      saveHistory("youtube-earnings-calculator", {
-        type: "ads",
-        monthlyViews,
-        rpm: rpmValue,
-        currency: activeCurrency,
-        countryName,
-        result,
-      });
-    } catch {
-      /* optional */
-    }
+    void saveHistory("youtube-earnings-calculator", {
+      type: "ads",
+      monthlyViews,
+      rpm: rpmValue,
+      currency: activeCurrency,
+      countryName,
+      result,
+    }).catch(() => {});
   };
 
   const handleCalculateAds = () => {
@@ -224,7 +222,7 @@ export default function EarningsCalculator({
 
   const handleNicheMultiplier = (id: string, factor: number) => {
     setNicheId(id);
-    const scaled = Math.max(0.02, Number((baseRpm * factor).toFixed(2)));
+    const scaled = baseRpm === 0 ? 0 : Math.max(0.02, Number((baseRpm * factor).toFixed(2)));
     const str = scaled.toString();
     setRpm(str);
     handleCalculateWithValues(views, str);
@@ -232,6 +230,7 @@ export default function EarningsCalculator({
 
   const handleCopySummary = async () => {
     if (!adResult) return;
+    setCopyError("");
     const summary = `📊 YouTube Earnings Estimate (2026):
 • Monthly Views: ${adResult.viewsNum.toLocaleString()}
 • Effective RPM: ${formatCurrency(adResult.rpmNum * currentRate, activeCurrency)}
@@ -246,7 +245,8 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      /* ignore */
+      setCopied(false);
+      setCopyError("Could not copy summary. Please copy the revenue figures manually.");
     }
   };
 
@@ -356,10 +356,10 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                 <button
                   key={p.label}
                   type="button"
-                  aria-pressed={parseFloat(views.replace(/,/g, "")) === p.value}
+                  aria-pressed={parseCalculatorInput(views) === p.value}
                   onClick={() => handleViewPreset(p.value)}
                   className={`px-2 py-0.5 text-[11px] font-semibold rounded-md transition-colors cursor-pointer ${
-                    parseFloat(views.replace(/,/g, "")) === p.value
+                    parseCalculatorInput(views) === p.value
                       ? "bg-purple-600 text-white"
                       : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
@@ -373,19 +373,19 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
           <div className="md:col-span-4">
             <Input
               label="Est. RPM ($ USD Base)"
-              type="number"
+              type="text"
+              inputMode="decimal"
               placeholder="2.5"
               value={rpm}
               onChange={(e) => {
                 const next = e.target.value;
                 setRpm(next);
-                const parsed = parseFloat(next);
+                const parsed = next.trim() === "" ? NaN : parseCalculatorInput(next);
                 if (Number.isFinite(parsed) && parsed >= 0) {
                   setBaseRpm(parsed);
                   setNicheId("balanced");
                 }
               }}
-              step="0.01"
             />
             <div className="text-[11px] text-slate-600 mt-2">
               USD per 1,000 views (converted to {activeCurrency} below)
@@ -393,7 +393,7 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
           </div>
 
           <div className="md:col-span-3 flex items-start md:pt-6">
-            <Button type="submit" onClick={handleCalculateAds} className="w-full h-[46px] !px-3.5 text-sm whitespace-nowrap shadow-md shadow-purple-500/20">
+            <Button type="submit" className="w-full h-[46px] !px-3.5 text-sm whitespace-nowrap shadow-md shadow-purple-500/20">
               <FaCalculator className="mr-1.5 shrink-0" />
               Calculate Revenue
             </Button>
@@ -412,10 +412,10 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                 <button
                   key={p.label}
                   type="button"
-                  aria-pressed={parseFloat(rpm) === p.value && nicheId === "balanced"}
+                  aria-pressed={rpm.trim() !== "" && parseCalculatorInput(rpm) === p.value && nicheId === "balanced"}
                   onClick={() => handleRpmPreset(p.value)}
                   className={`cursor-pointer px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
-                    parseFloat(rpm) === p.value && nicheId === "balanced"
+                    rpm.trim() !== "" && parseCalculatorInput(rpm) === p.value && nicheId === "balanced"
                       ? "bg-purple-600 text-white border-purple-600 shadow-xs"
                       : "bg-white border-slate-200 text-slate-700 hover:border-purple-400 hover:bg-purple-50"
                   }`}
@@ -501,7 +501,7 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
               {/* Primary Result Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Monthly AdSense */}
-                <div className="bg-gradient-to-br from-emerald-500 to-teal-700 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden flex flex-col justify-between">
+                <div className="bg-gradient-to-br from-emerald-600 to-teal-800 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden flex flex-col justify-between">
                   <div className="absolute top-0 right-0 p-4 opacity-15">
                     <FaDollarSign className="w-20 h-20" />
                   </div>
@@ -570,34 +570,41 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
               </div>
 
               {/* Action Toolbar: Copy Summary & Print CTA */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-purple-50/70 border border-purple-200/80 rounded-2xl">
-                <div className="text-xs font-semibold text-purple-900">
-                  Formula: ({adResult.viewsNum.toLocaleString()} views ÷ 1,000) × {formatCurrency(adResult.rpmNum * currentRate, activeCurrency)} RPM = {formatCurrency(adResult.monthly * currentRate, activeCurrency)}/mo
+              <div className="space-y-2 p-4 bg-purple-50/70 border border-purple-200/80 rounded-2xl">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-xs font-semibold text-purple-900">
+                    Formula: ({adResult.viewsNum.toLocaleString()} views ÷ 1,000) × {formatCurrency(adResult.rpmNum * currentRate, activeCurrency)} RPM = {formatCurrency(adResult.monthly * currentRate, activeCurrency)}/mo
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCopySummary}
+                      className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition-all shadow-xs"
+                    >
+                      {copied ? <FaCheck className="w-3.5 h-3.5" /> : <FaCopy className="w-3.5 h-3.5" />}
+                      <span>{copied ? "Copied!" : "Copy Summary"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handlePrintMediaKit}
+                      className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-purple-300 text-purple-800 hover:bg-purple-100 text-xs font-bold transition-colors shadow-xs"
+                    >
+                      <FaPrint className="w-3.5 h-3.5 text-purple-600" />
+                      <span>Print Media Kit</span>
+                    </button>
+                    <Link
+                      href={`/tools/youtube-sponsorship-calculator?views=${Math.max(1000, Math.round(adResult.viewsNum / 4))}`}
+                      className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-purple-600 text-xs font-bold transition-colors"
+                    >
+                      <span>Build Media Kit →</span>
+                    </Link>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCopySummary}
-                    className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition-all shadow-xs"
-                  >
-                    {copied ? <FaCheck className="w-3.5 h-3.5" /> : <FaCopy className="w-3.5 h-3.5" />}
-                    <span>{copied ? "Copied!" : "Copy Summary"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handlePrintMediaKit}
-                    className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-purple-300 text-purple-800 hover:bg-purple-100 text-xs font-bold transition-colors shadow-xs"
-                  >
-                    <FaPrint className="w-3.5 h-3.5 text-purple-600" />
-                    <span>Print Media Kit</span>
-                  </button>
-                  <Link
-                    href={`/tools/youtube-sponsorship-calculator?views=${Math.max(1000, Math.round(adResult.viewsNum / 4))}`}
-                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-purple-600 text-xs font-bold transition-colors"
-                  >
-                    <span>Build Media Kit →</span>
-                  </Link>
-                </div>
+                {copyError && (
+                  <p role="alert" className="text-xs font-medium text-amber-800">
+                    {copyError}
+                  </p>
+                )}
               </div>
 
               <WorkflowBridgeCard

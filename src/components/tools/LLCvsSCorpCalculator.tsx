@@ -9,8 +9,7 @@ function QuerySyncProfit({ onApply }: { onApply: (profit: string) => void }) {
     const params = new URLSearchParams(window.location.search);
     const profitParam = params.get("profit");
     if (!profitParam) return;
-    const cleaned = profitParam.replace(/,/g, "");
-    const parsed = parseFloat(cleaned);
+    const parsed = parseCalculatorInput(profitParam);
     if (Number.isFinite(parsed) && parsed > 0) {
       void Promise.resolve().then(() => onApply(Math.round(parsed).toString()));
     }
@@ -55,6 +54,121 @@ const US_STATES: Record<string, StateTaxRule> = Object.fromEntries([
   ["OTHER", { name: "Other / Custom Benchmark", minFranchiseTax: 100, note: "Average state filing/annual fee" }],
 ]);
 
+const MAX_SEARCH_PROFIT = 10_000_000;
+
+function computeSCorpTaxComparison(
+  profit: number,
+  clampedSalaryRatio: number,
+  totalSCorpOverhead: number
+) {
+  const SS_CAP = IRS_2026_CONSTANTS.socialSecurityWageBase;
+
+  // --- LLC Sole Proprietorship Taxation (Disregarded Entity) ---
+  // 92.35% of net self-employment earnings subject to SE tax
+  const seEarnings = profit * 0.9235;
+  const llcSocialSecurity = Math.min(seEarnings, SS_CAP) * 0.124;
+  const llcMedicare = seEarnings * 0.029;
+  // Additional Medicare tax 0.9% for earnings over $200k
+  const llcAddlMedicare = seEarnings > 200000 ? (seEarnings - 200000) * 0.009 : 0;
+  const llcTotalSeTax = llcSocialSecurity + llcMedicare + llcAddlMedicare;
+
+  // --- S-Corporation Election (Form 2553) ---
+  // Owner pays reasonable W-2 salary, remainder is dividend distribution
+  const w2Salary = Math.round(profit * clampedSalaryRatio);
+  const shareholderDistribution = Math.max(0, profit - w2Salary);
+
+  // FICA taxes only applied to W-2 Salary
+  const scorpSocialSecurity = Math.min(w2Salary, SS_CAP) * 0.124;
+  const scorpMedicare = w2Salary * 0.029;
+  const scorpAddlMedicare = w2Salary > 200000 ? (w2Salary - 200000) * 0.009 : 0;
+  const scorpFicaTax = scorpSocialSecurity + scorpMedicare + scorpAddlMedicare;
+
+  // SE Tax Savings from Distributions
+  const grossTaxSavings = llcTotalSeTax - scorpFicaTax;
+  const netAnnualSavings = Math.round(grossTaxSavings - totalSCorpOverhead);
+
+  return {
+    w2Salary,
+    shareholderDistribution,
+    llcTotalSeTax,
+    scorpFicaTax,
+    grossTaxSavings,
+    netAnnualSavings,
+  };
+}
+
+function computeNetAnnualSavings(
+  profit: number,
+  clampedSalaryRatio: number,
+  totalSCorpOverhead: number
+): number {
+  return computeSCorpTaxComparison(
+    profit,
+    clampedSalaryRatio,
+    totalSCorpOverhead
+  ).netAnnualSavings;
+}
+
+function findFirstProfitableInRange(
+  loInit: number,
+  hiInit: number,
+  clampedSalaryRatio: number,
+  totalSCorpOverhead: number
+): number | null {
+  if (loInit > hiInit) return null;
+
+  let hi: number | null = null;
+  for (let p = hiInit; p >= Math.max(loInit, hiInit - 25); p--) {
+    if (computeNetAnnualSavings(p, clampedSalaryRatio, totalSCorpOverhead) > 0) {
+      hi = p;
+      break;
+    }
+  }
+  if (hi === null) return null;
+
+  let lo = loInit;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (computeNetAnnualSavings(mid, clampedSalaryRatio, totalSCorpOverhead) > 0) {
+      hi = mid;
+    } else {
+      lo = mid + 1;
+    }
+  }
+
+  let best = lo;
+  for (let p = Math.max(loInit, lo - 25); p < lo; p++) {
+    if (computeNetAnnualSavings(p, clampedSalaryRatio, totalSCorpOverhead) > 0) {
+      best = p;
+      break;
+    }
+  }
+  return best;
+}
+
+function findBreakEvenProfit(
+  clampedSalaryRatio: number,
+  totalSCorpOverhead: number
+): number | null {
+  const SS_CAP = IRS_2026_CONSTANTS.socialSecurityWageBase;
+  const p1 = Math.min(MAX_SEARCH_PROFIT, Math.floor(SS_CAP / 0.9235));
+  const seg1 = findFirstProfitableInRange(
+    1,
+    p1,
+    clampedSalaryRatio,
+    totalSCorpOverhead
+  );
+  if (seg1 !== null) return seg1;
+
+  const p2 = Math.min(MAX_SEARCH_PROFIT, Math.ceil(SS_CAP / clampedSalaryRatio));
+  return findFirstProfitableInRange(
+    p2,
+    MAX_SEARCH_PROFIT,
+    clampedSalaryRatio,
+    totalSCorpOverhead
+  );
+}
+
 export default function LLCvsSCorpCalculator(props: {
   initialStateCode?: string;
   initialNetProfit?: string;
@@ -69,55 +183,60 @@ export default function LLCvsSCorpCalculator(props: {
   const [complianceOverhead, setComplianceOverhead] = useState<string>("1800");
   const [selectedState, setSelectedState] = useState<string>(normalizedInitialCode);
   const [copiedSummary, setCopiedSummary] = useState<boolean>(false);
+  const [copyError, setCopyError] = useState<string>("");
 
   const calculations = useMemo(() => {
     const profit = parseCalculatorInput(netProfitInput);
-    if (!Number.isFinite(profit) || profit <= 0) return null;
-
-    const salaryRatio = parseCalculatorInput(salaryPercent) / 100;
+    const rawSalaryPct = parseCalculatorInput(salaryPercent);
     const overhead = parseCalculatorInput(complianceOverhead);
-    const validOverhead = Number.isFinite(overhead) ? Math.max(0, overhead) : 1800;
+    if (
+      netProfitInput.trim() === "" ||
+      !Number.isFinite(profit) ||
+      profit <= 0 ||
+      salaryPercent.trim() === "" ||
+      !Number.isFinite(rawSalaryPct) ||
+      rawSalaryPct <= 0 ||
+      !Number.isFinite(overhead) ||
+      overhead < 0
+    ) {
+      return null;
+    }
 
-    // IRS 2026 Social Security Wage Base Cap ($184,500)
-    const SS_CAP = IRS_2026_CONSTANTS.socialSecurityWageBase;
+    const validOverhead = overhead;
     const stateRule = US_STATES[selectedState] || US_STATES.OTHER;
-
-    // --- LLC Sole Proprietorship Taxation (Disregarded Entity) ---
-    // 92.35% of net self-employment earnings subject to SE tax
-    const seEarnings = profit * 0.9235;
-    const llcSocialSecurity = Math.min(seEarnings, SS_CAP) * 0.124;
-    const llcMedicare = seEarnings * 0.029;
-    // Additional Medicare tax 0.9% for earnings over $200k
-    const llcAddlMedicare = seEarnings > 200000 ? (seEarnings - 200000) * 0.009 : 0;
-    const llcTotalSeTax = llcSocialSecurity + llcMedicare + llcAddlMedicare;
-
-    // --- S-Corporation Election (Form 2553) ---
-    // Owner pays reasonable W-2 salary, remainder is dividend distribution
-    const clampedSalaryRatio = Math.min(0.85, Math.max(0.3, Number.isFinite(salaryRatio) ? salaryRatio : 0.5));
-    const w2Salary = Math.round(profit * clampedSalaryRatio);
-    const shareholderDistribution = Math.max(0, profit - w2Salary);
-
-    // FICA taxes only applied to W-2 Salary
-    const scorpSocialSecurity = Math.min(w2Salary, SS_CAP) * 0.124;
-    const scorpMedicare = w2Salary * 0.029;
-    const scorpAddlMedicare = w2Salary > 200000 ? (w2Salary - 200000) * 0.009 : 0;
-    const scorpFicaTax = scorpSocialSecurity + scorpMedicare + scorpAddlMedicare;
-
-    // SE Tax Savings from Distributions
-    const grossTaxSavings = llcTotalSeTax - scorpFicaTax;
-
-    // Net Cash Savings after Gusto/CPA compliance & state fees
+    const isSalaryClamped = rawSalaryPct < 30 || rawSalaryPct > 85;
+    const clampedSalaryRatio = Math.min(0.85, Math.max(0.3, rawSalaryPct / 100));
     const totalSCorpOverhead = validOverhead + stateRule.minFranchiseTax;
-    const netAnnualSavings = Math.round(grossTaxSavings - totalSCorpOverhead);
 
-    // Break-even net profit estimate where S-Corp saves more than overhead
-    // Break-even occurs roughly when: (profit * (1 - ratio) * 0.153) > totalSCorpOverhead
-    const breakEvenProfit = Math.round(totalSCorpOverhead / ((1 - clampedSalaryRatio) * 0.141));
+    const {
+      w2Salary,
+      shareholderDistribution,
+      llcTotalSeTax,
+      scorpFicaTax,
+      grossTaxSavings,
+      netAnnualSavings,
+    } = computeSCorpTaxComparison(profit, clampedSalaryRatio, totalSCorpOverhead);
+
+    const initialBreakEven = findBreakEvenProfit(clampedSalaryRatio, totalSCorpOverhead);
+    const SS_CAP = IRS_2026_CONSTANTS.socialSecurityWageBase;
+    const p2 = Math.min(MAX_SEARCH_PROFIT, Math.ceil(SS_CAP / clampedSalaryRatio));
+    const breakEvenProfit =
+      netAnnualSavings <= 0 &&
+      initialBreakEven !== null &&
+      profit >= initialBreakEven
+        ? findFirstProfitableInRange(
+            Math.max(p2, Math.ceil(profit) + 1),
+            MAX_SEARCH_PROFIT,
+            clampedSalaryRatio,
+            totalSCorpOverhead
+          )
+        : initialBreakEven;
 
     return {
       profit,
       w2Salary,
       shareholderDistribution,
+      isSalaryClamped,
       llcTotalSeTax: Math.round(llcTotalSeTax),
       scorpFicaTax: Math.round(scorpFicaTax),
       grossTaxSavings: Math.round(grossTaxSavings),
@@ -209,6 +328,11 @@ export default function LLCvsSCorpCalculator(props: {
               <p className="mt-1 text-[11px] text-slate-500">
                 IRS requires reasonable pay (typically 40%–60% for creators).
               </p>
+              {calculations?.isSalaryClamped && (
+                <p role="status" className="mt-1 text-[11px] font-semibold text-amber-700">
+                  Reasonable salary ratio is clamped between 30% and 85% for S-Corp modeling.
+                </p>
+              )}
             </div>
 
             <div>
@@ -250,6 +374,11 @@ export default function LLCvsSCorpCalculator(props: {
         </div>
 
         {/* Calculations Display */}
+        {!calculations && (
+          <p role="status" className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-4">
+            Enter valid positive numbers for Annual Creator Net Profit and W-2 Salary Ratio, plus a non-negative CPA &amp; Payroll Cost.
+          </p>
+        )}
         {calculations && (
           <div className="space-y-6">
             {/* Big Headline Summary Box */}
@@ -277,19 +406,27 @@ export default function LLCvsSCorpCalculator(props: {
               <p className="mt-2 text-sm text-slate-700 max-w-xl mx-auto">
                 {calculations.isProfitable
                   ? `By electing S-Corporation tax status with IRS Form 2553, you pocket an estimated $${calculations.netAnnualSavings.toLocaleString()} extra in cash after paying for Gusto payroll and CPA tax filing.`
-                  : `At your current profit of $${calculations.profit.toLocaleString()}, S-Corporation overhead ($${calculations.totalSCorpOverhead.toLocaleString()}) exceeds the self-employment tax savings. We recommend waiting until you reach $${calculations.breakEvenProfit.toLocaleString()}/year in profit.`}
+                  : calculations.breakEvenProfit !== null
+                  ? `At your current profit of $${calculations.profit.toLocaleString()}, S-Corporation overhead ($${calculations.totalSCorpOverhead.toLocaleString()}) exceeds the self-employment tax savings. We recommend waiting until you reach $${calculations.breakEvenProfit.toLocaleString()}/year in profit.`
+                  : `At your current profit of $${calculations.profit.toLocaleString()}, S-Corporation overhead ($${calculations.totalSCorpOverhead.toLocaleString()}) exceeds the self-employment tax savings. S-Corp rarely breaks even at this salary ratio and overhead.`}
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
                   onClick={async () => {
-                    const summary = `YouTube LLC vs S-Corp Tax Analysis (${calculations.stateRule.name})\n• Net Profit: $${calculations.profit.toLocaleString()}\n• Standard LLC SE Tax: $${calculations.llcTotalSeTax.toLocaleString()}\n• S-Corp W-2 Salary: $${calculations.w2Salary.toLocaleString()} (FICA Tax: $${calculations.scorpFicaTax.toLocaleString()})\n• Shareholder Distribution: $${calculations.shareholderDistribution.toLocaleString()}\n• Compliance + State Overhead: $${calculations.totalSCorpOverhead.toLocaleString()}\n• Net Annual Savings: ${calculations.isProfitable ? `+$${calculations.netAnnualSavings.toLocaleString()}` : `-$${Math.abs(calculations.netAnnualSavings).toLocaleString()}`}/yr\n• Break-Even Profit: ~$${calculations.breakEvenProfit.toLocaleString()}\nSource: https://www.youtubetoolshub.com/tools/youtube-llc-vs-s-corp-tax-savings-calculator`;
+                    setCopyError("");
+                    const breakEvenLine =
+                      calculations.breakEvenProfit !== null
+                        ? `~$${calculations.breakEvenProfit.toLocaleString()}`
+                        : "Not reached up to $10,000,000 at this salary ratio & overhead";
+                    const summary = `YouTube LLC vs S-Corp Tax Analysis (${calculations.stateRule.name})\n• Net Profit: $${calculations.profit.toLocaleString()}\n• Standard LLC SE Tax: $${calculations.llcTotalSeTax.toLocaleString()}\n• S-Corp W-2 Salary: $${calculations.w2Salary.toLocaleString()} (FICA Tax: $${calculations.scorpFicaTax.toLocaleString()})\n• Shareholder Distribution: $${calculations.shareholderDistribution.toLocaleString()}\n• Compliance + State Overhead: $${calculations.totalSCorpOverhead.toLocaleString()}\n• Net Annual Savings: ${calculations.isProfitable ? `+$${calculations.netAnnualSavings.toLocaleString()}` : `-$${Math.abs(calculations.netAnnualSavings).toLocaleString()}`}/yr\n• Break-Even Profit: ${breakEvenLine}\nSource: https://www.youtubetoolshub.com/tools/youtube-llc-vs-s-corp-tax-savings-calculator`;
                     try {
                       await navigator.clipboard.writeText(summary);
                       setCopiedSummary(true);
                       setTimeout(() => setCopiedSummary(false), 2500);
                     } catch {
-                      /* ignore */
+                      setCopiedSummary(false);
+                      setCopyError("Could not copy CPA summary. Please copy the breakdown numbers manually.");
                     }
                   }}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 px-3.5 py-2 text-xs font-bold text-white transition-all shadow-xs"
@@ -304,6 +441,11 @@ export default function LLCvsSCorpCalculator(props: {
                   <span>Audit AdSense Wire Fees →</span>
                 </Link>
               </div>
+              {copyError && (
+                <p role="alert" className="mt-2 text-xs font-medium text-amber-800">
+                  {copyError}
+                </p>
+              )}
             </div>
 
             {/* Side-by-Side Comparison Grid */}

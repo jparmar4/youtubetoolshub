@@ -43,7 +43,7 @@ export default function ToolPageLayout({
                 <div
                     className={
                         hideHeader
-                            ? "animate-fade-in-up"
+                            ? "animate-fade-in"
                             : "studio-console-3d rounded-3xl p-6 md:p-8 mb-8 animate-fade-in-up"
                     }
                     aria-live="polite"

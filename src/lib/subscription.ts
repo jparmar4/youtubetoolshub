@@ -7,17 +7,19 @@ import { db } from "@/lib/db";
  * cancellation: Razorpay fires `subscription.cancelled` when auto-renew is
  * turned off, but the user has already paid through `end_date`. Revoking
  * access the moment `status` flips would take days the user paid for.
- * (Constant list, safe to inline.)
  */
-const GRANTING_STATUSES_SQL = `('active', 'cancelled', 'halted')`;
-
 export async function hasActiveSubscription(email: string): Promise<boolean> {
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+  if (!normalizedEmail) {
+    return false;
+  }
+
   try {
     const { rows } = await db.sql`
       SELECT end_date
       FROM subscriptions
-      WHERE user_email = ${email}
-        AND status IN ${GRANTING_STATUSES_SQL}
+      WHERE user_email = ${normalizedEmail}
+        AND status IN ('active', 'cancelled', 'halted')
         AND end_date > NOW()
       LIMIT 1
     `;

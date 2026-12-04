@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, getRequestIp } from "@/lib/rate-limit";
 import { checkAiIpRateLimit, createRateLimitJsonResponse } from "@/lib/rateLimit";
 import { hasActiveSubscription } from "@/lib/subscription";
 import { verifyOrigin } from "@/lib/verifyOrigin";
 
 /**
  * AI Thumbnail Image Generation API
- * 
+ *
  * Uses Replicate API with FLUX Schnell for fast, affordable thumbnail generation.
  * Generates 2 images per request so users can pick the best one.
- * 
- * Configure REPLICATE_API_TOKEN in your .env.local file.
  */
 
 // FLUX Schnell - Fast and affordable (~$0.003/image)
@@ -21,8 +19,8 @@ const FLUX_SCHNELL_VERSION = "5599ed30703defd1d160a25a63321b4dec97101d98b4674bcc
 interface ReplicateResult {
     status: string;
     output?: string[];
-    urls: {
-        get: string;
+    urls?: {
+        get?: string;
     };
     error?: string;
 }
@@ -40,10 +38,10 @@ export async function POST(req: NextRequest) {
         }
 
         const body = await req.json().catch(() => null);
-        if (!body) {
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
             return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
         }
-        const { prompt, style } = body;
+        const { prompt, style } = body as { prompt?: unknown; style?: unknown };
 
         if (typeof prompt !== "string" || prompt.trim().length === 0) {
             return NextResponse.json(
@@ -61,22 +59,33 @@ export async function POST(req: NextRequest) {
         } catch {
             session = null;
         }
-        const email = session?.user?.email;
-        if (!email) {
-            return NextResponse.json(
-                { error: "Sign in to generate thumbnails." },
-                { status: 401 }
-            );
+        const email = session?.user?.email || null;
+
+        const apiToken = process.env.REPLICATE_API_TOKEN;
+        if (!apiToken) {
+            console.warn("REPLICATE_API_TOKEN not configured. Returning demo preview.");
+            return NextResponse.json({
+                success: true,
+                demo: true,
+                images: [
+                    "https://placehold.co/1280x720/1a1a2e/ffffff.png?text=Thumbnail+Option+1",
+                    "https://placehold.co/1280x720/2e1a2e/ffffff.png?text=Thumbnail+Option+2",
+                ],
+                message: "Demo preview generated. Live AI image rendering is currently in preview mode.",
+            });
         }
 
-        const isPro = await hasActiveSubscription(email);
+        const isPro = email ? await hasActiveSubscription(email) : false;
+        const ip = getRequestIp(req.headers);
 
-        // Free tier gets the advertised 1 image/week; Pro gets 10/hour.
-        // (TOOL_LIMITS['youtube-ai-thumbnail-generator'].free = 1 and pricing
-        // copy advertise the free weekly generation — the server enforces it.)
-        const rateLimit = isPro
+        // Free tier gets 1 image/week (keyed by signed-in email or anonymous IP);
+        // Pro gets 10/hour (requires verified session + active subscription).
+        const rateLimit = isPro && email
             ? enforceRateLimit(`ai-image:${email}`, 10, 60 * 60 * 1000)
-            : enforceRateLimit(`ai-image-free:${email}`, 1, 7 * 24 * 60 * 60 * 1000);
+            : email
+              ? enforceRateLimit(`ai-image-free:${email}`, 1, 7 * 24 * 60 * 60 * 1000)
+              : enforceRateLimit(`ai-image-free:ip:${ip}`, 1, 7 * 24 * 60 * 60 * 1000);
+
         if (!rateLimit.allowed) {
             return NextResponse.json(
                 {
@@ -89,22 +98,8 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        const apiToken = process.env.REPLICATE_API_TOKEN;
-
-        if (!apiToken) {
-            console.warn("REPLICATE_API_TOKEN not configured. Returning placeholder.");
-            return NextResponse.json({
-                success: true,
-                images: [
-                    `https://placehold.co/1280x720/1a1a2e/ffffff?text=Thumbnail+Option+1`,
-                    `https://placehold.co/1280x720/2e1a2e/ffffff?text=Thumbnail+Option+2`
-                ],
-                message: "Demo mode - Add REPLICATE_API_TOKEN to .env.local for real generation"
-            });
-        }
-
         // Build enhanced prompt
-        const enhancedPrompt = buildThumbnailPrompt(prompt, style);
+        const enhancedPrompt = buildThumbnailPrompt(prompt, typeof style === "string" ? style : undefined);
 
         console.log("Generating 2 thumbnails with FLUX Schnell...");
 
@@ -127,12 +122,16 @@ export async function POST(req: NextRequest) {
                     output_quality: 90
                 }
             }),
+            signal: AbortSignal.timeout(30_000),
         });
 
         if (!startResponse.ok) {
-            const errorText = await startResponse.text();
+            const errorText = await startResponse.text().catch(() => "");
             console.error("Replicate API error:", errorText);
-            throw new Error(`Replicate API error: ${startResponse.status}`);
+            return NextResponse.json(
+                { error: "Image generation service is temporarily unavailable. Please try again." },
+                { status: startResponse.status >= 500 || startResponse.status === 429 ? 503 : 502 },
+            );
         }
 
         const prediction = await startResponse.json() as ReplicateResult;
@@ -146,7 +145,10 @@ export async function POST(req: NextRequest) {
         }
 
         // Poll for result if not ready
-        if (prediction.status === "starting" || prediction.status === "processing") {
+        if (
+            (prediction.status === "starting" || prediction.status === "processing") &&
+            prediction.urls?.get
+        ) {
             const result = await pollForResult(prediction.urls.get, apiToken);
 
             if (result.output && result.output.length > 0) {
@@ -157,7 +159,10 @@ export async function POST(req: NextRequest) {
             }
         }
 
-        throw new Error("Failed to generate images");
+        return NextResponse.json(
+            { error: "Image generation did not produce outputs. Please try again." },
+            { status: 502 },
+        );
 
     } catch (error) {
         console.error("Image generation error:", error);
@@ -179,7 +184,12 @@ async function pollForResult(url: string, apiToken: string, maxAttempts = 25): P
             headers: {
                 "Authorization": `Bearer ${apiToken}`,
             },
+            signal: AbortSignal.timeout(10_000),
         });
+
+        if (!response.ok) {
+            throw new Error(`Replicate poll error: ${response.status}`);
+        }
 
         const result = await response.json() as ReplicateResult;
 

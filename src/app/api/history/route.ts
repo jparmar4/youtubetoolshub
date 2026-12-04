@@ -2,6 +2,36 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { hasActiveSubscription } from "@/lib/subscription";
+
+function isDbConfigured(): boolean {
+    const connectionUrl = process.env.MYSQL_URL || process.env.DATABASE_URL;
+    if (connectionUrl && connectionUrl.startsWith("mysql://")) {
+        return true;
+    }
+    const host = process.env.MYSQL_HOST || process.env.DB_HOST;
+    const user = process.env.MYSQL_USER || process.env.DB_USER;
+    const password = process.env.MYSQL_PASSWORD || process.env.DB_PASSWORD;
+    const database = process.env.MYSQL_DATABASE || process.env.DB_NAME;
+    return Boolean(host && user && password && database);
+}
+
+function isDbUnavailableError(error: unknown): boolean {
+    if (!error || typeof error !== "object") return false;
+    const err = error as { message?: unknown; code?: unknown };
+    const msg = typeof err.message === "string" ? err.message : "";
+    const code = typeof err.code === "string" ? err.code : "";
+    if (msg.includes("Database not configured")) return true;
+    return (
+        code === "ECONNREFUSED" ||
+        code === "ETIMEDOUT" ||
+        code === "ENOTFOUND" ||
+        code === "EAI_AGAIN" ||
+        code === "PROTOCOL_CONNECTION_LOST" ||
+        code === "ECONNRESET" ||
+        code === "ER_ACCESS_DENIED_ERROR"
+    );
+}
 
 export async function GET() {
     try {
@@ -13,6 +43,13 @@ export async function GET() {
         }
         if (!session || !session.user?.email) {
             return NextResponse.json({ authenticated: false, items: [] }, { status: 200 });
+        }
+
+        if (!isDbConfigured()) {
+            return NextResponse.json(
+                { error: "History storage is temporarily unavailable." },
+                { status: 503 },
+            );
         }
 
         const email = session.user.email;
@@ -51,6 +88,12 @@ export async function GET() {
         return NextResponse.json(mapped);
     } catch (error) {
         console.error("History fetch error:", error);
+        if (isDbUnavailableError(error)) {
+            return NextResponse.json(
+                { error: "History storage is temporarily unavailable." },
+                { status: 503 },
+            );
+        }
         return NextResponse.json({ error: "Failed to fetch history" }, { status: 500 });
     }
 }
@@ -74,12 +117,16 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: "Payload too large" }, { status: 413 });
         }
 
-        let body: { toolSlug?: unknown; type?: unknown; content?: unknown };
+        let parsedBody: unknown;
         try {
-            body = JSON.parse(rawBody);
+            parsedBody = JSON.parse(rawBody);
         } catch {
             return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
         }
+        if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+            return NextResponse.json({ error: "Request body must be a JSON object" }, { status: 400 });
+        }
+        const body = parsedBody as { toolSlug?: unknown; type?: unknown; content?: unknown };
 
         const { toolSlug, type, content } = body;
         const email = session.user.email;
@@ -102,15 +149,15 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: "Invalid type" }, { status: 400 });
         }
 
+        if (!isDbConfigured()) {
+            return NextResponse.json(
+                { error: "History storage is temporarily unavailable." },
+                { status: 503 },
+            );
+        }
+
         // Determine retention server-side from DB — never trust client-supplied isPro
-        const { rows: subRows } = await db.sql`
-            SELECT end_date FROM subscriptions
-            WHERE user_email = ${email} AND status = 'active'
-            LIMIT 1
-        `;
-        const isProServer = Boolean(
-            subRows[0]?.end_date && new Date(subRows[0].end_date) > new Date()
-        );
+        const isProServer = await hasActiveSubscription(email);
         const retentionDays = isProServer ? 30 : 5;
 
         const expiresAt = new Date();
@@ -126,6 +173,12 @@ export async function POST(request: Request) {
         return NextResponse.json({ id: id, success: true });
     } catch (error) {
         console.error("History save error:", error);
+        if (isDbUnavailableError(error)) {
+            return NextResponse.json(
+                { error: "History storage is temporarily unavailable." },
+                { status: 503 },
+            );
+        }
         return NextResponse.json({ error: "Failed to save item" }, { status: 500 });
     }
 }
@@ -150,6 +203,13 @@ export async function DELETE(request: Request) {
             return NextResponse.json({ error: "Missing ID" }, { status: 400 });
         }
 
+        if (!isDbConfigured()) {
+            return NextResponse.json(
+                { error: "History storage is temporarily unavailable." },
+                { status: 503 },
+            );
+        }
+
         const email = session.user.email;
 
         await db.sql`
@@ -160,6 +220,12 @@ export async function DELETE(request: Request) {
         return NextResponse.json({ success: true });
     } catch (error) {
         console.error("History delete error:", error);
+        if (isDbUnavailableError(error)) {
+            return NextResponse.json(
+                { error: "History storage is temporarily unavailable." },
+                { status: 503 },
+            );
+        }
         return NextResponse.json({ error: "Failed to delete item" }, { status: 500 });
     }
 }

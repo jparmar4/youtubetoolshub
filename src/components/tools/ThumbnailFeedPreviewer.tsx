@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useId } from "react";
+import { useState, useId, useEffect } from "react";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
 import PresetPills from "@/components/ui/PresetPills";
+import ErrorNotice from "@/components/ui/ErrorNotice";
 import Link from "next/link";
 import {
   FaMobileAlt,
@@ -169,20 +170,181 @@ export default function ThumbnailFeedPreviewer() {
   const [showShortsSafeZone, setShowShortsSafeZone] = useState<boolean>(true);
   const [isGrayscale, setIsGrayscale] = useState<boolean>(false);
   const [isBlurred, setIsBlurred] = useState<boolean>(false);
+  const [imageError, setImageError] = useState<boolean>(false);
+  const [uploadError, setUploadError] = useState<string>("");
+  const [measuredContrast, setMeasuredContrast] = useState<{
+    url: string;
+    label: string;
+    detail: string;
+    tone: "emerald" | "amber" | "slate" | "purple";
+  } | null>(null);
+
+  const trimmedThumbnailUrl = thumbnailUrl.trim();
+  const isImageUnavailable = imageError || !trimmedThumbnailUrl;
+
+  useEffect(() => {
+    if (!trimmedThumbnailUrl || imageError) {
+      return;
+    }
+
+    let cancelled = false;
+    const probe = new window.Image();
+    if (!trimmedThumbnailUrl.startsWith("data:") && !trimmedThumbnailUrl.startsWith("blob:")) {
+      probe.crossOrigin = "anonymous";
+    }
+
+    probe.onload = () => {
+      if (cancelled) return;
+      try {
+        const sampleW = 64;
+        const sampleH = 36;
+        const canvas = document.createElement("canvas");
+        canvas.width = sampleW;
+        canvas.height = sampleH;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          setMeasuredContrast({
+            url: trimmedThumbnailUrl,
+            label: "Manual Check",
+            detail: "Canvas sampling unavailable — use B&W Contrast toggle above.",
+            tone: "slate",
+          });
+          return;
+        }
+        ctx.drawImage(probe, 0, 0, sampleW, sampleH);
+        const { data } = ctx.getImageData(0, 0, sampleW, sampleH);
+        const luminances: number[] = [];
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i] / 255;
+          const g = data[i + 1] / 255;
+          const b = data[i + 2] / 255;
+          luminances.push(0.2126 * r + 0.7152 * g + 0.0722 * b);
+        }
+        luminances.sort((a, b) => a - b);
+        const p10 = luminances[Math.floor(luminances.length * 0.1)] ?? 0;
+        const p90 = luminances[Math.floor(luminances.length * 0.9)] ?? 1;
+        const contrastRatio = (p90 + 0.05) / (p10 + 0.05);
+
+        if (contrastRatio >= 4.5) {
+          setMeasuredContrast({
+            url: trimmedThumbnailUrl,
+            label: "High Separation",
+            detail: `Measured ${contrastRatio.toFixed(1)}:1 tonal contrast (10th–90th percentile). Pops clearly in feeds.`,
+            tone: "emerald",
+          });
+        } else if (contrastRatio >= 2.2) {
+          setMeasuredContrast({
+            url: trimmedThumbnailUrl,
+            label: "Moderate Separation",
+            detail: `Measured ${contrastRatio.toFixed(1)}:1 tonal contrast. Boosting subject/background contrast may lift CTR.`,
+            tone: "amber",
+          });
+        } else {
+          setMeasuredContrast({
+            url: trimmedThumbnailUrl,
+            label: "Low Separation",
+            detail: `Measured ${contrastRatio.toFixed(1)}:1 tonal contrast. Toggle B&W Contrast above to inspect hierarchy.`,
+            tone: "amber",
+          });
+        }
+      } catch {
+        setMeasuredContrast({
+          url: trimmedThumbnailUrl,
+          label: "Manual Check (CORS-restricted URL)",
+          detail: "External URL blocks pixel sampling — toggle B&W Contrast above or upload a local file.",
+          tone: "slate",
+        });
+      }
+    };
+
+    probe.onerror = () => {
+      if (cancelled) return;
+      setMeasuredContrast({
+        url: trimmedThumbnailUrl,
+        label: "Manual Check (CORS-restricted URL)",
+        detail: "External host restricts canvas pixel access — use B&W Contrast toggle or upload a local file.",
+        tone: "slate",
+      });
+    };
+
+    probe.src = trimmedThumbnailUrl;
+    return () => {
+      cancelled = true;
+    };
+  }, [trimmedThumbnailUrl, imageError]);
+
+  const contrastMetrics = !trimmedThumbnailUrl
+    ? {
+        label: "Image Unavailable",
+        detail: "Upload a thumbnail image or paste a valid image URL above.",
+        tone: "amber" as const,
+      }
+    : imageError
+      ? {
+          label: "Image Unavailable",
+          detail: "Preview image could not load. Upload a local file or check the URL.",
+          tone: "amber" as const,
+        }
+      : measuredContrast && measuredContrast.url === trimmedThumbnailUrl
+        ? measuredContrast
+        : {
+            label: "Measuring...",
+            detail: "Sampling thumbnail luminance separation across frames.",
+            tone: "purple" as const,
+          };
+
+  const handlePreviewImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const target = e.currentTarget;
+    if (target.dataset.fallbackApplied === "1") return;
+    target.dataset.fallbackApplied = "1";
+    target.src = "/placeholder-thumbnail.svg";
+    setImageError(true);
+  };
 
   // File Upload Handler
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setActivePreset(null);
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          setThumbnailUrl(reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
+    if (!file) {
+      e.target.value = "";
+      return;
     }
+
+    const isImageMime = file.type.startsWith("image/");
+    const isImageExt = !file.type && /\.(png|jpe?g|webp|gif|svg|avif)$/i.test(file.name);
+    if (!isImageMime && !isImageExt) {
+      setUploadError("Please upload a valid image file (PNG, JPG, WebP, or GIF).");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size === 0) {
+      setUploadError("The selected image file is empty (0 bytes).");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 25 * 1024 * 1024) {
+      setUploadError("Image file exceeds 25 MB. Please choose a smaller file.");
+      e.target.value = "";
+      return;
+    }
+
+    setUploadError("");
+    setImageError(false);
+    setActivePreset(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setThumbnailUrl(reader.result);
+      } else {
+        setUploadError("Could not read the selected image file.");
+      }
+    };
+    reader.onerror = () => {
+      setUploadError("Failed to read the selected image file. Please try another file.");
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
   };
 
   const titleLength = videoTitle.length;
@@ -330,12 +492,27 @@ export default function ThumbnailFeedPreviewer() {
                     value={thumbnailUrl}
                     onChange={(e) => {
                       setThumbnailUrl(e.target.value);
+                      setImageError(false);
+                      setUploadError("");
                       setActivePreset(null);
                     }}
                     placeholder="Or paste image URL..."
                     className="flex-1 text-xs"
                   />
                 </div>
+                {uploadError && (
+                  <div className="mt-2">
+                    <ErrorNotice message={uploadError} title="Upload issue" />
+                  </div>
+                )}
+                {isImageUnavailable && !uploadError && (
+                  <div className="mt-2">
+                    <ErrorNotice
+                      title="Preview image could not load"
+                      message="The image URL may be invalid, offline, or blocking hotlinking/CORS. Showing a placeholder preview — try uploading a local image file instead."
+                    />
+                  </div>
+                )}
               </div>
 
               <div>
@@ -350,6 +527,8 @@ export default function ThumbnailFeedPreviewer() {
                     const sample = SAMPLE_THUMBNAILS[Number(id.replace("preset-", ""))];
                     if (!sample) return;
                     setActivePreset(id);
+                    setImageError(false);
+                    setUploadError("");
                     setThumbnailUrl(sample.url);
                     setVideoTitle(sample.title);
                     setSelectedNiche(sample.niche);
@@ -512,14 +691,26 @@ export default function ThumbnailFeedPreviewer() {
                     YouTube Desktop Home Feed (Simulated 1440p)
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-xs opacity-60">
-                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-semibold">
+                <div className="flex items-center gap-2 text-xs opacity-70">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 font-semibold ${
+                      themeMode === "dark" ? "bg-white/10 text-white" : "bg-slate-200 text-slate-800"
+                    }`}
+                  >
                     All
                   </span>
-                  <span className="rounded-full bg-white/5 px-2.5 py-0.5">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 ${
+                      themeMode === "dark" ? "bg-white/5 text-white" : "bg-slate-200/60 text-slate-700"
+                    }`}
+                  >
                     Trending
                   </span>
-                  <span className="rounded-full bg-white/5 px-2.5 py-0.5">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 ${
+                      themeMode === "dark" ? "bg-white/5 text-white" : "bg-slate-200/60 text-slate-700"
+                    }`}
+                  >
                     Podcasts
                   </span>
                 </div>
@@ -534,8 +725,10 @@ export default function ThumbnailFeedPreviewer() {
                     {/* Image */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={thumbnailUrl}
+                      key={`desktop-${thumbnailUrl}`}
+                      src={thumbnailUrl.trim() || "/placeholder-thumbnail.svg"}
                       alt="Your Thumbnail Preview"
+                      onError={handlePreviewImageError}
                       className={`h-full w-full object-cover transition-all ${
                         isGrayscale ? "grayscale" : ""
                       } ${isBlurred ? "blur-[3px]" : ""}`}
@@ -648,8 +841,10 @@ export default function ThumbnailFeedPreviewer() {
                 <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-900">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={thumbnailUrl}
+                    key={`mobile-${thumbnailUrl}`}
+                    src={thumbnailUrl.trim() || "/placeholder-thumbnail.svg"}
                     alt="Mobile Preview"
+                    onError={handlePreviewImageError}
                     className={`h-full w-full object-cover ${
                       isGrayscale ? "grayscale" : ""
                     } ${isBlurred ? "blur-[3px]" : ""}`}
@@ -714,8 +909,10 @@ export default function ThumbnailFeedPreviewer() {
                 {/* Media Image */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={thumbnailUrl}
+                  key={`shorts-${thumbnailUrl}`}
+                  src={thumbnailUrl.trim() || "/placeholder-thumbnail.svg"}
                   alt="Shorts Preview"
+                  onError={handlePreviewImageError}
                   className={`h-full w-full object-cover ${
                     isGrayscale ? "grayscale" : ""
                   } ${isBlurred ? "blur-[3px]" : ""}`}
@@ -835,8 +1032,10 @@ export default function ThumbnailFeedPreviewer() {
                 <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-slate-900">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={thumbnailUrl}
+                    key={`tv-${thumbnailUrl}`}
+                    src={thumbnailUrl.trim() || "/placeholder-thumbnail.svg"}
                     alt="TV Preview"
+                    onError={handlePreviewImageError}
                     className={`h-full w-full object-cover ${
                       isGrayscale ? "grayscale" : ""
                     } ${isBlurred ? "blur-[3px]" : ""}`}
@@ -898,11 +1097,21 @@ export default function ThumbnailFeedPreviewer() {
               <FaSlidersH />
               <span>Visual Contrast Rating</span>
             </div>
-            <div className="text-sm font-black text-purple-600">
-              High Separation
+            <div
+              className={`text-sm font-black ${
+                contrastMetrics.tone === "emerald"
+                  ? "text-emerald-600"
+                  : contrastMetrics.tone === "amber"
+                    ? "text-amber-600"
+                    : contrastMetrics.tone === "slate"
+                      ? "text-slate-700"
+                      : "text-purple-600"
+              }`}
+            >
+              {contrastMetrics.label}
             </div>
             <p className="mt-1 text-xs text-slate-600">
-              Use B&amp;W Contrast toggle above to verify luminance values pop in feeds.
+              {contrastMetrics.detail}
             </p>
           </div>
         </div>

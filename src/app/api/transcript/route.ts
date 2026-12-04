@@ -17,6 +17,29 @@ import {
 
 export type { TranscriptLineItem };
 
+const CAPTION_FETCH_TIMEOUT_MS = 9_000;
+const METADATA_FALLBACK_TIMEOUT_MS = 3_000;
+
+function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  fallback: T,
+): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(fallback);
+      },
+    );
+  });
+}
+
 async function handleTranscriptRequest(
   rawVideoIdOrUrl: string,
   req: NextRequest,
@@ -39,25 +62,34 @@ async function handleTranscriptRequest(
     );
   }
 
-  // 1. Fetch authentic video metadata + live public captions in parallel
+  // 1. Fetch authentic video metadata + live public captions in parallel with bounded timeout
   const [captionsResult, apiMetaResult] = await Promise.all([
-    fetchPublicYouTubeCaptions(videoId, preferredLang),
+    withTimeout(
+      fetchPublicYouTubeCaptions(videoId, preferredLang),
+      CAPTION_FETCH_TIMEOUT_MS,
+      null,
+    ),
     getConfiguredYouTubeApiKeys().length > 0
-      ? fetchYouTubeApiWithRotation<{
-          items?: Array<{
-            snippet?: {
-              title?: string;
-              channelTitle?: string;
-              description?: string;
-              tags?: string[];
-            };
-            contentDetails?: {
-              duration?: string;
-            };
-          }>;
-        }>(`videos?part=snippet,contentDetails&id=${encodeURIComponent(videoId)}`, {
-          revalidate: VIDEO_METADATA_REVALIDATE_SECONDS,
-        })
+      ? withTimeout(
+          fetchYouTubeApiWithRotation<{
+            items?: Array<{
+              snippet?: {
+                title?: string;
+                channelTitle?: string;
+                description?: string;
+                tags?: string[];
+              };
+              contentDetails?: {
+                duration?: string;
+              };
+            }>;
+          }>(`videos?part=snippet,contentDetails&id=${encodeURIComponent(videoId)}`, {
+            revalidate: VIDEO_METADATA_REVALIDATE_SECONDS,
+            timeoutMs: 8_000,
+          }),
+          CAPTION_FETCH_TIMEOUT_MS,
+          null,
+        )
       : Promise.resolve(null),
   ]);
 
@@ -76,7 +108,11 @@ async function handleTranscriptRequest(
   }
 
   if (!description && title === `YouTube Video (${videoId})`) {
-    const fallbackMeta = await fetchVideoMetadataWithFallback(videoId);
+    const fallbackMeta = await withTimeout(
+      fetchVideoMetadataWithFallback(videoId),
+      METADATA_FALLBACK_TIMEOUT_MS,
+      null,
+    );
     if (fallbackMeta) {
       if (fallbackMeta.title) title = fallbackMeta.title;
       if (fallbackMeta.channelTitle) channelTitle = fallbackMeta.channelTitle;

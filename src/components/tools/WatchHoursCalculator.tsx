@@ -28,6 +28,7 @@ export default function WatchHoursCalculator() {
   const [retentionPercent, setRetentionPercent] = useState("40"); // %
   const [weeklyUploads, setWeeklyUploads] = useState("2");
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState("");
 
   const calculations = useMemo(() => {
     const hours = parseCalculatorInput(currentHours);
@@ -73,8 +74,18 @@ export default function WatchHoursCalculator() {
       ? Math.ceil(remainingHours / hoursGainedPerWeekAtPace)
       : 52;
 
-    const estimatedCompletionDate = new Date();
-    estimatedCompletionDate.setDate(estimatedCompletionDate.getDate() + estimatedWeeks * 7);
+    let formattedCompletionDate = "100+ years";
+    if (Number.isFinite(estimatedWeeks) && estimatedWeeks <= 5200) {
+      const targetDate = new Date();
+      targetDate.setDate(targetDate.getDate() + estimatedWeeks * 7);
+      if (!Number.isNaN(targetDate.getTime())) {
+        formattedCompletionDate = targetDate.toLocaleDateString("en-US", {
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        });
+      }
+    }
 
     // Rolling 365-day risk assessment
     let riskLevel: "low" | "moderate" | "high" = "low";
@@ -105,11 +116,7 @@ export default function WatchHoursCalculator() {
       overallProgress,
       estimatedWeeks,
       viewsPerVideoFor6Months,
-      estimatedCompletionDate: estimatedCompletionDate.toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      }),
+      estimatedCompletionDate: formattedCompletionDate,
       riskLevel,
       riskNote,
       shortsDailyNeeded,
@@ -118,12 +125,13 @@ export default function WatchHoursCalculator() {
 
   const handleCopyPlan = async () => {
     if (!calculations) return;
+    setCopyError("");
     const text = `🎯 YouTube 4,000 Watch Hours Monetization Plan:
 • Current Progress: ${calculations.hours.toLocaleString()} / 4,000 hours (${calculations.hoursProgress}%)
 • Subscribers: ${calculations.subs.toLocaleString()} / 1,000 subs (${calculations.subsProgress}%)
 • Remaining Watch Hours: ${calculations.remainingHours.toLocaleString()} hours
 • Total Views Needed: ~${calculations.totalViewsNeeded.toLocaleString()} views (at ${calculations.minutesPerView.toFixed(1)} mins retention/view)
-• Target Completion Date: ${calculations.estimatedCompletionDate} (${calculations.estimatedWeeks} weeks)
+• Target Completion Date: ${calculations.estimatedWeeks > 5200 || !Number.isFinite(calculations.estimatedWeeks) ? "100+ years" : `${calculations.estimatedCompletionDate} (${calculations.estimatedWeeks} weeks)`}
 • 365-Day Rolling Window Risk: ${calculations.riskLevel.toUpperCase()}
 Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-watch-hours-calculator`;
 
@@ -131,15 +139,18 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
       await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
-      saveHistory("youtube-watch-hours-calculator", {
-        hours: calculations.hours,
-        subs: calculations.subs,
-        remainingHours: calculations.remainingHours,
-        totalViewsNeeded: calculations.totalViewsNeeded,
-      });
     } catch {
-      /* ignore */
+      setCopied(false);
+      setCopyError("Could not copy monetization plan. Please copy the roadmap metrics manually.");
+      return;
     }
+
+    void saveHistory("youtube-watch-hours-calculator", {
+      hours: calculations.hours,
+      subs: calculations.subs,
+      remainingHours: calculations.remainingHours,
+      totalViewsNeeded: calculations.totalViewsNeeded,
+    }).catch(() => {});
   };
 
   const handlePrintPlan = () => {
@@ -450,49 +461,60 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
             </div>
 
             {/* Action Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl">
-              <div className="text-xs font-semibold text-emerald-950">
-                Formula: ({calculations.remainingHours.toLocaleString()} hrs × 60) ÷ ({calculations.minutesPerView.toFixed(1)} mins/view) = {calculations.totalViewsNeeded.toLocaleString()} views
+            <div className="space-y-2 p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="text-xs font-semibold text-emerald-950">
+                  Formula: ({calculations.remainingHours.toLocaleString()} hrs × 60) ÷ ({calculations.minutesPerView.toFixed(1)} mins/view) = {calculations.totalViewsNeeded.toLocaleString()} views
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ShareResultCardButton
+                    badgeText="4,000 Watch Hours Roadmap"
+                    headline={`${calculations.hoursProgress}% to YPP (${calculations.hours.toLocaleString()} / 4,000 hrs)`}
+                    subtitle={
+                      calculations.estimatedWeeks > 5200 || !Number.isFinite(calculations.estimatedWeeks)
+                        ? "Target monetization date: 100+ years at current pace"
+                        : `Target monetization date: ${calculations.estimatedCompletionDate} (${calculations.estimatedWeeks} wks)`
+                    }
+                    accent="emerald"
+                    filename="youtube-4000-watch-hours-roadmap.png"
+                    metrics={[
+                      {
+                        label: "Remaining Hours",
+                        value: `${calculations.remainingHours.toLocaleString()} hrs`,
+                      },
+                      {
+                        label: "Views Needed",
+                        value: `~${calculations.totalViewsNeeded.toLocaleString()}`,
+                      },
+                      {
+                        label: "Subscribers",
+                        value: `${calculations.subs.toLocaleString()} / 1,000`,
+                      },
+                    ]}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleCopyPlan}
+                    className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs"
+                  >
+                    {copied ? <FaCheck className="w-3.5 h-3.5" /> : <FaCopy className="w-3.5 h-3.5" />}
+                    <span>{copied ? "Plan Copied!" : "Copy Plan"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handlePrintPlan}
+                    className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-colors"
+                  >
+                    <FaPrint className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Print Blueprint</span>
+                  </button>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <ShareResultCardButton
-                  badgeText="4,000 Watch Hours Roadmap"
-                  headline={`${calculations.hoursProgress}% to YPP (${calculations.hours.toLocaleString()} / 4,000 hrs)`}
-                  subtitle={`Target monetization date: ${calculations.estimatedCompletionDate} (${calculations.estimatedWeeks} wks)`}
-                  accent="emerald"
-                  filename="youtube-4000-watch-hours-roadmap.png"
-                  metrics={[
-                    {
-                      label: "Remaining Hours",
-                      value: `${calculations.remainingHours.toLocaleString()} hrs`,
-                    },
-                    {
-                      label: "Views Needed",
-                      value: `~${calculations.totalViewsNeeded.toLocaleString()}`,
-                    },
-                    {
-                      label: "Subscribers",
-                      value: `${calculations.subs.toLocaleString()} / 1,000`,
-                    },
-                  ]}
-                />
-                <button
-                  type="button"
-                  onClick={handleCopyPlan}
-                  className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs"
-                >
-                  {copied ? <FaCheck className="w-3.5 h-3.5" /> : <FaCopy className="w-3.5 h-3.5" />}
-                  <span>{copied ? "Plan Copied!" : "Copy Plan"}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handlePrintPlan}
-                  className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-colors"
-                >
-                  <FaPrint className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Print Blueprint</span>
-                </button>
-              </div>
+              {copyError && (
+                <p role="alert" className="text-xs font-medium text-amber-800">
+                  {copyError}
+                </p>
+              )}
             </div>
 
             <WorkflowBridgeCard

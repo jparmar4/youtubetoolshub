@@ -23,6 +23,7 @@ import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import CopyButton from "@/components/ui/CopyButton";
 import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
+import { toast } from "@/components/ui/Toast";
 import { useUsage } from "@/hooks/useUsage";
 import { useVideoPack } from "@/context/VideoPackContext";
 import { saveHistory } from "@/lib/history";
@@ -81,23 +82,31 @@ const VARIANT_STYLES: Record<
   },
 };
 
-function parsePackagingVariants(raw: string): PackagingVariant[] {
-  const cleaned = raw
-    .replace(/```json\s*/gi, "")
-    .replace(/```\s*/g, "")
-    .trim();
+function parsePackagingVariants(raw: unknown): PackagingVariant[] {
+  if (raw == null) return [];
 
   let parsedUnknown: unknown = null;
-  try {
-    parsedUnknown = JSON.parse(cleaned);
-  } catch {
-    const arrMatch = cleaned.match(/\[[\s\S]*\]/);
-    if (!arrMatch) return [];
+  if (typeof raw === "string") {
+    const cleaned = raw
+      .replace(/```json\s*/gi, "")
+      .replace(/```\s*/g, "")
+      .trim();
+
+    if (!cleaned) return [];
+
     try {
-      parsedUnknown = JSON.parse(arrMatch[0]);
+      parsedUnknown = JSON.parse(cleaned);
     } catch {
-      return [];
+      const arrMatch = cleaned.match(/\[[\s\S]*\]/);
+      if (!arrMatch) return [];
+      try {
+        parsedUnknown = JSON.parse(arrMatch[0]);
+      } catch {
+        return [];
+      }
     }
+  } else {
+    parsedUnknown = raw;
   }
 
   const parsed = Array.isArray(parsedUnknown)
@@ -117,31 +126,34 @@ function parsePackagingVariants(raw: string): PackagingVariant[] {
   ];
   const labels: Array<"A" | "B" | "C"> = ["A", "B", "C"];
 
-  return parsed.slice(0, 3).map((entry: unknown, idx: number) => {
-    const obj =
-      typeof entry === "object" && entry !== null
-        ? (entry as Record<string, unknown>)
-        : {};
-    const variantLetter = labels[idx] || "A";
-    return {
-      variant: variantLetter,
-      framework:
-        typeof obj.framework === "string" && obj.framework.trim()
-          ? obj.framework.trim()
-          : defaultFrameworks[idx],
-      title: typeof obj.title === "string" ? obj.title.trim() : "",
-      thumbnailTextOverlay:
-        typeof obj.thumbnailTextOverlay === "string"
-          ? obj.thumbnailTextOverlay.trim()
-          : "BIG SHIFT",
-      visualDirection:
-        typeof obj.visualDirection === "string" ? obj.visualDirection.trim() : "",
-      aiImagePrompt:
-        typeof obj.aiImagePrompt === "string" ? obj.aiImagePrompt.trim() : "",
-      psychologyWhy:
-        typeof obj.psychologyWhy === "string" ? obj.psychologyWhy.trim() : "",
-    };
-  });
+  return parsed
+    .slice(0, 3)
+    .map((entry: unknown, idx: number) => {
+      const obj =
+        typeof entry === "object" && entry !== null
+          ? (entry as Record<string, unknown>)
+          : {};
+      const variantLetter = labels[idx] || "A";
+      return {
+        variant: variantLetter,
+        framework:
+          typeof obj.framework === "string" && obj.framework.trim()
+            ? obj.framework.trim()
+            : defaultFrameworks[idx],
+        title: typeof obj.title === "string" ? obj.title.trim() : "",
+        thumbnailTextOverlay:
+          typeof obj.thumbnailTextOverlay === "string" && obj.thumbnailTextOverlay.trim()
+            ? obj.thumbnailTextOverlay.trim()
+            : "BIG SHIFT",
+        visualDirection:
+          typeof obj.visualDirection === "string" ? obj.visualDirection.trim() : "",
+        aiImagePrompt:
+          typeof obj.aiImagePrompt === "string" ? obj.aiImagePrompt.trim() : "",
+        psychologyWhy:
+          typeof obj.psychologyWhy === "string" ? obj.psychologyWhy.trim() : "",
+      };
+    })
+    .filter((variant) => variant.title.length > 0);
 }
 
 function ABPackagingSearchSync({
@@ -208,13 +220,16 @@ export default function ABPackagingStudio() {
         }),
       });
 
-      const data = await response.json();
-      if (!response.ok || data.error) {
-        setError(data.error || "Failed to generate A/B packaging variants.");
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || data.error) {
+        setError(
+          (data && typeof data.error === "string" && data.error.trim()) ||
+            `Failed to generate A/B packaging variants (${response.status}).`,
+        );
         return;
       }
 
-      const parsed = parsePackagingVariants(data.result || "");
+      const parsed = parsePackagingVariants(data.result);
       if (parsed.length === 0) {
         setError("AI returned an unexpected format. Please try again.");
         return;
@@ -245,7 +260,7 @@ export default function ABPackagingStudio() {
       setCopiedPromptIdx(index);
       setTimeout(() => setCopiedPromptIdx(null), 2000);
     } catch {
-      // ignore clipboard errors
+      toast.error("Copy failed — your browser blocked clipboard access. Select the prompt and copy manually.");
     }
   };
 

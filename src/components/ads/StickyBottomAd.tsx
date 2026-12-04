@@ -102,33 +102,24 @@ export default function StickyBottomAd() {
     return () => window.removeEventListener("cookie-consent-changed", onConsentChanged);
   }, []);
 
-  // Mount sticky anchor ad on initial scroll, first interaction (tap/click/key),
-  // or post-LCP idle (800ms) so zero-scroll tool visitors see the unit without
-  // impacting initial paint / LCP.
+  // Mount sticky anchor ad only after the user scrolls down (> 80px) so
+  // above-the-fold tool controls are never occluded or intercepted mid-click.
   useEffect(() => {
     if (isEmbed || !visible || isReady) return;
 
     const activate = () => setIsReady(true);
 
     const onScroll = () => {
-      if (window.scrollY > 40) activate();
+      if (window.scrollY > 80) activate();
     };
 
-    if (window.scrollY > 40) {
+    if (window.scrollY > 80) {
       const id = setTimeout(activate, 0);
       return () => clearTimeout(id);
     }
 
-    const idleTimer = setTimeout(activate, 800);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("pointerdown", activate, { passive: true, once: true });
-    window.addEventListener("keydown", activate, { passive: true, once: true });
-    return () => {
-      clearTimeout(idleTimer);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("pointerdown", activate);
-      window.removeEventListener("keydown", activate);
-    };
+    return () => window.removeEventListener("scroll", onScroll);
   }, [isEmbed, visible, isReady]);
 
   // Auto-collapse anchor bar if AdSense reports unfilled / unfill-optimized.

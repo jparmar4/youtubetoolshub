@@ -2,7 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { FaTwitter, FaWhatsapp, FaLinkedin, FaFacebook, FaCopy, FaTimes, FaCheck } from "react-icons/fa";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { siteConfig } from "@/config/site";
 
 interface ShareModalProps {
@@ -15,7 +15,15 @@ interface ShareModalProps {
 
 export default function ShareModal({ isOpen, onClose, title, text, url = siteConfig.url }: ShareModalProps) {
     const [copied, setCopied] = useState(false);
+    const [copyError, setCopyError] = useState<string | null>(null);
+    const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const fullText = `${text}\n\n${url}`;
+
+    useEffect(() => {
+        return () => {
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        };
+    }, []);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -26,10 +34,20 @@ export default function ShareModal({ isOpen, onClose, title, text, url = siteCon
         return () => document.removeEventListener("keydown", handleKeyDown);
     }, [isOpen, onClose]);
 
-    const handleCopy = () => {
-        navigator.clipboard.writeText(fullText);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+    const handleCopy = async () => {
+        setCopyError(null);
+        if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+            setCopyError("Clipboard is unavailable in this browser. Copy the text above manually.");
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(fullText);
+            setCopied(true);
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+            copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+        } catch {
+            setCopyError("Unable to copy automatically. Copy the text above manually.");
+        }
     };
 
     const shareLinks = [
@@ -116,6 +134,7 @@ export default function ShareModal({ isOpen, onClose, title, text, url = siteCon
 
                             {/* Copy Button */}
                             <button
+                                type="button"
                                 onClick={handleCopy}
                                 className={`w-full py-3 px-4 rounded-xl font-bold border-2 flex items-center justify-center gap-2 transition-all ${copied
                                     ? "border-green-500 text-green-600 bg-green-50"
@@ -125,6 +144,11 @@ export default function ShareModal({ isOpen, onClose, title, text, url = siteCon
                                 {copied ? <FaCheck /> : <FaCopy />}
                                 {copied ? "Copied to Clipboard!" : "Copy Text"}
                             </button>
+                            {copyError && (
+                                <p role="status" className="mt-2 text-xs font-medium text-rose-600 text-center">
+                                    {copyError}
+                                </p>
+                            )}
 
                         </motion.div>
                     </div>

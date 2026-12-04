@@ -118,29 +118,35 @@ export default function AdSlot({
         return () => observer.disconnect();
     }, [currentKey, unfilled]);
 
-    if (unfilled) return null;
-
     const defaults = PRESET_DEFAULTS[preset];
+    const effectiveLazy = lazy ?? defaults.lazy ?? true;
+
+    // Collapse below-the-fold unfilled units cleanly, but keep the reserved
+    // min-h container for above-the-fold (lazy={false}) units to prevent upward CLS.
+    if (unfilled && effectiveLazy) return null;
 
     return (
         <div
             ref={containerRef}
             className={`${PRESET_CHROME[preset]} ${className}`}
             data-ad-slot-container={preset}
+            aria-hidden={unfilled ? true : undefined}
         >
-            {label && preset !== "bare" && (
+            {!unfilled && label && preset !== "bare" && (
                 <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 select-none">
                     {label}
                 </p>
             )}
-            <GoogleAd
-                slot={slot}
-                format={format ?? defaults.format}
-                layout={layout ?? defaults.layout}
-                layoutKey={layoutKey ?? defaults.layoutKey}
-                responsive={responsive}
-                lazy={lazy ?? defaults.lazy ?? true}
-            />
+            {!unfilled && (
+                <GoogleAd
+                    slot={slot}
+                    format={format ?? defaults.format}
+                    layout={layout ?? defaults.layout}
+                    layoutKey={layoutKey ?? defaults.layoutKey}
+                    responsive={responsive}
+                    lazy={effectiveLazy}
+                />
+            )}
         </div>
     );
 }

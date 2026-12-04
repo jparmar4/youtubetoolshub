@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
+import { INDEXED_US_STATE_TAX_SLUGS } from "@/config/index-policy";
+import { getStateTaxBySlug } from "@/data/usStateCreatorTaxes";
 import { countryCPMData, getCountryBySlug, getCountryTier, estimateEarnings, isCountryEarningsIndexable, TIERS } from "@/lib/cpm-data";
 import { getCountryMonetizationMeta } from "@/lib/country-monetization-meta";
 import { formatDualCurrencySummary, formatMoneyRounded } from "@/lib/currency-data";
@@ -27,6 +29,8 @@ import AffiliateBanner from "@/components/ads/AffiliateBanner";
 import InternationalPayoutCallout from "@/components/ads/InternationalPayoutCallout";
 import { AdSectionIgnore } from "@/components/ads/AdSectionTarget";
 import Tier1ComparisonMatrix from "@/components/tools/Tier1ComparisonMatrix";
+
+const PRIORITY_TIER1_CODES = new Set(["US", "GB", "CA", "AU", "DE", "NO", "CH", "IE", "NL"]);
 
 /** Unknown country slugs → 404 (prevents soft-404 index bloat) */
 export const dynamicParams = false;
@@ -56,9 +60,17 @@ export async function generateMetadata({
     // Tier 1 and Tier 2 are indexable; Tier 3 stays live for visitors but
     // noindexed. See isCountryEarningsIndexable() in src/lib/cpm-data.ts.
     const indexable = isCountryEarningsIndexable(countryData.code);
-    const baseTitle = `YouTube Earnings in ${countryData.name} 2026 — $${rpm.min.toFixed(0)}–$${rpm.max.toFixed(0)} RPM`;
-    const title = baseTitle.length <= 60 ? baseTitle : `YouTube Earnings in ${countryData.name} — $${rpm.min.toFixed(0)}–$${rpm.max.toFixed(0)} RPM`;
-    const description = `Free YouTube earnings calculator for ${countryData.name}. Planning RPM is about $${rpm.min.toFixed(2)}–$${rpm.max.toFixed(2)} (avg $${rpm.avg.toFixed(2)}). Estimate 100k and 1M view pay.`;
+    const isPriorityTier1 = PRIORITY_TIER1_CODES.has(countryData.code);
+    const tier1BaseTitle = `YouTube CPM & Pay per 1,000 Views in ${countryData.name} (2026)`;
+    const baseTitle = isPriorityTier1
+        ? tier1BaseTitle
+        : `YouTube Earnings in ${countryData.name} 2026 — $${rpm.min.toFixed(0)}–$${rpm.max.toFixed(0)} RPM`;
+    const title = isPriorityTier1
+        ? (baseTitle.length <= 64 ? baseTitle : `YouTube CPM & Pay in ${countryData.name} (2026)`)
+        : (baseTitle.length <= 60 ? baseTitle : `YouTube Earnings in ${countryData.name} — $${rpm.min.toFixed(0)}–$${rpm.max.toFixed(0)} RPM`);
+    const description = isPriorityTier1
+        ? `Estimate 2026 YouTube CPM & pay per 1,000 views in ${countryData.name} (${countryData.currency}). Compare niche RPMs, 100K/1M payouts & local tax rules—free calculator.`
+        : `Free YouTube earnings calculator for ${countryData.name}. Planning RPM is about $${rpm.min.toFixed(2)}–$${rpm.max.toFixed(2)} (avg $${rpm.avg.toFixed(2)}). Estimate 100k and 1M view pay.`;
 
     return {
         title: { absolute: title },
@@ -265,6 +277,43 @@ export default async function CountryEarningsPage({
             afterFaqSlot={
                 <AdSectionIgnore>
                     <div className="space-y-6">
+                        {countryData.slug === "usa" && (
+                            <div className="card-3d rounded-3xl p-6 sm:p-8 border border-blue-200/80 bg-gradient-to-br from-blue-50/60 via-white to-emerald-50/40">
+                                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <h3 className="font-bold text-slate-900 flex items-center gap-2 font-outfit text-lg">
+                                        <FaFileInvoiceDollar className="text-blue-600" />
+                                        <span>US Creator Tax &amp; S-Corp Calculators by State</span>
+                                    </h3>
+                                    <Link
+                                        href="/tools/creator-tax-calculator"
+                                        className="text-xs font-bold text-blue-700 hover:underline"
+                                    >
+                                        All 50 states →
+                                    </Link>
+                                </div>
+                                <p className="text-sm text-slate-600 mb-4">
+                                    Compare 2026 Federal 15.3% SE tax, state income tax brackets, LLC fees, and Form 2553 S-Corp savings in the top 10 US creator states:
+                                </p>
+                                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                                    {Array.from(INDEXED_US_STATE_TAX_SLUGS).map((stateSlug) => {
+                                        const st = getStateTaxBySlug(stateSlug);
+                                        if (!st) return null;
+                                        return (
+                                            <Link
+                                                key={st.slug}
+                                                href={`/tools/creator-tax-calculator/${st.slug}`}
+                                                className="flex items-center justify-between gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 hover:border-blue-500 hover:text-blue-700 transition-colors"
+                                            >
+                                                <span className="truncate">{st.stateName}</span>
+                                                <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-black shrink-0">
+                                                    {st.stateCode}
+                                                </span>
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
                         <p className="text-sm text-slate-600">
                             Full multi-country table:{" "}
                             <Link href="/resources/youtube-cpm-rates" className="text-purple-600 font-semibold hover:underline">
@@ -278,47 +327,69 @@ export default async function CountryEarningsPage({
                                 <span>{`Compare with all ${countryCPMData.length} countries`}</span>
                             </h3>
                             <p className="text-sm text-slate-600 mb-5">
-                                Same calculator localized for each market — Tier 1 premium, Tier 2 solid, Tier 3 emerging.
+                                Same calculator localized for each market — prioritized by highest-CPM Tier 1 markets first.
                             </p>
                             {[
-                                { label: `Tier 1 (${TIERS.TIER1.countries.length})`, codes: TIERS.TIER1.countries, linkable: true },
                                 {
-                                    label: `Tier 2 (${TIERS.TIER2.countries.length})`,
-                                    codes: TIERS.TIER2.countries,
+                                    label: "Top Tier-1 Markets (Highest CPM)",
+                                    countries: countryCPMData.filter(
+                                        (c) => PRIORITY_TIER1_CODES.has(c.code) && c.slug !== country,
+                                    ),
+                                    linkable: true,
+                                    compact: false,
+                                },
+                                {
+                                    label: "Other Tier-1 & Tier-2 Markets",
+                                    countries: countryCPMData.filter(
+                                        (c) =>
+                                            !PRIORITY_TIER1_CODES.has(c.code) &&
+                                            (TIERS.TIER1.countries.includes(c.code) ||
+                                                TIERS.TIER2.countries.includes(c.code)) &&
+                                            c.slug !== country,
+                                    ),
                                     linkable: isCountryEarningsIndexable("FR"),
+                                    compact: true,
                                 },
                             ].map((group) => (
                                 <div key={group.label} className="mb-4">
                                     <p className="text-xs font-bold uppercase tracking-wide text-slate-600 mb-2">
                                         {group.label}
                                     </p>
-                                    <div className="flex flex-wrap gap-2">
-                                        {countryCPMData
-                                            .filter((c) => group.codes.includes(c.code) && c.slug !== country)
-                                            .map((c) =>
-                                                group.linkable ? (
-                                                    <Link
-                                                        key={c.slug}
-                                                        href={`/tools/youtube-earnings-calculator/${c.slug}`}
-                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-sm font-bold hover:border-purple-500 hover:text-purple-600 transition-colors"
-                                                    >
-                                                        <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[11px] font-black">
-                                                            {c.code}
-                                                        </span>
-                                                        <span>{c.name}</span>
-                                                    </Link>
-                                                ) : (
+                                    <div className={`flex flex-wrap ${group.compact ? "gap-1.5" : "gap-2"}`}>
+                                        {group.countries.map((c) =>
+                                            group.linkable ? (
+                                                <Link
+                                                    key={c.slug}
+                                                    href={`/tools/youtube-earnings-calculator/${c.slug}`}
+                                                    className={
+                                                        group.compact
+                                                            ? "inline-flex items-center gap-1 px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 hover:border-purple-500 hover:text-purple-600 transition-colors"
+                                                            : "inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-emerald-200 rounded-lg text-sm font-bold text-slate-900 hover:border-emerald-500 hover:text-emerald-700 transition-colors"
+                                                    }
+                                                >
                                                     <span
-                                                        key={c.slug}
-                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-semibold text-slate-700"
+                                                        className={
+                                                            group.compact
+                                                                ? "text-[10px] font-black text-slate-500"
+                                                                : "px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[11px] font-black"
+                                                        }
                                                     >
-                                                        <span className="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[11px] font-black">
-                                                            {c.code}
-                                                        </span>
-                                                        <span>{c.name}</span>
+                                                        {c.code}
                                                     </span>
-                                                ),
-                                            )}
+                                                    <span>{c.name}</span>
+                                                </Link>
+                                            ) : (
+                                                <span
+                                                    key={c.slug}
+                                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700"
+                                                >
+                                                    <span className="text-[10px] font-black text-slate-500">
+                                                        {c.code}
+                                                    </span>
+                                                    <span>{c.name}</span>
+                                                </span>
+                                            ),
+                                        )}
                                     </div>
                                 </div>
                             ))}

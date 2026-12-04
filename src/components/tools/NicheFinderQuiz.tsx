@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { FaCompass, FaMagic } from "react-icons/fa";
+import Link from "next/link";
+import { FaCompass, FaMagic, FaRedo } from "react-icons/fa";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
@@ -91,6 +92,13 @@ export default function NicheFinderQuiz() {
         setSelectedStrengths((current) =>
             current.includes(strength) ? current.filter((item) => item !== strength) : [...current, strength]
         );
+        setResults([]);
+    };
+
+    const handleReset = () => {
+        setSelectedStrengths(["teach"]);
+        setFormat("mixed");
+        setResults([]);
     };
 
     const findNiches = () => {
@@ -134,7 +142,7 @@ export default function NicheFinderQuiz() {
                                     type="button"
                                     aria-pressed={selected}
                                     onClick={() => toggleStrength(strength.id)}
-                                    className={`rounded-lg border px-4 py-3 text-sm font-semibold transition-colors ${selected ? "border-purple-600 bg-purple-50 text-purple-800" : "border-slate-200 bg-white text-slate-600 hover:border-slate-400"}`}
+                                    className={`cursor-pointer rounded-lg border px-4 py-3 text-sm font-semibold transition-colors ${selected ? "border-purple-600 bg-purple-50 text-purple-800" : "border-slate-200 bg-white text-slate-600 hover:border-slate-400"}`}
                                 >
                                     {strength.label}
                                 </button>
@@ -147,7 +155,10 @@ export default function NicheFinderQuiz() {
                     Preferred format
                     <select
                         value={format}
-                        onChange={(event) => setFormat(event.target.value as Format)}
+                        onChange={(event) => {
+                            setFormat(event.target.value as Format);
+                            setResults([]);
+                        }}
                         className="mt-2 w-full rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-slate-900 focus:border-purple-500 focus:outline-none"
                     >
                         <option value="mixed">Mix Shorts and long-form videos</option>
@@ -156,10 +167,18 @@ export default function NicheFinderQuiz() {
                     </select>
                 </label>
 
-                <Button onClick={findNiches} disabled={selectedStrengths.length === 0}>
-                    <FaMagic className="mr-2" />
-                    Find Niche Ideas
-                </Button>
+                <div className="flex flex-wrap items-center gap-3">
+                    <Button onClick={findNiches} disabled={selectedStrengths.length === 0}>
+                        <FaMagic className="mr-2" />
+                        Find Niche Ideas
+                    </Button>
+                    {(results.length > 0 || format !== "mixed" || selectedStrengths.length !== 1 || selectedStrengths[0] !== "teach") && (
+                        <Button type="button" variant="outline" onClick={handleReset}>
+                            <FaRedo className="mr-2" />
+                            Reset
+                        </Button>
+                    )}
+                </div>
 
                 {results.length > 0 && (
                     <div className="space-y-4">
@@ -178,6 +197,17 @@ export default function NicheFinderQuiz() {
                                 <p className="mt-4 border-t border-slate-100 pt-3 text-sm text-slate-500">{niche.note}</p>
                             </div>
                         ))}
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs font-semibold text-slate-600">
+                            <span>Ready to turn your chosen niche into videos or estimate RPM potential?</span>
+                            <div className="flex flex-wrap gap-4">
+                                <Link href="/tools/youtube-video-ideas-generator" className="text-purple-700 hover:underline">
+                                    Generate Video Ideas &rarr;
+                                </Link>
+                                <Link href="/tools/youtube-earnings-calculator" className="text-emerald-700 hover:underline">
+                                    Estimate Niche Earnings &rarr;
+                                </Link>
+                            </div>
+                        </div>
                     </div>
                 )}
             </div>

@@ -15,12 +15,13 @@ import Link from "next/link";
 const thumbnailPresets = [
     { label: "Sample Travel Video", url: "https://www.youtube.com/watch?v=Bey4XXJAqS8" },
     { label: "Sample Popular Video", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" },
-    { label: "Sample Shorts", url: "https://www.youtube.com/shorts/5qap5aO4i9A" },
+    { label: "Sample Shorts", url: "https://www.youtube.com/shorts/LXb3EKWsInQ" },
 ];
 
 export default function ThumbnailDownloader() {
     const [url, setUrl] = useState("");
     const [thumbnails, setThumbnails] = useState<ReturnType<typeof getThumbnailUrls> | null>(null);
+    const [failedQualities, setFailedQualities] = useState<Set<string>>(new Set());
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [activePreset, setActivePreset] = useState<string | null>(null);
@@ -28,6 +29,7 @@ export default function ThumbnailDownloader() {
     const handleFetch = () => {
         setError("");
         setThumbnails(null);
+        setFailedQualities(new Set());
         setLoading(true);
 
         const videoId = extractVideoId(url);
@@ -56,16 +58,10 @@ export default function ThumbnailDownloader() {
         }
     };
 
-    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === "Enter") {
-            e.preventDefault();
-            handleFetch();
-        }
-    };
-
     const handlePresetClick = (sampleUrl: string) => {
         setUrl(sampleUrl);
         setError("");
+        setFailedQualities(new Set());
         const videoId = extractVideoId(sampleUrl);
         if (videoId) {
             const thumbs = getThumbnailUrls(videoId);
@@ -112,12 +108,11 @@ export default function ThumbnailDownloader() {
                                 setUrl(e.target.value);
                                 setActivePreset(null);
                             }}
-                            onKeyDown={handleKeyDown}
                             error={error}
                         />
                     </div>
                     <div className="sm:pt-7">
-                        <Button type="submit" onClick={handleFetch} isLoading={loading}>
+                        <Button type="submit" isLoading={loading}>
                             <FaImage className="mr-2" />
                             Fetch Thumbnails
                         </Button>
@@ -153,44 +148,68 @@ export default function ThumbnailDownloader() {
                             Available Thumbnails
                         </h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {thumbnails.map((thumb) => (
-                                <div
-                                    key={thumb.quality}
-                                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:shadow-md transition-shadow"
-                                >
-                                    <div className="aspect-video mb-4 rounded-lg overflow-hidden bg-slate-200">
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img
-                                            src={thumb.url}
-                                            alt={`YouTube video thumbnail in ${thumb.quality} quality (${thumb.dimension})`}
-                                            className="w-full h-full object-cover"
-                                            onError={(e) => {
-                                                const target = e.target as HTMLImageElement;
-                                                target.src = "/placeholder-thumbnail.svg";
-                                            }}
-                                        />
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                        <div>
-                                            <p className="font-semibold text-slate-900">
-                                                {thumb.quality}
-                                            </p>
-                                            <p className="text-sm text-slate-600">
-                                                {thumb.dimension}
-                                            </p>
+                            {thumbnails.map((thumb) => {
+                                const isUnavailable = failedQualities.has(thumb.quality);
+                                return (
+                                    <div
+                                        key={thumb.quality}
+                                        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:shadow-md transition-shadow"
+                                    >
+                                        <div className="aspect-video mb-4 rounded-lg overflow-hidden bg-slate-200">
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img
+                                                key={thumb.url}
+                                                src={thumb.url}
+                                                alt={`YouTube video thumbnail in ${thumb.quality} quality (${thumb.dimension})`}
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    const target = e.currentTarget;
+                                                    if (target.dataset.fallbackApplied === "1") return;
+                                                    target.dataset.fallbackApplied = "1";
+                                                    target.src = "/placeholder-thumbnail.svg";
+                                                    setFailedQualities((prev) => {
+                                                        if (prev.has(thumb.quality)) return prev;
+                                                        const next = new Set(prev);
+                                                        next.add(thumb.quality);
+                                                        return next;
+                                                    });
+                                                }}
+                                            />
                                         </div>
-                                        <a
-                                            href={`/api/download-image?url=${encodeURIComponent(thumb.url)}&filename=${encodeURIComponent(`youtube-thumbnail-${thumb.quality.toLowerCase().replace(/\s+/g, "-")}.jpg`)}`}
-                                            download={`youtube-thumbnail-${thumb.quality.toLowerCase().replace(/\s+/g, "-")}.jpg`}
-                                            rel="nofollow"
-                                            className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg transition-colors shadow-sm"
-                                        >
-                                            <FaDownload />
-                                            Download
-                                        </a>
+                                        <div className="flex items-center justify-between gap-3">
+                                            <div>
+                                                <p className="font-semibold text-slate-900">
+                                                    {thumb.quality}
+                                                </p>
+                                                <p className="text-sm text-slate-600">
+                                                    {isUnavailable
+                                                        ? `${thumb.dimension} (Not provided for this video)`
+                                                        : thumb.dimension}
+                                                </p>
+                                            </div>
+                                            {isUnavailable ? (
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    className="inline-flex items-center gap-2 px-4 py-2 bg-slate-200 text-slate-500 font-semibold rounded-lg cursor-not-allowed"
+                                                >
+                                                    Unavailable
+                                                </button>
+                                            ) : (
+                                                <a
+                                                    href={`/api/download-image?url=${encodeURIComponent(thumb.url)}&filename=${encodeURIComponent(`youtube-thumbnail-${thumb.quality.toLowerCase().replace(/\s+/g, "-")}.jpg`)}`}
+                                                    download={`youtube-thumbnail-${thumb.quality.toLowerCase().replace(/\s+/g, "-")}.jpg`}
+                                                    rel="nofollow"
+                                                    className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg transition-colors shadow-sm"
+                                                >
+                                                    <FaDownload />
+                                                    Download
+                                                </a>
+                                            )}
+                                        </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     </div>
                 )}

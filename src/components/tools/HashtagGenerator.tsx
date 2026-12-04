@@ -12,7 +12,7 @@ import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
 import { FaHashtag, FaBookmark, FaCheckCircle, FaFire, FaLayerGroup, FaBullseye, FaDownload, FaFileAlt } from "react-icons/fa";
-import { safeJSONParse } from "@/lib/utils";
+import { generateCSV, safeJSONParse } from "@/lib/utils";
 import { saveItem } from "@/lib/dashboard";
 import { saveHistory } from "@/lib/history";
 import { motion } from "framer-motion";
@@ -29,6 +29,31 @@ interface HashtagResult {
     broad: HashtagItem[];
     niche: HashtagItem[];
     trending: HashtagItem[];
+}
+
+function normalizeHashtagBucket(bucket: unknown): HashtagItem[] {
+    if (!Array.isArray(bucket)) return [];
+    return bucket
+        .map((entry): HashtagItem | null => {
+            if (typeof entry === "string") {
+                const cleaned = entry.trim().replace(/\s+/g, "");
+                if (!cleaned) return null;
+                return { tag: cleaned.startsWith("#") ? cleaned : `#${cleaned}` };
+            }
+            if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+                const obj = entry as { tag?: unknown; volume?: unknown; relevance?: unknown };
+                if (typeof obj.tag !== "string") return null;
+                const cleaned = obj.tag.trim().replace(/\s+/g, "");
+                if (!cleaned) return null;
+                return {
+                    tag: cleaned.startsWith("#") ? cleaned : `#${cleaned}`,
+                    volume: typeof obj.volume === "string" && obj.volume.trim() ? obj.volume.trim() : undefined,
+                    relevance: typeof obj.relevance === "string" && obj.relevance.trim() ? obj.relevance.trim() : undefined,
+                };
+            }
+            return null;
+        })
+        .filter((item): item is HashtagItem => item !== null);
 }
 
 function CategorySection({
@@ -68,22 +93,29 @@ function CategorySection({
                 </div>
             </div>
             <div className="flex flex-wrap gap-3">
-                {items.map((item, i) => (
-                    <div
-                        key={i}
-                        className={`group relative flex items-center gap-2 px-4 py-2 ${colorClasses[color]} rounded-xl text-sm font-semibold hover:brightness-95 transition-all`}
-                    >
-                        {item.tag}
-                        <div className="opacity-0 group-hover:opacity-100 transition-opacity pl-2 border-l border-current/20">
-                            <CopyButton text={item.tag} variant="icon" className="!p-0 !h-auto" />
-                        </div>
-                        {(item.volume || item.relevance) && (
-                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[11px] py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
-                                Vol: {item.volume} • Rel: {item.relevance}
+                {items.map((item, i) => {
+                    const tooltipParts = [
+                        item.volume ? `Vol: ${item.volume}` : null,
+                        item.relevance ? `Rel: ${item.relevance}` : null,
+                    ].filter(Boolean);
+
+                    return (
+                        <div
+                            key={i}
+                            className={`group relative flex items-center gap-2 px-4 py-2 ${colorClasses[color]} rounded-xl text-sm font-semibold hover:brightness-95 transition-all`}
+                        >
+                            {item.tag}
+                            <div className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pl-2 border-l border-current/20">
+                                <CopyButton text={item.tag} variant="icon" className="!p-0 !h-auto" />
                             </div>
-                        )}
-                    </div>
-                ))}
+                            {tooltipParts.length > 0 && (
+                                <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[11px] py-1 px-2 rounded opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
+                                    {tooltipParts.join(" • ")}
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
             </div>
         </div>
     );
@@ -114,6 +146,7 @@ export default function HashtagGenerator() {
         setLoading(true);
         setSaved(false);
         setError("");
+        setHashtags(null);
         try {
             const response = await fetch("/api/generate", {
                 method: "POST",
@@ -125,25 +158,53 @@ export default function HashtagGenerator() {
                 }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (!response.ok || data.error) {
-                setError(data.error || "Failed to generate hashtags. Please try again.");
+            if (!response.ok || !data || data.error) {
+                setError(
+                    data?.error ||
+                        (response.status === 503
+                            ? "AI generation is temporarily unavailable. Please try again shortly."
+                            : "Failed to generate hashtags. Please try again.")
+                );
+                return;
+            }
+
+            let rawParsed: unknown = null;
+            if (typeof data.result === "string") {
+                rawParsed = safeJSONParse<unknown>(data.result, null);
+            } else if (data.result && typeof data.result === "object" && !Array.isArray(data.result)) {
+                rawParsed = data.result;
+            }
+
+            const obj =
+                rawParsed && typeof rawParsed === "object" && !Array.isArray(rawParsed)
+                    ? (rawParsed as Record<string, unknown>)
+                    : null;
+
+            const normalized: HashtagResult = {
+                broad: normalizeHashtagBucket(obj?.broad),
+                niche: normalizeHashtagBucket(obj?.niche),
+                trending: normalizeHashtagBucket(obj?.trending),
+            };
+
+            const totalCount =
+                normalized.broad.length + normalized.niche.length + normalized.trending.length;
+
+            if (totalCount === 0) {
+                setError("Could not parse valid hashtags from the response. Please try again.");
                 return;
             }
 
             increment("youtube-hashtag-generator");
-
-            // Safe parse specifically for the new structure
-            const parsed = safeJSONParse<HashtagResult>(data.result, { broad: [], niche: [], trending: [] });
-            setHashtags(parsed);
+            setHashtags(normalized);
 
             // Save to Cloud History
             try {
                 await saveHistory('youtube-hashtag-generator', {
                     topic,
                     niche,
-                    hashtags: parsed
+                    hashtags: normalized
                 });
             } catch (error) {
                 console.error("Failed to save to cloud history:", error);
@@ -156,31 +217,65 @@ export default function HashtagGenerator() {
         }
     };
 
-    const handleSave = () => {
+    const handleSave = async () => {
         if (!hashtags) return;
         const allTags = [
-            ...hashtags.broad.map(h => h.tag),
-            ...hashtags.niche.map(h => h.tag),
-        ]; // Save varied set
-        saveItem({
-            type: 'hashtag',
-            toolSlug: 'youtube-hashtag-generator',
-            content: allTags
-        });
-        setSaved(true);
+            ...(hashtags.broad ?? []).map(h => h.tag),
+            ...(hashtags.niche ?? []).map(h => h.tag),
+            ...(hashtags.trending ?? []).map(h => h.tag),
+        ];
+        try {
+            const cloudSaved = await saveItem({
+                type: 'hashtag',
+                toolSlug: 'youtube-hashtag-generator',
+                content: allTags
+            });
+            if (!cloudSaved) {
+                await saveHistory('youtube-hashtag-generator', {
+                    topic,
+                    niche,
+                    hashtags,
+                });
+            }
+            setSaved(true);
+        } catch (err) {
+            console.error("Failed to save hashtags:", err);
+        }
     };
 
     const allHashtags = hashtags
-        ? [...hashtags.broad, ...hashtags.niche, ...hashtags.trending]
+        ? [...(hashtags.broad ?? []), ...(hashtags.niche ?? []), ...(hashtags.trending ?? [])]
         : [];
     const spaceFormat = allHashtags.map((h) => h.tag).join(" ");
     const commaFormat = allHashtags.map((h) => h.tag).join(", ");
     const lineFormat = allHashtags.map((h) => h.tag).join("\n");
 
     const handleDownloadCSV = () => {
+        if (!hashtags) return;
+        const rows = [
+            ...(hashtags.broad ?? []).map((h) => ({
+                tag: h.tag,
+                category: "Broad",
+                volume: h.volume ?? "",
+                relevance: h.relevance ?? "",
+            })),
+            ...(hashtags.niche ?? []).map((h) => ({
+                tag: h.tag,
+                category: "Niche",
+                volume: h.volume ?? "",
+                relevance: h.relevance ?? "",
+            })),
+            ...(hashtags.trending ?? []).map((h) => ({
+                tag: h.tag,
+                category: "Trending",
+                volume: h.volume ?? "",
+                relevance: h.relevance ?? "",
+            })),
+        ];
+        const safeCsv = generateCSV(rows, ["tag", "category", "volume", "relevance"]);
         downloadCsv(
             `youtube-hashtags-${topic.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "export"}.csv`,
-            commaFormat,
+            safeCsv,
         );
     };
 
@@ -208,7 +303,15 @@ export default function HashtagGenerator() {
                             label="Video Topic"
                             placeholder="e.g., How to edit videos for YouTube"
                             value={topic}
-                            onChange={(e) => setTopic(e.target.value)}
+                            onChange={(e) => {
+                                setTopic(e.target.value);
+                                if (error) setError("");
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && !loading) {
+                                    void handleGenerate();
+                                }
+                            }}
                             className="text-lg"
                         />
                         <Input
@@ -216,6 +319,11 @@ export default function HashtagGenerator() {
                             placeholder="e.g., Video Editing, Content Creation"
                             value={niche}
                             onChange={(e) => setNiche(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && !loading) {
+                                    void handleGenerate();
+                                }
+                            }}
                             className="text-lg"
                         />
                     </div>
@@ -292,21 +400,21 @@ export default function HashtagGenerator() {
                                 title="Broad & High Volume"
                                 desc="Use 1-2 of these for maximum discoverability"
                                 icon={<FaLayerGroup />}
-                                items={hashtags.broad}
+                                items={hashtags.broad ?? []}
                                 color="purple"
                             />
                             <CategorySection
                                 title="Niche Specific"
                                 desc="Highly relevant to your specific topic"
                                 icon={<FaBullseye />}
-                                items={hashtags.niche}
+                                items={hashtags.niche ?? []}
                                 color="blue"
                             />
                             <CategorySection
                                 title="Trending / Timely"
                                 desc="Capitalize on current interest"
                                 icon={<FaFire />}
-                                items={hashtags.trending}
+                                items={hashtags.trending ?? []}
                                 color="orange"
                             />
                         </div>

@@ -17,22 +17,37 @@ export default function ShortsMusicSplitCalculator() {
   const [baseRpmInput, setBaseRpmInput] = useState<string>("0.08");
   const [zeroTrackPercent, setZeroTrackPercent] = useState<string>("30");
   const [oneTrackPercent, setOneTrackPercent] = useState<string>("50");
-  const twoTrackPercent = useMemo(() => {
-    const p0 = Number(zeroTrackPercent) || 0;
-    const p1 = Number(oneTrackPercent) || 0;
-    return String(Math.max(0, 100 - p0 - p1));
+
+  const trackSplit = useMemo(() => {
+    const p0Raw = parseCalculatorInput(zeroTrackPercent);
+    const p1Raw = parseCalculatorInput(oneTrackPercent);
+    const isInvalid = !Number.isFinite(p0Raw) || p0Raw < 0 || !Number.isFinite(p1Raw) || p1Raw < 0;
+    const p0 = isInvalid ? 0 : p0Raw;
+    const p1 = isInvalid ? 0 : p1Raw;
+    const sum01 = p0 + p1;
+    const isOver100 = !isInvalid && sum01 > 100;
+    const p2 = isInvalid ? 0 : Math.max(0, +(100 - sum01).toFixed(1));
+    return { p0, p1, p2, isInvalid, isOver100 };
   }, [zeroTrackPercent, oneTrackPercent]);
+
+  const twoTrackPercent = String(trackSplit.p2);
 
   const calculations = useMemo(() => {
     const views = parseCalculatorInput(viewsInput);
     const baseRpm = parseCalculatorInput(baseRpmInput);
-    if (!Number.isFinite(views) || views <= 0 || !Number.isFinite(baseRpm) || baseRpm <= 0) {
+    if (
+      trackSplit.isInvalid ||
+      !Number.isFinite(views) ||
+      views <= 0 ||
+      !Number.isFinite(baseRpm) ||
+      baseRpm <= 0
+    ) {
       return null;
     }
 
-    const p0 = Math.max(0, parseCalculatorInput(zeroTrackPercent) || 0) / 100;
-    const p1 = Math.max(0, parseCalculatorInput(oneTrackPercent) || 0) / 100;
-    const p2 = Math.max(0, parseCalculatorInput(twoTrackPercent) || 0) / 100;
+    const p0 = trackSplit.p0 / 100;
+    const p1 = trackSplit.p1 / 100;
+    const p2 = trackSplit.p2 / 100;
 
     const totalWeight = p0 + p1 + p2;
     const normP0 = totalWeight > 0 ? p0 / totalWeight : 1;
@@ -70,7 +85,7 @@ export default function ShortsMusicSplitCalculator() {
       normP0: Math.round(normP0 * 100),
       normP1: Math.round(normP1 * 100),
       normP2: Math.round(normP2 * 100) };
-  }, [viewsInput, baseRpmInput, zeroTrackPercent, oneTrackPercent, twoTrackPercent]);
+  }, [viewsInput, baseRpmInput, trackSplit]);
 
   const epidemicTool = AFFILIATE_TOOLS.epidemic;
 
@@ -105,8 +120,8 @@ export default function ShortsMusicSplitCalculator() {
         </div>
 
         {/* Inputs */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
             <div className="lg:col-span-2">
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Monthly Shorts Views
@@ -116,7 +131,7 @@ export default function ShortsMusicSplitCalculator() {
                 inputMode="decimal"
                 value={viewsInput}
                 onChange={(e) => setViewsInput(e.target.value)}
-                placeholder="e.g. 10000000"
+                placeholder="e.g. 10000000 or 10M"
               />
               <p className="mt-1 text-[11px] text-slate-500">
                 Total monthly views across all published Shorts.
@@ -150,7 +165,7 @@ export default function ShortsMusicSplitCalculator() {
                 onChange={(e) => setZeroTrackPercent(e.target.value)}
                 placeholder="30"
               />
-              <p className="mt-1 text-[11px] text-emerald-600 font-semibold">
+              <p className="mt-1 text-[11px] text-emerald-700 font-semibold">
                 Original Voice / SFX (100% pool)
               </p>
             </div>
@@ -166,12 +181,36 @@ export default function ShortsMusicSplitCalculator() {
                 onChange={(e) => setOneTrackPercent(e.target.value)}
                 placeholder="50"
               />
-              <p className="mt-1 text-[11px] text-amber-600 font-semibold">
+              <p className="mt-1 text-[11px] text-amber-700 font-semibold">
                 1 Song (50% to music labels)
               </p>
             </div>
+
+            <div>
+              <span className="block text-xs font-bold text-slate-700 mb-1">
+                2+ Tracks (% auto)
+              </span>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-black text-rose-700">
+                {twoTrackPercent}%
+              </div>
+              <p className="mt-1 text-[11px] text-rose-700 font-semibold">
+                2+ Songs (66.7% to music labels)
+              </p>
+            </div>
           </div>
+
+          {trackSplit.isOver100 && calculations && (
+            <p role="status" className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
+              0-Track + 1-Track percentages exceed 100%, so 2+ Tracks is clamped to 0% and your mix is normalized proportionally ({calculations.normP0}% / {calculations.normP1}% / {calculations.normP2}%).
+            </p>
+          )}
         </div>
+
+        {!calculations && (
+          <p role="status" className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-4">
+            Enter valid positive numbers for Monthly Shorts Views and Baseline Shorts RPM, plus non-negative track percentages.
+          </p>
+        )}
 
         {/* Results */}
         {calculations && (

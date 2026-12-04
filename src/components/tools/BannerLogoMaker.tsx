@@ -25,7 +25,9 @@ function downloadCanvas(canvas: HTMLCanvasElement, filename: string) {
     const link = document.createElement("a");
     link.download = filename;
     link.href = canvas.toDataURL("image/png");
+    document.body.appendChild(link);
     link.click();
+    document.body.removeChild(link);
 }
 
 export default function BannerLogoMaker() {
@@ -97,10 +99,10 @@ export default function BannerLogoMaker() {
 
         ctx.textAlign = "left";
         ctx.font = "700 126px Arial";
-        ctx.fillText(channelName || "Your Channel", badgeX + badgeSize + 70, badgeY - 40);
+        ctx.fillText(channelName || "Your Channel", badgeX + badgeSize + 70, badgeY - 40, 1090);
         ctx.font = "400 56px Arial";
         ctx.globalAlpha = 0.9;
-        ctx.fillText(tagline || "Your channel tagline", badgeX + badgeSize + 76, badgeY + 78);
+        ctx.fillText(tagline || "Your channel tagline", badgeX + badgeSize + 76, badgeY + 78, 1090);
         ctx.globalAlpha = 1;
 
         if (withGuide) {
@@ -125,6 +127,8 @@ export default function BannerLogoMaker() {
     const downloadBanner = () => {
         const canvas = canvasRef.current;
         if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
         if (!checkLimit("youtube-banner-logo-maker")) return;
 
         drawBanner(false);

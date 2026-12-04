@@ -23,6 +23,7 @@ import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import CopyButton from "@/components/ui/CopyButton";
 import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
+import { toast } from "@/components/ui/Toast";
 import { useUsage } from "@/hooks/useUsage";
 import { useVideoPack } from "@/context/VideoPackContext";
 import { saveHistory } from "@/lib/history";
@@ -76,68 +77,140 @@ const SERIES_PRESETS = [
   },
 ];
 
-function parseSeriesResponse(raw: string, fallbackCount: number): ShortsSeriesPlan | null {
-  const cleaned = raw
-    .replace(/```json\s*/gi, "")
-    .replace(/```\s*/g, "")
-    .trim();
+function isValidSeriesEpisode(entry: unknown): entry is Record<string, unknown> {
+  if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+    return false;
+  }
+  const item = entry as Record<string, unknown>;
+  const episodeTitle =
+    typeof item.episodeTitle === "string" ? item.episodeTitle.trim() : "";
+  const openingHook =
+    typeof item.openingHook === "string" ? item.openingHook.trim() : "";
+  const coreBeats = Array.isArray(item.coreBeats)
+    ? item.coreBeats.filter(
+        (b): b is string => typeof b === "string" && b.trim().length > 0,
+      )
+    : [];
 
-  let parsed: unknown = null;
+  return (
+    (episodeTitle.length > 0 || openingHook.length > 0) &&
+    (openingHook.length > 0 || coreBeats.length > 0)
+  );
+}
+
+function extractSeriesJsonObject(text: string): Record<string, unknown> | null {
+  const isSeriesCandidate = (val: unknown): val is Record<string, unknown> =>
+    typeof val === "object" &&
+    val !== null &&
+    !Array.isArray(val) &&
+    Array.isArray((val as Record<string, unknown>).episodes);
+
   try {
-    parsed = JSON.parse(cleaned);
+    const direct: unknown = JSON.parse(text);
+    if (isSeriesCandidate(direct)) return direct;
   } catch {
-    const objMatch = cleaned.match(/\{[\s\S]*\}/);
-    if (!objMatch) return null;
-    try {
-      parsed = JSON.parse(objMatch[0]);
-    } catch {
-      return null;
+    // Fallback: scan balanced JSON object blocks (skipping prose braces like "{v1}")
+  }
+
+  for (let start = 0; start < text.length; start++) {
+    if (text[start] !== "{") continue;
+
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+
+    for (let i = start; i < text.length; i++) {
+      const cur = text[i];
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+        } else if (cur === "\\") {
+          escaped = true;
+        } else if (cur === '"') {
+          inString = false;
+        }
+        continue;
+      }
+      if (cur === '"') {
+        inString = true;
+      } else if (cur === "{") {
+        depth++;
+      } else if (cur === "}") {
+        depth--;
+        if (depth < 0) break;
+        if (depth === 0) {
+          try {
+            const candidate: unknown = JSON.parse(text.slice(start, i + 1));
+            if (isSeriesCandidate(candidate)) {
+              return candidate;
+            }
+          } catch {
+            // Continue scanning later candidates
+          }
+          break;
+        }
+      }
     }
   }
 
-  if (!parsed || typeof parsed !== "object") return null;
-  const record = parsed as Record<string, unknown>;
+  return null;
+}
+
+function parseSeriesResponse(raw: unknown, fallbackCount: number): ShortsSeriesPlan | null {
+  let record: Record<string, unknown> | null = null;
+
+  if (typeof raw === "string") {
+    const cleaned = raw
+      .replace(/```json\s*/gi, "")
+      .replace(/```\s*/g, "")
+      .trim();
+    if (!cleaned) return null;
+    record = extractSeriesJsonObject(cleaned);
+  } else if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    const candidate = raw as Record<string, unknown>;
+    if (Array.isArray(candidate.episodes)) {
+      record = candidate;
+    }
+  }
+
+  if (!record) return null;
+
   const seriesTitle =
     typeof record.seriesTitle === "string" && record.seriesTitle.trim()
       ? record.seriesTitle.trim()
       : "Untitled YouTube Shorts Watch Series";
 
   const rawEpisodes = Array.isArray(record.episodes) ? record.episodes : [];
-  if (rawEpisodes.length === 0) return null;
+  const validEpisodes = rawEpisodes
+    .filter(isValidSeriesEpisode)
+    .slice(0, fallbackCount);
+  if (validEpisodes.length === 0) return null;
 
-  const episodes: ShortsSeriesEpisode[] = rawEpisodes
-    .slice(0, fallbackCount)
-    .map((entry: unknown, idx: number) => {
-      const item =
-        typeof entry === "object" && entry !== null
-          ? (entry as Record<string, unknown>)
-          : {};
-      const beatsRaw = Array.isArray(item.coreBeats) ? item.coreBeats : [];
-      const coreBeats = beatsRaw
-        .filter((b): b is string => typeof b === "string" && b.trim().length > 0)
-        .slice(0, 3);
+  const episodes: ShortsSeriesEpisode[] = validEpisodes.map((item, idx) => {
+    const beatsRaw = Array.isArray(item.coreBeats) ? item.coreBeats : [];
+    const coreBeats = beatsRaw
+      .filter((b): b is string => typeof b === "string" && b.trim().length > 0)
+      .map((b) => b.trim())
+      .slice(0, 3);
 
-      return {
-        partNumber:
-          typeof item.partNumber === "string" && item.partNumber.trim()
-            ? item.partNumber.trim()
-            : `Part ${idx + 1}/${rawEpisodes.length}`,
-        episodeTitle:
-          typeof item.episodeTitle === "string" && item.episodeTitle.trim()
-            ? item.episodeTitle.trim()
-            : `Episode ${idx + 1}`,
-        openingHook:
-          typeof item.openingHook === "string" ? item.openingHook.trim() : "",
-        coreBeats:
-          coreBeats.length > 0
-            ? coreBeats
-            : ["Introduce the concrete turning point visually.", "Deliver rapid proof.", "Escalate tension."],
-        cliffhangerBridge:
-          typeof item.cliffhangerBridge === "string"
-            ? item.cliffhangerBridge.trim()
-            : "",
-      };
-    });
+    return {
+      partNumber:
+        typeof item.partNumber === "string" && item.partNumber.trim()
+          ? item.partNumber.trim()
+          : `Part ${idx + 1}/${validEpisodes.length}`,
+      episodeTitle:
+        typeof item.episodeTitle === "string" && item.episodeTitle.trim()
+          ? item.episodeTitle.trim()
+          : `Episode ${idx + 1}`,
+      openingHook:
+        typeof item.openingHook === "string" ? item.openingHook.trim() : "",
+      coreBeats,
+      cliffhangerBridge:
+        typeof item.cliffhangerBridge === "string"
+          ? item.cliffhangerBridge.trim()
+          : "",
+    };
+  });
 
   return { seriesTitle, episodes };
 }
@@ -148,10 +221,18 @@ function formatSeriesMarkdown(plan: ShortsSeriesPlan): string {
     "",
     ...plan.episodes.flatMap((ep) => [
       `## ${ep.partNumber}: ${ep.episodeTitle}`,
-      `- **Opening Hook (0:00–0:02):** ${ep.openingHook}`,
-      "- **45–60s Script Beats:**",
-      ...ep.coreBeats.map((beat, idx) => `  ${idx + 1}. ${beat}`),
-      `- **Watch Series Cliffhanger Bridge:** ${ep.cliffhangerBridge}`,
+      ...(ep.openingHook
+        ? [`- **Opening Hook (0:00–0:02):** ${ep.openingHook}`]
+        : []),
+      ...(ep.coreBeats.length > 0
+        ? [
+            "- **45–60s Script Beats:**",
+            ...ep.coreBeats.map((beat, idx) => `  ${idx + 1}. ${beat}`),
+          ]
+        : []),
+      ...(ep.cliffhangerBridge
+        ? [`- **Watch Series Cliffhanger Bridge:** ${ep.cliffhangerBridge}`]
+        : []),
       "",
     ]),
     "Generated free via YouTubeToolsHub.com/tools/shorts-series-planner",
@@ -212,7 +293,12 @@ export default function ShortsSeriesPlanner() {
     setLoading(true);
     setSeriesPlan(null);
 
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
     try {
+      const controller = new AbortController();
+      timeoutId = setTimeout(() => controller.abort(), 45000);
+
       const response = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -222,15 +308,16 @@ export default function ShortsSeriesPlanner() {
           episodeCount,
           tone,
         }),
+        signal: controller.signal,
       });
 
-      const data = await response.json();
-      if (!response.ok || data.error) {
-        setError(data.error || "Failed to generate Shorts Watch Series plan.");
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || data.error) {
+        setError(data?.error || "Failed to generate Shorts Watch Series plan.");
         return;
       }
 
-      const parsed = parseSeriesResponse(data.result || "", episodeCount);
+      const parsed = parseSeriesResponse(data.result, episodeCount);
       if (!parsed) {
         setError("AI returned an unexpected format. Please try again.");
         return;
@@ -249,9 +336,14 @@ export default function ShortsSeriesPlanner() {
       } catch {
         // non-fatal
       }
-    } catch {
-      setError("Failed to generate Shorts series blueprint. Please try again.");
+    } catch (err) {
+      setError(
+        err instanceof Error && err.name === "AbortError"
+          ? "Request timed out. Please try again."
+          : "Failed to generate Shorts series blueprint. Please try again.",
+      );
     } finally {
+      if (timeoutId) clearTimeout(timeoutId);
       setLoading(false);
     }
   };
@@ -265,7 +357,7 @@ export default function ShortsSeriesPlanner() {
       setCopiedFull(true);
       setTimeout(() => setCopiedFull(false), 2400);
     } catch {
-      /* ignore */
+      toast.error("Copy failed — your browser blocked clipboard access. Please copy manually.");
     }
   };
 
@@ -287,7 +379,13 @@ export default function ShortsSeriesPlanner() {
         />
 
         {/* Inputs Panel */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleGenerate();
+          }}
+          className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6"
+        >
           <PresetPills
             label="Load episodic Shorts concept"
             options={SERIES_PRESETS.map((p, idx) => ({ id: `series-${idx}`, label: p.label }))}
@@ -322,6 +420,7 @@ export default function ShortsSeriesPlanner() {
                   <button
                     key={count}
                     type="button"
+                    aria-pressed={episodeCount === count}
                     onClick={() => setEpisodeCount(count)}
                     className={`cursor-pointer py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-extrabold transition-all ${
                       episodeCount === count
@@ -348,7 +447,7 @@ export default function ShortsSeriesPlanner() {
           </div>
 
           <Button
-            onClick={handleGenerate}
+            type="submit"
             isLoading={loading}
             disabled={loading}
             className="w-full py-4 text-base sm:text-lg"
@@ -358,9 +457,14 @@ export default function ShortsSeriesPlanner() {
               ? `Architecting ${episodeCount}-Part Binge Arc...`
               : `Generate ${episodeCount}-Episode Shorts Series`}
           </Button>
-        </div>
+        </form>
 
-        {error && <ErrorNotice message={error} onRetry={() => setError("")} />}
+        {error && (
+          <ErrorNotice
+            message={error}
+            onRetry={topic.trim() ? () => void handleGenerate() : () => setError("")}
+          />
+        )}
 
         {loading && (
           <div className="py-12 text-center space-y-4" role="status" aria-live="polite">
@@ -428,7 +532,19 @@ export default function ShortsSeriesPlanner() {
             {/* Sequential Episode Cards */}
             <div className="space-y-4">
               {seriesPlan.episodes.map((ep, idx) => {
-                const episodeClipboard = `${ep.partNumber} — ${ep.episodeTitle}\nHook (0-2s): ${ep.openingHook}\nBeats:\n${ep.coreBeats.map((b, i) => `${i + 1}. ${b}`).join("\n")}\nCliffhanger Bridge: ${ep.cliffhangerBridge}`;
+                const episodeClipboard = [
+                  `${ep.partNumber} — ${ep.episodeTitle}`,
+                  ...(ep.openingHook ? [`Hook (0-2s): ${ep.openingHook}`] : []),
+                  ...(ep.coreBeats.length > 0
+                    ? [
+                        "Beats:",
+                        ...ep.coreBeats.map((b, i) => `${i + 1}. ${b}`),
+                      ]
+                    : []),
+                  ...(ep.cliffhangerBridge
+                    ? [`Cliffhanger Bridge: ${ep.cliffhangerBridge}`]
+                    : []),
+                ].join("\n");
                 return (
                   <article
                     key={`${ep.partNumber}-${idx}`}
@@ -447,45 +563,51 @@ export default function ShortsSeriesPlanner() {
                     </div>
 
                     {/* 2-Second Opening Hook */}
-                    <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-3.5 text-sm">
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5 mb-1">
-                        <FaBolt className="w-3 h-3" aria-hidden="true" />
-                        <span>Opening Hook (First 2 Seconds · Zero Fluff)</span>
-                      </span>
-                      <p className="font-semibold text-slate-900">&ldquo;{ep.openingHook}&rdquo;</p>
-                    </div>
+                    {ep.openingHook && (
+                      <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-3.5 text-sm">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5 mb-1">
+                          <FaBolt className="w-3 h-3" aria-hidden="true" />
+                          <span>Opening Hook (First 2 Seconds · Zero Fluff)</span>
+                        </span>
+                        <p className="font-semibold text-slate-900">&ldquo;{ep.openingHook}&rdquo;</p>
+                      </div>
+                    )}
 
                     {/* 3 Core Script Beats */}
-                    <div className="space-y-2">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 block">
-                        45–60s Vertical Script Beats
-                      </span>
-                      <ol className="space-y-2">
-                        {ep.coreBeats.map((beat, bIdx) => (
-                          <li
-                            key={bIdx}
-                            className="flex items-start gap-2.5 text-sm text-slate-700"
-                          >
-                            <span className="w-5 h-5 rounded-full bg-slate-900 text-white text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5">
-                              {bIdx + 1}
-                            </span>
-                            <span>{beat}</span>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
+                    {ep.coreBeats.length > 0 && (
+                      <div className="space-y-2">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 block">
+                          45–60s Vertical Script Beats
+                        </span>
+                        <ol className="space-y-2">
+                          {ep.coreBeats.map((beat, bIdx) => (
+                            <li
+                              key={bIdx}
+                              className="flex items-start gap-2.5 text-sm text-slate-700"
+                            >
+                              <span className="w-5 h-5 rounded-full bg-slate-900 text-white text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5">
+                                {bIdx + 1}
+                              </span>
+                              <span>{beat}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
 
                     {/* Watch Series Cliffhanger Bridge */}
-                    <div className="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800 block mb-0.5">
-                          Watch Series Cliffhanger Bridge → Next Part
-                        </span>
-                        <p className="font-semibold text-indigo-950">
-                          &ldquo;{ep.cliffhangerBridge}&rdquo;
-                        </p>
+                    {ep.cliffhangerBridge && (
+                      <div className="rounded-xl bg-indigo-50/80 border border-indigo-200 p-3.5 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800 block mb-0.5">
+                            Watch Series Cliffhanger Bridge → Next Part
+                          </span>
+                          <p className="font-semibold text-indigo-950">
+                            &ldquo;{ep.cliffhangerBridge}&rdquo;
+                          </p>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </article>
                 );
               })}

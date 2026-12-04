@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import CopyButton from "@/components/ui/CopyButton";
+import ErrorNotice from "@/components/ui/ErrorNotice";
+import { toast } from "@/components/ui/Toast";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
@@ -73,27 +75,52 @@ export default function ThumbnailGenerator() {
                         emotion,
                 }),
             });
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (!response.ok || data.error) {
-                setError(data.error || "Failed to generate thumbnail ideas");
+            if (!response.ok || !data || data.error) {
+                setError(data?.error || `Failed to generate thumbnail ideas (${response.status})`);
                 return;
             }
 
-            if (data.result) {
-                let parsed: ThumbnailIdea[] = [];
+            if (data.result != null) {
+                let rawParsed: unknown = null;
                 try {
-                    let cleanJson = data.result.replace(/```json\s*|\s*```/g, "").trim();
-                    const arrayMatch = cleanJson.match(/\[[\s\S]*\]/);
-                    if (arrayMatch) cleanJson = arrayMatch[0];
-                    parsed = JSON.parse(cleanJson);
+                    if (Array.isArray(data.result)) {
+                        rawParsed = data.result;
+                    } else if (typeof data.result === "string") {
+                        let cleanJson = data.result.replace(/```json\s*|\s*```/gi, "").trim();
+                        const arrayMatch = cleanJson.match(/\[[\s\S]*\]/);
+                        if (arrayMatch) cleanJson = arrayMatch[0];
+                        rawParsed = JSON.parse(cleanJson);
+                    }
                 } catch (e) {
                     console.error("Parse error", e);
                     setError("Could not parse thumbnail ideas. Please try again.");
                     return;
                 }
 
-                if (Array.isArray(parsed) && parsed.length > 0) {
+                const parsed: ThumbnailIdea[] = Array.isArray(rawParsed)
+                    ? rawParsed
+                          .filter(
+                              (item): item is Record<string, unknown> =>
+                                  typeof item === "object" && item !== null,
+                          )
+                          .map((item) => ({
+                              text: typeof item.text === "string" ? item.text.trim() : "",
+                              trigger:
+                                  typeof item.trigger === "string" && item.trigger.trim()
+                                      ? item.trigger.trim()
+                                      : "Curiosity Hook",
+                              color_suggestion:
+                                  typeof item.color_suggestion === "string" &&
+                                  item.color_suggestion.trim()
+                                      ? item.color_suggestion.trim()
+                                      : "High contrast colors recommendation",
+                          }))
+                          .filter((item) => item.text.length > 0)
+                    : [];
+
+                if (parsed.length > 0) {
                     setResults(parsed);
                     increment("youtube-thumbnail-generator");
 
@@ -108,22 +135,33 @@ export default function ThumbnailGenerator() {
                 } else {
                     setError("No thumbnail ideas returned. Please try again.");
                 }
+            } else {
+                setError("No thumbnail ideas returned. Please try again.");
             }
         } catch (err) {
             console.error(err);
-            setError("Failed to generate thumbnail ideas. Please try again.");
+            setError(
+                err instanceof Error && err.message
+                    ? err.message
+                    : "Failed to generate thumbnail ideas. Please try again.",
+            );
         } finally {
             setLoading(false);
         }
     };
 
     const handleSave = async (idea: ThumbnailIdea) => {
-        saveItem({
+        const saved = await saveItem({
             type: 'other',
             toolSlug: 'youtube-thumbnail-generator',
             content: { title: idea.text, description: idea.trigger }
         });
+        if (!saved) {
+            toast.error("Sign in to save concepts to your cloud library.");
+            return;
+        }
         setSavedSet(prev => new Set(prev).add(idea.text));
+        toast.success("Saved concept!");
     };
 
     return (
@@ -137,7 +175,13 @@ export default function ThumbnailGenerator() {
                 <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
                 {/* Input Section */}
-                <div className="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-200">
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleGenerate();
+                    }}
+                    className="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-200"
+                >
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
                         <div className="md:col-span-3">
                             <Input
@@ -161,18 +205,16 @@ export default function ThumbnailGenerator() {
                             onChange={(e) => setEmotion(e.target.value)}
                         />
                         <div className="flex items-end">
-                            <Button onClick={handleGenerate} isLoading={loading} className="w-full py-4 text-lg">
+                            <Button type="submit" isLoading={loading} className="w-full py-4 text-lg">
                                 <FaMagic className="mr-2" />
                                 Generate Concepts
                             </Button>
                         </div>
                     </div>
                     {error && (
-                        <p className="mt-4 text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-4 py-3">
-                            {error}
-                        </p>
+                        <ErrorNotice message={error} onRetry={() => void handleGenerate()} className="mt-4" />
                     )}
-                </div>
+                </form>
 
 
                 {/* Results Section */}

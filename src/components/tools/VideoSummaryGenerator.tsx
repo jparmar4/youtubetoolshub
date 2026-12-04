@@ -16,6 +16,7 @@ import { useUsage } from "@/hooks/useUsage";
 import { useVideoPack } from "@/context/VideoPackContext";
 import { saveHistory } from "@/lib/history";
 import { extractVideoId } from "@/lib/utils";
+import { toast } from "@/components/ui/Toast";
 import Link from "next/link";
 import {
   FaMagic,
@@ -136,11 +137,15 @@ TRANSCRIPT:
     }
   };
 
-  const handleCopyPrompt = () => {
+  const handleCopyPrompt = async () => {
     const prompt = getTemplatePrompt(activeFramework);
-    navigator.clipboard.writeText(prompt);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      toast.error("Copy failed — your browser blocked clipboard access. Select the text and copy manually.");
+    }
   };
 
   const handleGenerateSummary = async () => {
@@ -169,9 +174,12 @@ TRANSCRIPT:
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: videoUrl.trim(), videoId }),
         });
-        const txData = await txResp.json();
-        if (!txResp.ok || txData.error) {
-          setError(txData.error || "Could not load metadata/transcript for this YouTube video.");
+        const txData = await txResp.json().catch(() => null);
+        if (!txResp.ok || !txData || txData.error) {
+          setError(
+            (txData && typeof txData.error === "string" && txData.error.trim()) ||
+              "Could not load metadata/transcript for this YouTube video.",
+          );
           return;
         }
         videoTitle = txData.title || videoTitle;
@@ -199,9 +207,12 @@ TRANSCRIPT:
         }),
       });
 
-      const genData = await genResp.json();
-      if (!genResp.ok || genData.error) {
-        setError(genData.error || "Failed to generate AI video summary.");
+      const genData = await genResp.json().catch(() => null);
+      if (!genResp.ok || !genData || genData.error) {
+        setError(
+          (genData && typeof genData.error === "string" && genData.error.trim()) ||
+            "Failed to generate AI video summary.",
+        );
         return;
       }
 
@@ -467,7 +478,10 @@ TRANSCRIPT:
                   <SaveToVideoPackButton
                     compact
                     toastMessage="Video summary saved to Active Video Pack!"
-                    isAlreadySaved={pack.notes.includes(generatedSummary.slice(0, 80))}
+                    isAlreadySaved={
+                      generatedSummary.trim().length > 0 &&
+                      pack.notes.includes(generatedSummary.slice(0, 80))
+                    }
                     onSave={() =>
                       updatePack({
                         topic: resolvedMeta?.title || pack.topic,
@@ -495,7 +509,7 @@ TRANSCRIPT:
               <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={handleCopyPrompt}
+                  onClick={() => void handleCopyPrompt()}
                   className="cursor-pointer px-4 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition-all shadow-sm"
                 >
                   {copied ? <FaCheckCircle /> : <FaCopy />}

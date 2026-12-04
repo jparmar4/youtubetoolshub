@@ -4,6 +4,53 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
+function isDbConfigured(): boolean {
+    const connectionUrl = process.env.MYSQL_URL || process.env.DATABASE_URL;
+    if (connectionUrl && connectionUrl.startsWith("mysql://")) {
+        return true;
+    }
+    const host = process.env.MYSQL_HOST || process.env.DB_HOST;
+    const user = process.env.MYSQL_USER || process.env.DB_USER;
+    const password = process.env.MYSQL_PASSWORD || process.env.DB_PASSWORD;
+    const database = process.env.MYSQL_DATABASE || process.env.DB_NAME;
+    return Boolean(host && user && password && database);
+}
+
+function isDbUnavailableError(error: unknown): boolean {
+    if (!error || typeof error !== "object") return false;
+    const err = error as { message?: unknown; code?: unknown };
+    const msg = typeof err.message === "string" ? err.message : "";
+    const code = typeof err.code === "string" ? err.code : "";
+    if (msg.includes("Database not configured")) return true;
+    return (
+        code === "ECONNREFUSED" ||
+        code === "ETIMEDOUT" ||
+        code === "ENOTFOUND" ||
+        code === "EAI_AGAIN" ||
+        code === "PROTOCOL_CONNECTION_LOST" ||
+        code === "ECONNRESET" ||
+        code === "ER_ACCESS_DENIED_ERROR"
+    );
+}
+
+function safeParseUsageData(raw: unknown): Record<string, number> {
+    if (raw == null) return {};
+    if (typeof raw === "string") {
+        try {
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+                ? (parsed as Record<string, number>)
+                : {};
+        } catch {
+            return {};
+        }
+    }
+    if (typeof raw === "object" && !Array.isArray(raw)) {
+        return raw as Record<string, number>;
+    }
+    return {};
+}
+
 // Fetch usage
 export async function GET() {
     try {
@@ -17,6 +64,13 @@ export async function GET() {
         // Usage lib handles guest logic, here we only serve logged in users.
         if (!session || !session.user?.email) {
             return NextResponse.json({ usage: null });
+        }
+
+        if (!isDbConfigured()) {
+            return NextResponse.json(
+                { error: "Usage tracking is temporarily unavailable." },
+                { status: 503 },
+            );
         }
 
         const email = session.user.email;
@@ -42,14 +96,18 @@ export async function GET() {
             return NextResponse.json({ usage: {} });
         }
 
-        const usageData = typeof record.usage_data === "string"
-            ? JSON.parse(record.usage_data)
-            : record.usage_data;
+        const usageData = safeParseUsageData(record.usage_data);
 
-        return NextResponse.json({ usage: usageData || {} });
+        return NextResponse.json({ usage: usageData });
 
     } catch (error) {
         console.error("Usage fetch error:", error);
+        if (isDbUnavailableError(error)) {
+            return NextResponse.json(
+                { error: "Usage tracking is temporarily unavailable." },
+                { status: 503 },
+            );
+        }
         return NextResponse.json({ error: "Failed to fetch usage" }, { status: 500 });
     }
 }
@@ -93,6 +151,12 @@ export async function POST(request: Request) {
             );
         }
 
+        if (!isDbConfigured()) {
+            return NextResponse.json(
+                { error: "Usage tracking is temporarily unavailable." },
+                { status: 503 },
+            );
+        }
 
         // We need to fetch, check date, increment, and save.
         // Postgres does not have deep merge for jsonb easily for this specific "increment field" logic via single query without functions.
@@ -102,7 +166,7 @@ export async function POST(request: Request) {
             SELECT * FROM user_usage WHERE user_email = ${email}
         `;
 
-        let currentUsage = {};
+        let currentUsage: Record<string, number> = {};
 
         if (rows.length > 0) {
             const record = rows[0];
@@ -111,14 +175,12 @@ export async function POST(request: Request) {
                 : String(record.date).split('T')[0];
 
             if (recordDate === today) {
-                currentUsage = typeof record.usage_data === "string"
-                    ? JSON.parse(record.usage_data)
-                    : (record.usage_data || {});
+                currentUsage = safeParseUsageData(record.usage_data);
             }
         }
 
         // Increment
-        const stats = currentUsage as Record<string, number>;
+        const stats = currentUsage;
         const currentCount = stats[toolSlug] || 0;
         const newCount = currentCount + 1;
 
@@ -136,6 +198,12 @@ export async function POST(request: Request) {
 
     } catch (error) {
         console.error("Usage increment error:", error);
+        if (isDbUnavailableError(error)) {
+            return NextResponse.json(
+                { error: "Usage tracking is temporarily unavailable." },
+                { status: 503 },
+            );
+        }
         return NextResponse.json({ error: "Failed to increment usage" }, { status: 500 });
     }
 }

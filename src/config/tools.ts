@@ -13,6 +13,7 @@ import {
     FaEye, FaFlask, FaVolumeUp
 } from "react-icons/fa";
 import { IconType } from "react-icons";
+import { countryCPMData } from "@/lib/cpm-data";
 
 export type ToolCategoryId =
     | "thumbnail-media"
@@ -175,8 +176,8 @@ const rawTools: RawTool[] = [
         isFeatured: true,
         keywords: ["youtube thumbnail text", "thumbnail text generator", "catchy thumbnail text", "thumbnail ideas", "ai thumbnail text", "viral thumbnail copywriting", "clickbait text generator", "thumbnail hook ideas"],
         definitionBlock: {
-            title: "What is the YouTube Thumbnail Generator?",
-            text: "YouTube Thumbnail Generator is a free design tool that creates click-ready 1280x720 YouTube thumbnails from your title, niche, and style choice. It applies proven high-CTR patterns - bold text, strong contrast, and clear focal points - and runs fully in your browser with no signup."
+            title: "What is the YouTube Thumbnail Text Generator?",
+            text: "YouTube Thumbnail Text Generator is an AI-assisted copywriting tool that turns your video topic, visual style, and psychological trigger into concise 2-to-4-word thumbnail text hooks with high-contrast color suggestions—no signup required."
         },
 
         content: [
@@ -268,7 +269,7 @@ const rawTools: RawTool[] = [
         keywords: ["ai thumbnail generator", "youtube thumbnail creator", "ai image generator for youtube", "custom thumbnail maker", "generate youtube thumbnails", "ai art for youtube", "automatic thumbnail creator", "high ctr thumbnails free"],
         definitionBlock: {
             title: "What is the YouTube AI Thumbnail Generator?",
-            text: "The YouTube AI Thumbnail Generator creates original 16:9 thumbnail images from a text prompt using AI image generation. Describe the scene you want, pick a style such as gaming or tech, and get two ready-to-use thumbnail options - one free generation per week, unlimited on Pro."
+            text: "The YouTube AI Thumbnail Generator creates original 16:9 thumbnail images from a text prompt using AI image generation. Describe the scene you want, pick a style such as gaming or tech, and get two ready-to-use thumbnail options — 1 free generation per day in the workspace (subject to server fair-use limits), with expanded Pro limits."
         },
 
         content: [
@@ -1093,7 +1094,7 @@ const rawTools: RawTool[] = [
         slug: "youtube-earnings-calculator",
         name: "YouTube Earnings Calculator",
         seoTitle: "YouTube Earnings Calculator — Pay per 1,000 Views",
-        seoDescription: "Estimate YouTube AdSense from views and RPM. Compare CPM by country (US, UK, India, 50+). See 100k and 1M view scenarios. Free, no signup.",
+        seoDescription: `Estimate YouTube AdSense from views and RPM. Compare CPM by country (US, UK, India, ${countryCPMData.length} markets). See 100k and 1M view scenarios. Free, no signup.`,
         description: "Estimate YouTube AdSense revenue from monthly views and RPM. Compare country CPM ranges, model high-intent niches, and plan monthly/yearly creator income.",
         shortDescription: "Estimate AdSense revenue by views & RPM",
         primaryCategory: "analytics-earnings",
@@ -3845,6 +3846,10 @@ const rawTools: RawTool[] = [
             {
                 question: "What if my thumbnail test is inconclusive after 14 days?",
                 answer: "If two thumbnails have nearly identical CTRs after 10,000+ impressions, audience interest is indifferent between the two designs. You can safely pick whichever visual aligns better with your channel's branding and video topic."
+            },
+            {
+                question: "Does YouTube Test & Compare optimize for CTR or watch-time share?",
+                answer: "YouTube Studio's native Test & Compare evaluates winners by watch-time share per impression rather than raw CTR alone, preventing clickbait thumbnails with high drop-off from winning. Pairing this CTR significance calculator with YouTube's watch-time share ensures your winning thumbnail drives both clicks and retention."
             }
         ]
     },

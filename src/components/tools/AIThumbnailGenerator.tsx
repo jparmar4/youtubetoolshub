@@ -6,13 +6,13 @@ import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
+import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
 import { saveHistory } from "@/lib/history";
 import { FaMagic, FaDownload, FaSpinner, FaImage } from "react-icons/fa";
-import ToolAuthGuard from "@/components/tools/ToolAuthGuard";
 
 const styleOptions = [
     { value: "gaming", label: "Gaming" },
@@ -42,6 +42,7 @@ export default function AIThumbnailGenerator() {
     const [style, setStyle] = useState("entertainment");
     const [loading, setLoading] = useState(false);
     const [generatedImages, setGeneratedImages] = useState<string[]>([]);
+    const [demoNotice, setDemoNotice] = useState("");
     const [error, setError] = useState("");
     const [activePreset, setActivePreset] = useState<string | null>(null);
 
@@ -58,6 +59,7 @@ export default function AIThumbnailGenerator() {
         }
 
         setError("");
+        setDemoNotice("");
         setLoading(true);
         setGeneratedImages([]);
 
@@ -71,37 +73,69 @@ export default function AIThumbnailGenerator() {
                 }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (!response.ok || !data.success) {
-                throw new Error(data.error || "Failed to generate thumbnails");
+            if (!response.ok || !data || !data.success || !Array.isArray(data.images)) {
+                const serverError =
+                    data && typeof data.error === "string" && data.error.trim()
+                        ? data.error.trim()
+                        : `Failed to generate thumbnails (${response.status}). Please try again.`;
+                throw new Error(serverError);
             }
 
-            // Success! Increment usage
-            increment("youtube-ai-thumbnail-generator");
+            const validImages = data.images.filter(
+                (img: unknown): img is string => typeof img === "string" && img.trim().length > 0,
+            );
 
-            setGeneratedImages(data.images);
+            if (validImages.length === 0) {
+                throw new Error("No thumbnail images were returned. Please try again.");
+            }
+
+            if (typeof data.message === "string" && data.message.trim()) {
+                if (/\.env|replicate_api_token|demo/i.test(data.message)) {
+                    setDemoNotice("Preview mode active — showing sample thumbnails.");
+                } else {
+                    setDemoNotice(data.message.trim());
+                }
+            }
+
+            // Success! Increment usage only after verified non-empty images
+            setGeneratedImages(validImages);
+            increment("youtube-ai-thumbnail-generator");
 
             // Save to Cloud History
             try {
-                // Save first image as primary, or array of images
                 await saveHistory('youtube-ai-thumbnail-generator', {
                     prompt,
                     style,
-                    images: data.images
+                    images: validImages
                 });
             } catch (error) {
                 console.error("Failed to save to cloud history:", error);
             }
         } catch (err) {
             console.error("Generation error:", err);
-            setError("Failed to generate thumbnails. Please try again.");
+            setError(
+                err instanceof Error && err.message
+                    ? err.message
+                    : "Failed to generate thumbnails. Please try again.",
+            );
         } finally {
             setLoading(false);
         }
     };
     const handleDownload = async (imageUrl: string, index: number) => {
         try {
+            if (imageUrl.startsWith("data:") || imageUrl.startsWith("/")) {
+                const a = document.createElement("a");
+                a.href = imageUrl;
+                a.download = buildDefaultThumbnailFilename(index);
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                return;
+            }
+
             const proxyUrl = `/api/download-image?url=${encodeURIComponent(imageUrl)}`;
             const response = await fetch(proxyUrl);
 
@@ -145,51 +179,61 @@ export default function AIThumbnailGenerator() {
                 <UsageBanner type="image" toolSlug="youtube-ai-thumbnail-generator" />
                 <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
-                <ToolAuthGuard>
-                    {/* Input Section */}
-                    <div className="space-y-4">
-                        <Input
-                            label="Describe Your Thumbnail"
-                            placeholder="e.g., Person looking shocked at laptop screen with vibrant colors"
-                            value={prompt}
-                            onChange={(e) => {
-                                setPrompt(e.target.value);
-                                setActivePreset(null);
-                            }}
-                            error={error}
-                        />
+                {/* Input Section */}
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleGenerate();
+                    }}
+                    className="space-y-4"
+                >
+                    <Input
+                        label="Describe Your Thumbnail"
+                        placeholder="e.g., Person looking shocked at laptop screen with vibrant colors"
+                        value={prompt}
+                        onChange={(e) => {
+                            setPrompt(e.target.value);
+                            setActivePreset(null);
+                        }}
+                    />
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <Select
-                                label="Thumbnail Style"
-                                options={styleOptions}
-                                value={style}
-                                onChange={(e) => setStyle(e.target.value)}
-                            />
-                            <div className="flex items-end">
-                                <Button
-                                    onClick={handleGenerate}
-                                    isLoading={loading}
-                                    disabled={loading}
-                                    className="w-full"
-                                >
-                                    {loading ? (
-                                        <>
-                                            <FaSpinner className="mr-2 animate-spin" />
-                                            Generating 2 Options...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <FaMagic className="mr-2" />
-                                            Generate Thumbnails
-                                        </>
-                                    )}
-                                </Button>
-                            </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <Select
+                            label="Thumbnail Style"
+                            options={styleOptions}
+                            value={style}
+                            onChange={(e) => setStyle(e.target.value)}
+                        />
+                        <div className="flex items-end">
+                            <Button
+                                type="submit"
+                                isLoading={loading}
+                                disabled={loading}
+                                className="w-full"
+                            >
+                                {loading ? (
+                                    <>
+                                        <FaSpinner className="mr-2 animate-spin" />
+                                        Generating 2 Options...
+                                    </>
+                                ) : (
+                                    <>
+                                        <FaMagic className="mr-2" />
+                                        Generate Thumbnails
+                                    </>
+                                )}
+                            </Button>
                         </div>
                     </div>
+                </form>
 
-                </ToolAuthGuard>
+                {error && <ErrorNotice message={error} onRetry={() => void handleGenerate()} />}
+
+                {demoNotice && !error && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800">
+                        {demoNotice}
+                    </div>
+                )}
 
 
                 {/* Example Prompts */}
@@ -262,9 +306,16 @@ export default function AIThumbnailGenerator() {
                                     <div className="aspect-video rounded-xl overflow-hidden bg-slate-200">
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img
+                                            key={imageUrl}
                                             src={imageUrl}
                                             alt={`Generated thumbnail option ${index + 1}`}
                                             className="w-full h-full object-cover"
+                                            onError={(e) => {
+                                                const target = e.currentTarget;
+                                                if (target.dataset.fallbackApplied === "1") return;
+                                                target.dataset.fallbackApplied = "1";
+                                                target.src = "/placeholder-thumbnail.svg";
+                                            }}
                                         />
                                     </div>
                                     <Button

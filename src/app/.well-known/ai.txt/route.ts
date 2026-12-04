@@ -84,6 +84,7 @@ Allow: /contact
 Allow: /faq
 Allow: /resources/
 Allow: /pricing
+Allow: /pricing.md
 Allow: /privacy-policy
 Allow: /terms-of-use
 Allow: /disclaimer
@@ -170,6 +171,7 @@ ${blogLines}
 LLMs-Txt: ${baseUrl}/llms.txt
 LLMs-Full-Txt: ${baseUrl}/llms-full.txt
 Markdown-Homepage: ${baseUrl}/index.md
+Pricing-Markdown: ${baseUrl}/pricing.md
 MCP-Server-Card: ${baseUrl}/.well-known/mcp/server-card.json
 MCP-Endpoint: ${baseUrl}/api/mcp
 Knowledge-Graph: ${baseUrl}/knowledge-graph.jsonld

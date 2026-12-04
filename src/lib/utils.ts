@@ -16,6 +16,9 @@ export function extractVideoId(url: string): string | null {
         return trimmed;
     }
 
+    const hasSchemeOrProtoRelative =
+        /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) || trimmed.startsWith("//");
+
     try {
         // Normalize protocol-relative and bare domains
         const withProtocol = /^https?:\/\//i.test(trimmed)
@@ -35,7 +38,7 @@ export function extractVideoId(url: string): string | null {
             host === "youtu.be";
 
         if (!isYouTubeHost) {
-            // Fall through to regex for unusual formats
+            return null;
         } else if (host === "youtu.be") {
             const id = parsed.pathname.split("/").filter(Boolean)[0];
             if (id && /^[a-zA-Z0-9_-]{11}$/.test(id)) return id;
@@ -50,12 +53,13 @@ export function extractVideoId(url: string): string | null {
             if (pathMatch) return pathMatch[1];
         }
     } catch {
-        // continue to regex fallback
+        if (hasSchemeOrProtoRelative) {
+            return null;
+        }
     }
 
     const patterns = [
         /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|v\/|shorts\/|live\/)|youtu\.be\/|music\.youtube\.com\/watch\?(?:[^#]*&)?v=)([a-zA-Z0-9_-]{11})/i,
-        /[?&]v=([a-zA-Z0-9_-]{11})/,
         /^([a-zA-Z0-9_-]{11})$/,
     ];
 

@@ -36,7 +36,30 @@ const saveLocalHistory = (toolSlug: string, content: unknown): HistoryItem => {
     return newItem;
 };
 
-export const saveHistory = async (toolSlug: string, content: unknown) => {
+async function isSignedInSession(): Promise<boolean> {
+    if (typeof window === 'undefined') return false;
+    try {
+        const res = await fetch('/api/auth/session', { cache: 'no-store' });
+        if (!res.ok) return false;
+        const data = await res.json().catch(() => null);
+        return Boolean(data && typeof data === 'object' && (data as { user?: { email?: unknown } }).user?.email);
+    } catch {
+        return false;
+    }
+}
+
+export const saveHistory = async (toolSlug: string, content: unknown, isAuthenticated?: boolean) => {
+    const signedIn =
+        isAuthenticated === true
+            ? true
+            : isAuthenticated === false
+              ? false
+              : await isSignedInSession();
+
+    if (!signedIn) {
+        return saveLocalHistory(toolSlug, content);
+    }
+
     // Try to save to cloud first
     try {
         const res = await fetch('/api/history', {
@@ -99,7 +122,22 @@ export const getHistory = async (toolSlug?: string) => {
     }
 };
 
-export const deleteHistory = async (id: string) => {
+export const deleteHistory = async (id: string, isAuthenticated?: boolean) => {
+    const signedIn =
+        isAuthenticated === true
+            ? true
+            : isAuthenticated === false
+              ? false
+              : await isSignedInSession();
+
+    if (!signedIn) {
+        if (typeof window !== 'undefined') {
+            const items = getLocalHistory().filter(item => item.id !== id);
+            localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(items));
+        }
+        return;
+    }
+
     try {
         const res = await fetch(`/api/history?id=${id}`, {
             method: 'DELETE',

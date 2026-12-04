@@ -36,6 +36,9 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Verify SEO & Registry
+        run: npm run verify:seo
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -44,6 +47,9 @@ jobs:
 
       - name: Test
         run: npm test
+
+      - name: Check Tool SEO Floor
+        run: npm run seo:tools
 
       - name: Build
         run: npm run build

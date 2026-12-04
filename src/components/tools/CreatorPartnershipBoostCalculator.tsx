@@ -51,9 +51,11 @@ function PartnershipSearchSync({
 
   useEffect(() => {
     if (!initialViews) return;
+    const parsed = parseCalculatorInput(initialViews);
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
     let cancelled = false;
     Promise.resolve().then(() => {
-      if (!cancelled) onSyncViews(initialViews);
+      if (!cancelled) onSyncViews(Math.round(parsed).toString());
     });
     return () => {
       cancelled = true;
@@ -74,6 +76,7 @@ export default function CreatorPartnershipBoostCalculator() {
   const [boostId, setBoostId] = useState<string>("60d");
   const [formatId, setFormatId] = useState<string>("integration");
   const [copiedClause, setCopiedClause] = useState(false);
+  const [copyError, setCopyError] = useState("");
 
   const { pack, updatePack } = useVideoPack();
 
@@ -141,12 +144,14 @@ Best,
 
   const handleCopyClause = async () => {
     if (!emailTemplate) return;
+    setCopyError("");
     try {
       await navigator.clipboard.writeText(emailTemplate);
       setCopiedClause(true);
       setTimeout(() => setCopiedClause(false), 2400);
     } catch {
-      /* ignore */
+      setCopiedClause(false);
+      setCopyError("Could not copy email clause. Select and copy the template below manually.");
     }
   };
 
@@ -419,6 +424,11 @@ Best,
                   <span>{copiedClause ? "Copied Email & Clause!" : "Copy Email & Usage Clause"}</span>
                 </button>
               </div>
+              {copyError && (
+                <p role="alert" className="text-xs font-medium text-amber-300">
+                  {copyError}
+                </p>
+              )}
               <pre className="text-xs text-slate-300 font-mono whitespace-pre-wrap leading-relaxed bg-slate-950/70 p-4 rounded-xl border border-slate-800 overflow-x-auto">
                 {emailTemplate}
               </pre>

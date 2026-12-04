@@ -79,7 +79,22 @@ export async function GET(req: NextRequest) {
         });
 
         if (!response.ok) {
-            throw new Error(`Failed to fetch image: ${response.status}`);
+            if (response.status === 404 || response.status === 410) {
+                return NextResponse.json(
+                    { error: "Image not found at upstream source" },
+                    { status: 404, headers: NOINDEX_HEADERS },
+                );
+            }
+            if (response.status === 429) {
+                return NextResponse.json(
+                    { error: "Upstream image host rate-limited the request. Please try again later." },
+                    { status: 429, headers: NOINDEX_HEADERS },
+                );
+            }
+            return NextResponse.json(
+                { error: `Upstream image request failed (${response.status})` },
+                { status: 502, headers: NOINDEX_HEADERS },
+            );
         }
 
         const responseContentType = response.headers.get("content-type") || "";

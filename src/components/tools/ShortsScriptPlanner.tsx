@@ -12,6 +12,12 @@ import { useUsage } from "@/hooks/useUsage";
 
 type Tone = "educational" | "energetic" | "story";
 
+function formatClock(totalSeconds: number): string {
+    const safe = Math.max(0, Math.floor(totalSeconds));
+    const mins = Math.floor(safe / 60);
+    const secs = safe % 60;
+    return `${mins}:${String(secs).padStart(2, "0")}`;
+}
 
 const toneCopy: Record<Tone, { hook: string; pace: string; close: string }> = {
     educational: { hook: "Here is the fastest way to understand", pace: "Show one clear example", close: "Save this so you can try it later." },
@@ -28,16 +34,19 @@ export default function ShortsScriptPlanner() {
     const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
 
     const generatePlan = () => {
+        const cleanTopic = topic.trim();
+        const cleanAudience = audience.trim();
+        if (!cleanTopic || !cleanAudience) return;
         if (!checkLimit("youtube-shorts-script-planner")) return;
 
         const copy = toneCopy[tone];
         const middleEnd = Math.max(12, duration - 6);
         setPlan(
             [
-                `0:00-0:03 Hook: "${copy.hook} ${topic}."`,
-                `0:03-0:08 Context: Explain why this matters for ${audience}.`,
-                `0:08-0:${String(middleEnd).padStart(2, "0")} Demo: ${copy.pace}. Keep only the most useful steps.`,
-                `0:${String(middleEnd).padStart(2, "0")}-0:${String(duration).padStart(2, "0")} CTA: "${copy.close}"`,
+                `0:00-0:03 Hook: "${copy.hook} ${cleanTopic}."`,
+                `0:03-0:08 Context: Explain why this matters for ${cleanAudience}.`,
+                `0:08-${formatClock(middleEnd)} Demo: ${copy.pace}. Keep only the most useful steps.`,
+                `${formatClock(middleEnd)}-${formatClock(duration)} CTA: "${copy.close}"`,
                 "",
                 "Recording checklist:",
                 "- Use a vertical 9:16 frame",

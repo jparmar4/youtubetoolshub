@@ -15,8 +15,7 @@ function QuerySyncValuation({ onApply }: { onApply: (monthlyNet: string) => void
         const params = new URLSearchParams(window.location.search);
         const monthlyParam = params.get("monthlyNet") || params.get("monthly");
         if (!monthlyParam) return;
-        const cleaned = monthlyParam.replace(/,/g, "");
-        const parsed = parseFloat(cleaned);
+        const parsed = parseCalculatorInput(monthlyParam);
         if (Number.isFinite(parsed) && parsed > 0) {
             void Promise.resolve().then(() => onApply(Math.round(parsed).toString()));
         }

@@ -107,7 +107,8 @@ export default function robots(): MetadataRoute.Robots {
           "NaverBot",
           "MojeekBot",
           "meta-externalagent",
-          // Meta's second indexer token used for AI model grounding
+          // Meta's search discovery & AI model grounding indexers
+          "meta-webindexer",
           "meta-externalfetcher",
           "FacebookBot",
           "Applebot",
@@ -139,7 +140,6 @@ export default function robots(): MetadataRoute.Robots {
       },
       {
         userAgent: [
-          "SemrushBot-SA",
           "MegaIndex",
           "BLEXBot",
           "ZoominfoBot",
@@ -147,10 +147,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: "/",
       },
     ],
-    sitemap: [
-      `${baseUrl}/sitemap-index.xml`,
-      `${baseUrl}/sitemap.xml`,
-    ],
+    sitemap: [`${baseUrl}/sitemap-index.xml`],
     host: baseUrl,
   };
 }

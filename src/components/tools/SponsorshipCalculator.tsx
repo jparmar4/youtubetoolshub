@@ -10,8 +10,7 @@ function QuerySyncSponsorViews({ onApply }: { onApply: (views: string) => void }
         const params = new URLSearchParams(window.location.search);
         const viewsParam = params.get("views");
         if (!viewsParam) return;
-        const cleaned = viewsParam.replace(/,/g, "");
-        const parsed = parseFloat(cleaned);
+        const parsed = parseCalculatorInput(viewsParam);
         if (Number.isFinite(parsed) && parsed > 0) {
             void Promise.resolve().then(() => onApply(Math.round(parsed).toString()));
         }
@@ -26,8 +25,7 @@ import InternationalPayoutCallout from "@/components/ads/InternationalPayoutCall
 import { saveHistory } from "@/lib/history";
 import { 
     FaCopy, FaCheck, FaShieldAlt, FaRocket, FaExchangeAlt,
-    FaFilePdf, FaCrown, FaEnvelope,
-    FaCheckCircle, FaTimes
+    FaFilePdf, FaCrown, FaEnvelope
 } from "react-icons/fa";
 
 type Currency =
@@ -111,14 +109,21 @@ export default function SponsorshipCalculator() {
     const [audienceGender, setAudienceGender] = useState<string>("72% Male / 28% Female");
     const [contactEmail, setContactEmail] = useState<string>("collaborations@creatorhub.com");
     const [mediaKitTheme, setMediaKitTheme] = useState<"dark" | "light" | "emerald" | "sunset">("dark");
-    const [isProUnlocked, setIsProUnlocked] = useState<boolean>(false);
-    const [showUpgradeModal, setShowUpgradeModal] = useState<boolean>(false);
     const [activeScriptIndex, setActiveScriptIndex] = useState<number>(0);
     const [scriptCopied, setScriptCopied] = useState<boolean>(false);
+    const [engagementRate, setEngagementRate] = useState<string>("5.8");
+    const [scriptCopyError, setScriptCopyError] = useState<string>("");
 
     const activeCurrency = CURRENCY_MAP[currency];
     const activeNiche = NICHES.find(n => n.id === selectedNiche) || NICHES[1];
     const activePlacement = PLACEMENTS.find(p => p.id === selectedPlacement) || PLACEMENTS[0];
+    const parsedEngagement = parseCalculatorInput(engagementRate);
+    const isEngagementEmpty = engagementRate.trim() === "";
+    const isEngagementInvalid = !isEngagementEmpty && (!Number.isFinite(parsedEngagement) || parsedEngagement < 0 || parsedEngagement > 100);
+    const formattedEngagement = !isEngagementEmpty && !isEngagementInvalid
+        ? `${+parsedEngagement.toFixed(2)}%`
+        : "5.8%";
+    const isLightTheme = mediaKitTheme === "light";
 
     // Calculation
     const calculations = useMemo(() => {
@@ -153,7 +158,7 @@ export default function SponsorshipCalculator() {
         // Pre-compute 3 package tiers for Media Kit Rate Card
         const tier1Price = recommended;
         const tier2Price = Math.round(recommended * 2.6);
-        const tier3Price = Math.max(150, Math.round(recommended * 0.38));
+        const tier3Price = Math.round(Math.max(150, targetUsd * 0.38) * rate);
 
         return {
             views: rawViews,
@@ -307,12 +312,14 @@ ${channelHandle}`
     }, [calculations, channelHandle, monthlyViewsCount, activeNiche, topAudienceGeo, activeCurrency, contactEmail, currency]);
 
     const handleCopyScript = async (text: string) => {
+        setScriptCopyError("");
         try {
             await navigator.clipboard.writeText(text);
             setScriptCopied(true);
             setTimeout(() => setScriptCopied(false), 2500);
         } catch {
-            /* ignore */
+            setScriptCopied(false);
+            setScriptCopyError("Could not copy script. Select and copy the email template below manually.");
         }
     };
 
@@ -673,21 +680,6 @@ ${channelHandle}`
                                         <FaFilePdf />
                                         <span>Download Media Kit PDF</span>
                                     </button>
-
-                                    {!isProUnlocked ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowUpgradeModal(true)}
-                                            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 text-xs font-black text-white shadow-md hover:from-amber-600 hover:to-orange-600 transition-all"
-                                        >
-                                            <FaCrown />
-                                            <span>Upgrade to Pro ($1.99 / ₹99)</span>
-                                        </button>
-                                    ) : (
-                                        <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-100 px-3 py-2 text-xs font-bold text-emerald-800">
-                                            <FaCheckCircle className="text-emerald-600" /> Pro Unlocked (No Watermark)
-                                        </span>
-                                    )}
                                 </div>
                             </div>
 
@@ -738,8 +730,8 @@ ${channelHandle}`
                                 </div>
                             </div>
 
-                            {/* Demographics Inputs */}
-                            <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            {/* Demographics & Engagement Inputs */}
+                            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                                 <div>
                                     <label className="block text-xs font-bold text-slate-700 mb-1">
                                         Top Audience Countries
@@ -772,6 +764,24 @@ ${channelHandle}`
                                         placeholder="72% Male / 28% Female"
                                     />
                                 </div>
+
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                                        Engagement Rate (%)
+                                    </label>
+                                    <Input
+                                        type="text"
+                                        inputMode="decimal"
+                                        value={engagementRate}
+                                        onChange={(e) => setEngagementRate(e.target.value)}
+                                        placeholder="5.8"
+                                    />
+                                    {isEngagementInvalid && (
+                                        <p role="status" className="mt-1 text-[11px] text-amber-700 font-medium">
+                                            Enter 0–100% (using 5.8% default until valid).
+                                        </p>
+                                    )}
+                                </div>
                             </div>
 
                             {/* Template Selector */}
@@ -798,16 +808,8 @@ ${channelHandle}`
                                     </div>
                                 </div>
 
-                                <div className="text-xs text-slate-500">
-                                    {isProUnlocked ? (
-                                        <span className="text-emerald-600 font-semibold">
-                                            ✓ Watermark Removed • Agency White-Label Ready
-                                        </span>
-                                    ) : (
-                                        <span>
-                                            Free Tier: Includes subtle verification badge. <button type="button" onClick={() => setShowUpgradeModal(true)} className="text-purple-600 font-bold underline">Remove for $1.99</button>
-                                        </span>
-                                    )}
+                                <div className="text-xs text-slate-600 font-medium">
+                                    100% Free Print-Ready Media Kit • Customize theme &amp; export PDF anytime
                                 </div>
                             </div>
 
@@ -828,61 +830,61 @@ ${channelHandle}`
                                     }`}
                                 >
                                     {/* Media Kit Header */}
-                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
+                                    <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-6 ${isLightTheme ? "border-slate-200" : "border-white/10"}`}>
                                         <div>
-                                            <span className="rounded-full bg-purple-500/20 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-purple-400">
+                                            <span className={`rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider ${isLightTheme ? "bg-purple-100 text-purple-700" : "bg-purple-500/20 text-purple-400"}`}>
                                                 Official Sponsor Media Kit &amp; Rate Card • 2026
                                             </span>
                                             <h2 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight">
                                                 {channelHandle}
                                             </h2>
-                                            <p className="mt-0.5 text-xs sm:text-sm opacity-70">
+                                            <p className={`mt-0.5 text-xs sm:text-sm ${isLightTheme ? "text-slate-600" : "opacity-70"}`}>
                                                 Primary Niche: {activeNiche.name} • Dedicated Audience
                                             </p>
                                         </div>
 
                                         <div className="text-left sm:text-right">
-                                            <span className="text-xs opacity-60 block">Booking &amp; Partnerships:</span>
-                                            <span className="text-sm font-bold text-purple-400">{contactEmail}</span>
+                                            <span className={`text-xs block ${isLightTheme ? "text-slate-600" : "opacity-60"}`}>Booking &amp; Partnerships:</span>
+                                            <span className={`text-sm font-bold ${isLightTheme ? "text-purple-700" : "text-purple-400"}`}>{contactEmail}</span>
                                         </div>
                                     </div>
 
                                     {/* 4 Core Channel Metrics */}
                                     <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-4">
-                                        <div className="rounded-xl bg-white/5 p-4 border border-white/5 text-center">
-                                            <span className="text-[11px] opacity-60 block">Subscribers</span>
+                                        <div className={`rounded-xl p-4 border text-center ${isLightTheme ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/5"}`}>
+                                            <span className={`text-[11px] block ${isLightTheme ? "text-slate-600" : "opacity-60"}`}>Subscribers</span>
                                             <span className="text-xl sm:text-2xl font-black">{subscribersCount}</span>
                                         </div>
-                                        <div className="rounded-xl bg-white/5 p-4 border border-white/5 text-center">
-                                            <span className="text-[11px] opacity-60 block">Monthly Views</span>
+                                        <div className={`rounded-xl p-4 border text-center ${isLightTheme ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/5"}`}>
+                                            <span className={`text-[11px] block ${isLightTheme ? "text-slate-600" : "opacity-60"}`}>Monthly Views</span>
                                             <span className="text-xl sm:text-2xl font-black">{monthlyViewsCount}</span>
                                         </div>
-                                        <div className="rounded-xl bg-white/5 p-4 border border-white/5 text-center">
-                                            <span className="text-[11px] opacity-60 block">Avg Video Views</span>
+                                        <div className={`rounded-xl p-4 border text-center ${isLightTheme ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/5"}`}>
+                                            <span className={`text-[11px] block ${isLightTheme ? "text-slate-600" : "opacity-60"}`}>Avg Video Views</span>
                                             <span className="text-xl sm:text-2xl font-black">{calculations.views.toLocaleString()}</span>
                                         </div>
-                                        <div className="rounded-xl bg-white/5 p-4 border border-white/5 text-center">
-                                            <span className="text-[11px] opacity-60 block">Engagement Rate</span>
-                                            <span className="text-xl sm:text-2xl font-black text-purple-400">5.8%</span>
+                                        <div className={`rounded-xl p-4 border text-center ${isLightTheme ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/5"}`}>
+                                            <span className={`text-[11px] block ${isLightTheme ? "text-slate-600" : "opacity-60"}`}>Engagement Rate</span>
+                                            <span className={`text-xl sm:text-2xl font-black ${isLightTheme ? "text-purple-700" : "text-purple-400"}`}>{formattedEngagement}</span>
                                         </div>
                                     </div>
 
                                     {/* Audience Demographics Row */}
-                                    <div className="mt-5 rounded-xl bg-white/5 p-4 border border-white/5">
-                                        <div className="text-xs font-black uppercase tracking-wider opacity-60 mb-2">
-                                            Verified Audience Demographics
+                                    <div className={`mt-5 rounded-xl p-4 border ${isLightTheme ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/5"}`}>
+                                        <div className={`text-xs font-black uppercase tracking-wider mb-2 ${isLightTheme ? "text-slate-600" : "opacity-60"}`}>
+                                            Audience Demographics
                                         </div>
                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                                             <div>
-                                                <span className="opacity-60 block">Geographic Reach:</span>
+                                                <span className={`block ${isLightTheme ? "text-slate-600" : "opacity-60"}`}>Geographic Reach:</span>
                                                 <span className="font-bold">{topAudienceGeo}</span>
                                             </div>
                                             <div>
-                                                <span className="opacity-60 block">Age Distribution:</span>
+                                                <span className={`block ${isLightTheme ? "text-slate-600" : "opacity-60"}`}>Age Distribution:</span>
                                                 <span className="font-bold">{audienceAge}</span>
                                             </div>
                                             <div>
-                                                <span className="opacity-60 block">Gender Breakdown:</span>
+                                                <span className={`block ${isLightTheme ? "text-slate-600" : "opacity-60"}`}>Gender Breakdown:</span>
                                                 <span className="font-bold">{audienceGender}</span>
                                             </div>
                                         </div>
@@ -890,20 +892,20 @@ ${channelHandle}`
 
                                     {/* 3 Package Rate Card Tiers */}
                                     <div className="mt-6">
-                                        <div className="text-xs font-black uppercase tracking-wider opacity-60 mb-3">
+                                        <div className={`text-xs font-black uppercase tracking-wider mb-3 ${isLightTheme ? "text-slate-600" : "opacity-60"}`}>
                                             Standard Sponsorship Packages &amp; Deliverables
                                         </div>
                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                             {/* Tier 1 */}
-                                            <div className="rounded-xl bg-white/5 p-5 border border-purple-500/40 relative">
-                                                <span className="text-[11px] font-black uppercase tracking-wider text-purple-400 block mb-1">
+                                            <div className={`rounded-xl p-5 border relative ${isLightTheme ? "bg-purple-50/70 border-purple-300" : "bg-white/5 border-purple-500/40"}`}>
+                                                <span className={`text-[11px] font-black uppercase tracking-wider block mb-1 ${isLightTheme ? "text-purple-700" : "text-purple-400"}`}>
                                                     Tier 1: Most Popular
                                                 </span>
                                                 <h4 className="font-bold text-sm">60-90s Mid-Roll Integration</h4>
-                                                <div className="mt-2 text-2xl font-black font-outfit text-purple-300">
+                                                <div className={`mt-2 text-2xl font-black font-outfit ${isLightTheme ? "text-purple-700" : "text-purple-300"}`}>
                                                     {activeCurrency.symbol}{calculations.tier1Price.toLocaleString()} {currency}
                                                 </div>
-                                                <ul className="mt-3 space-y-1.5 text-[11px] opacity-80 list-disc pl-4">
+                                                <ul className={`mt-3 space-y-1.5 text-[11px] list-disc pl-4 ${isLightTheme ? "text-slate-700" : "opacity-80"}`}>
                                                     <li>60-90s integrated placement inside video</li>
                                                     <li>Pinned link in top comment for 30 days</li>
                                                     <li>Trackable link in top 3 lines of description</li>
@@ -912,15 +914,15 @@ ${channelHandle}`
                                             </div>
 
                                             {/* Tier 2 */}
-                                            <div className="rounded-xl bg-white/5 p-5 border border-white/10">
-                                                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-400 block mb-1">
+                                            <div className={`rounded-xl p-5 border ${isLightTheme ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/10"}`}>
+                                                <span className={`text-[11px] font-black uppercase tracking-wider block mb-1 ${isLightTheme ? "text-emerald-700" : "text-emerald-400"}`}>
                                                     Tier 2: Maximum Impact
                                                 </span>
                                                 <h4 className="font-bold text-sm">Dedicated Video Episode</h4>
-                                                <div className="mt-2 text-2xl font-black font-outfit text-emerald-400">
+                                                <div className={`mt-2 text-2xl font-black font-outfit ${isLightTheme ? "text-emerald-700" : "text-emerald-400"}`}>
                                                     {activeCurrency.symbol}{calculations.tier2Price.toLocaleString()} {currency}
                                                 </div>
-                                                <ul className="mt-3 space-y-1.5 text-[11px] opacity-80 list-disc pl-4">
+                                                <ul className={`mt-3 space-y-1.5 text-[11px] list-disc pl-4 ${isLightTheme ? "text-slate-700" : "opacity-80"}`}>
                                                     <li>Entire 10-15 minute video topic focused on sponsor</li>
                                                     <li>Custom branded thumbnail &amp; title integration</li>
                                                     <li>Permanent pinned link &amp; community post</li>
@@ -929,15 +931,15 @@ ${channelHandle}`
                                             </div>
 
                                             {/* Tier 3 */}
-                                            <div className="rounded-xl bg-white/5 p-5 border border-white/10">
-                                                <span className="text-[11px] font-black uppercase tracking-wider text-amber-400 block mb-1">
+                                            <div className={`rounded-xl p-5 border ${isLightTheme ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/10"}`}>
+                                                <span className={`text-[11px] font-black uppercase tracking-wider block mb-1 ${isLightTheme ? "text-amber-700" : "text-amber-400"}`}>
                                                     Tier 3: Viral Short Pack
                                                 </span>
                                                 <h4 className="font-bold text-sm">Shorts / Reels Integration</h4>
-                                                <div className="mt-2 text-2xl font-black font-outfit text-amber-300">
+                                                <div className={`mt-2 text-2xl font-black font-outfit ${isLightTheme ? "text-amber-700" : "text-amber-300"}`}>
                                                     {activeCurrency.symbol}{calculations.tier3Price.toLocaleString()} {currency}
                                                 </div>
-                                                <ul className="mt-3 space-y-1.5 text-[11px] opacity-80 list-disc pl-4">
+                                                <ul className={`mt-3 space-y-1.5 text-[11px] list-disc pl-4 ${isLightTheme ? "text-slate-700" : "opacity-80"}`}>
                                                     <li>60s vertical format Short featuring product</li>
                                                     <li>Cross-posted to YouTube Shorts &amp; Instagram</li>
                                                     <li>Dynamic animated captions &amp; product CTA</li>
@@ -947,27 +949,21 @@ ${channelHandle}`
                                         </div>
                                     </div>
 
-                                    {/* Booking Terms & Watermark Badge */}
-                                    <div className="mt-6 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] opacity-70">
+                                    {/* Booking Terms & Free Kit Attribution */}
+                                    <div className={`mt-6 pt-4 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] ${isLightTheme ? "border-slate-200 text-slate-600" : "border-white/10 opacity-70"}`}>
                                         <div>
                                             Booking Terms: 50% upon booking, 50% upon video live date. Net-15 invoicing accepted for verified agencies.
                                         </div>
 
-                                        {!isProUnlocked ? (
-                                            <div className="flex items-center gap-1.5 text-purple-400 font-bold bg-purple-500/10 px-3 py-1 rounded-full border border-purple-500/20">
-                                                <FaShieldAlt />
-                                                <span>Verified by YouTubeToolsHub.com Rate Card</span>
-                                            </div>
-                                        ) : (
-                                            <div className="text-emerald-400 font-semibold">
-                                                Official Creator Media Kit (Verified ID: YTH-2026-MK)
-                                            </div>
-                                        )}
+                                        <div className={`flex items-center gap-1.5 font-bold px-3 py-1 rounded-full border ${isLightTheme ? "text-purple-700 bg-purple-100 border-purple-200" : "text-purple-400 bg-purple-500/10 border-purple-500/20"}`}>
+                                            <FaShieldAlt />
+                                            <span>100% Free Print-Ready Media Kit • YouTubeToolsHub.com</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Pro Cold Pitch Scripts Section */}
+                            {/* Cold Pitch Scripts Section */}
                             <div className="mt-8 border-t border-purple-100 pt-6">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                                     <div>
@@ -991,6 +987,11 @@ ${channelHandle}`
                                         <span>{scriptCopied ? "Script Copied!" : "Copy Active Script"}</span>
                                     </Button>
                                 </div>
+                                {scriptCopyError && (
+                                    <p role="alert" className="mb-3 text-xs font-medium text-amber-700">
+                                        {scriptCopyError}
+                                    </p>
+                                )}
 
                                 {/* Script Selector Tabs */}
                                 <div className="flex flex-wrap gap-1.5 mb-3">
@@ -1020,69 +1021,6 @@ ${channelHandle}`
                                 </div>
                             </div>
                         </div>
-
-                        {/* Pro Upgrade Modal */}
-                        {showUpgradeModal && (
-                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-                                <div className="relative w-full max-w-md rounded-3xl border border-purple-200 bg-white p-6 sm:p-8 shadow-2xl">
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowUpgradeModal(false)}
-                                        className="absolute top-4 right-4 text-slate-500 hover:text-slate-600"
-                                    >
-                                        <FaTimes className="text-base" />
-                                    </button>
-
-                                    <div className="text-center">
-                                        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white shadow-lg mb-4">
-                                            <FaCrown className="text-2xl" />
-                                        </div>
-
-                                        <h3 className="text-xl font-black text-slate-900">
-                                            Unlock Agency Pro Media Kit
-                                        </h3>
-                                        <p className="mt-1 text-xs text-slate-600">
-                                            Present yourself as an agency-represented creator and charge 25%–40% higher sponsor rates.
-                                        </p>
-
-                                        <div className="mt-4 rounded-2xl bg-purple-50 p-4 text-left text-xs space-y-2">
-                                            <div className="flex items-center gap-2 font-bold text-slate-800">
-                                                <FaCheck className="text-emerald-500" />
-                                                <span>Removes &ldquo;YouTubeToolsHub&rdquo; watermark</span>
-                                            </div>
-                                            <div className="flex items-center gap-2 font-bold text-slate-800">
-                                                <FaCheck className="text-emerald-500" />
-                                                <span>Unlocks all 4 dark &amp; light agency themes</span>
-                                            </div>
-                                            <div className="flex items-center gap-2 font-bold text-slate-800">
-                                                <FaCheck className="text-emerald-500" />
-                                                <span>5 niche cold pitch outreach scripts</span>
-                                            </div>
-                                            <div className="flex items-center gap-2 font-bold text-slate-800">
-                                                <FaCheck className="text-emerald-500" />
-                                                <span>Instant high-res PDF rate card export</span>
-                                            </div>
-                                        </div>
-
-                                        <div className="mt-6 flex flex-col gap-3">
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setIsProUnlocked(true);
-                                                    setShowUpgradeModal(false);
-                                                }}
-                                                className="w-full rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 py-3 text-sm font-black text-white shadow-lg hover:from-purple-700 hover:to-indigo-700 transition-all"
-                                            >
-                                                Unlock Instant Pro ($1.99 / ₹99)
-                                            </button>
-                                            <span className="text-[11px] text-slate-500">
-                                                One-time unlock • Lifetime access on this device
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
 
                         {/* International Wire / Payout Affiliate Card */}
                         <InternationalPayoutCallout monthlyUsdEstimate={calculations.recommendedPrice * 2} />

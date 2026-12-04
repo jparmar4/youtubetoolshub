@@ -63,8 +63,11 @@ function resizeImageElementToMaxWidth(
   img: HTMLImageElement,
   sourceLabel: string,
 ): LoadedThumbnail {
-  const origW = img.naturalWidth || 1280;
-  const origH = img.naturalHeight || 720;
+  const origW = img.naturalWidth;
+  const origH = img.naturalHeight;
+  if (!origW || !origH) {
+    throw new Error("Image dimensions are invalid or corrupt (0x0).");
+  }
   const scale = origW > MAX_CLIENT_WIDTH ? MAX_CLIENT_WIDTH / origW : 1;
   const targetW = Math.max(1, Math.round(origW * scale));
   const targetH = Math.max(1, Math.round(origH * scale));
@@ -223,7 +226,14 @@ export default function ThumbnailCritique() {
   }, []);
 
   const handleFileProcess = useCallback(async (file: File) => {
-    if (!file.type.match(/^image\/(png|jpeg|jpg|webp)$/i)) {
+    if (file.size === 0) {
+      setError("The selected file is empty (0 bytes). Please upload a valid PNG, JPG, or WebP image.");
+      return;
+    }
+
+    const hasValidMime = /^image\/(png|jpeg|jpg|webp)$/i.test(file.type);
+    const hasValidExt = !file.type && /\.(png|jpe?g|webp)$/i.test(file.name);
+    if (!hasValidMime && !hasValidExt) {
       setError("Please upload a PNG, JPG, or WebP image file.");
       return;
     }
@@ -303,13 +313,45 @@ export default function ThumbnailCritique() {
         }),
       });
 
-      const data = await response.json();
-      if (!response.ok || data.error) {
-        setError(data.error || "Failed to analyze thumbnail.");
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || data.error) {
+        const msg =
+          data && typeof data.error === "string" && data.error.trim()
+            ? data.error.trim()
+            : response.status === 413
+              ? "Thumbnail image is too large to analyze. Try a smaller image."
+              : `Failed to analyze thumbnail (HTTP ${response.status}). Please try again.`;
+        setError(msg);
         return;
       }
 
-      const result = data.critique as ThumbnailCritiqueResult;
+      const rawCritique = data.critique as Partial<ThumbnailCritiqueResult> | undefined;
+      if (
+        !rawCritique ||
+        typeof rawCritique !== "object" ||
+        !Number.isFinite(rawCritique.overallScore) ||
+        !Number.isFinite(rawCritique.mobileReadability) ||
+        !Array.isArray(rawCritique.whatWorks) ||
+        !Array.isArray(rawCritique.highImpactFixes)
+      ) {
+        setError("Received an incomplete critique response. Please try again.");
+        return;
+      }
+
+      const result: ThumbnailCritiqueResult = {
+        overallScore: Number(rawCritique.overallScore),
+        mobileReadability: Number(rawCritique.mobileReadability),
+        detectedTextWords: Number.isFinite(rawCritique.detectedTextWords)
+          ? Number(rawCritique.detectedTextWords)
+          : 0,
+        redundancyAlert: Boolean(rawCritique.redundancyAlert),
+        redundancyExplanation:
+          typeof rawCritique.redundancyExplanation === "string"
+            ? rawCritique.redundancyExplanation
+            : "",
+        whatWorks: rawCritique.whatWorks.map((item) => String(item)),
+        highImpactFixes: rawCritique.highImpactFixes.map((item) => String(item)),
+      };
       setCritique(result);
       increment("thumbnail-critique");
 
@@ -398,7 +440,11 @@ export default function ThumbnailCritique() {
                   e.preventDefault();
                   setDragActive(false);
                   const dropped = e.dataTransfer.files?.[0];
-                  if (dropped) void handleFileProcess(dropped);
+                  if (!dropped) {
+                    setError("No image file was found in that drop. Please drop a PNG, JPG, or WebP file.");
+                    return;
+                  }
+                  void handleFileProcess(dropped);
                 }}
                 className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all ${
                   dragActive
@@ -414,6 +460,7 @@ export default function ThumbnailCritique() {
                   onChange={(e) => {
                     const selected = e.target.files?.[0];
                     if (selected) void handleFileProcess(selected);
+                    e.target.value = "";
                   }}
                 />
                 <div className="w-11 h-11 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center mx-auto mb-3">

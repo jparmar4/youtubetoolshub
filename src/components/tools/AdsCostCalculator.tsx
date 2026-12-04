@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
+import { parseCalculatorInput } from "@/lib/calculator-input";
 import { formatCurrency } from "@/lib/utils";
 import { CURRENCY_CONFIG, isSupportedCurrency, type SupportedCurrency } from "@/lib/currency-data";
 import { usePreferredCurrency } from "@/lib/currency";
@@ -111,8 +112,27 @@ export default function AdsCostCalculator() {
   const [selectedFormat, setSelectedFormat] = useState<string>("skippable-instream");
   const [selectedNiche, setSelectedNiche] = useState<string>("tech");
   const [copied, setCopied] = useState<boolean>(false);
+  const [copyError, setCopyError] = useState<string>("");
   const { currency: activeCurrency, setCurrency: setPreferredCurrency, rate: fxRate } =
     usePreferredCurrency("USD");
+
+  const formatCpv = (usdCpv: number) => {
+    const converted = usdCpv * fxRate;
+    const upper = activeCurrency.toUpperCase();
+    if (upper === "JPY" || upper === "KRW" || converted >= 1) {
+      return formatCurrency(converted, activeCurrency);
+    }
+    try {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: upper,
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3,
+      }).format(converted);
+    } catch {
+      return formatCurrency(converted, activeCurrency);
+    }
+  };
 
   const applyPreset = (nicheId: string, formatId: string, regionId: string, budget: string) => {
     setSelectedNiche(nicheId);
@@ -120,34 +140,6 @@ export default function AdsCostCalculator() {
     setSelectedRegion(regionId);
     setCalcMode("budget");
     setBudgetInput(budget);
-  };
-
-  const handleCopyPlan = async () => {
-    const nicheName = NICHES.find((n) => n.id === selectedNiche)?.name || selectedNiche;
-    const formatName = AD_FORMATS.find((f) => f.id === selectedFormat)?.name || selectedFormat;
-    const regionName = REGION_TIERS.find((r) => r.id === selectedRegion)?.name || selectedRegion;
-
-    const report = `📊 YouTube Ads Campaign Forecast (YouTube Tools Hub)
--------------------------------------------------------
-• Niche Target: ${nicheName}
-• Ad Format: ${formatName}
-• Target Region: ${regionName}
-• Planned Budget: $${results.totalBudget.toLocaleString()}
-• Projected Views: ${results.expectedViews.toLocaleString()} views
-• Average CPV: $${results.effectiveCpv}
-• Target CPM: $${results.effectiveCpm}
-• Total Impressions: ${results.estimatedImpressions.toLocaleString()} (${results.viewRate}% View Rate)
-• Expected Clicks: ~${results.estimatedClicks.toLocaleString()} (${results.ctr}% CTR)
-
-Generated with: https://www.youtubetoolshub.com/tools/youtube-ads-cost-calculator`;
-
-    try {
-      await navigator.clipboard.writeText(report);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      /* ignore */
-    }
   };
 
   const results = useMemo(() => {
@@ -162,10 +154,18 @@ Generated with: https://www.youtubetoolshub.com/tools/youtube-ads-cost-calculato
     let expectedViews = 0;
 
     if (calcMode === "budget") {
-      totalBudget = Math.max(10, parseFloat(budgetInput) || 0);
+      const parsedBudget = parseCalculatorInput(budgetInput);
+      if (budgetInput.trim() === "" || !Number.isFinite(parsedBudget) || parsedBudget <= 0) {
+        return null;
+      }
+      totalBudget = Math.max(10, parsedBudget);
       expectedViews = Math.round(totalBudget / effectiveCpv);
     } else {
-      expectedViews = Math.max(100, parseFloat(viewsInput) || 0);
+      const parsedViews = parseCalculatorInput(viewsInput);
+      if (viewsInput.trim() === "" || !Number.isFinite(parsedViews) || parsedViews <= 0) {
+        return null;
+      }
+      expectedViews = Math.max(100, parsedViews);
       totalBudget = Math.round(expectedViews * effectiveCpv);
     }
 
@@ -179,12 +179,45 @@ Generated with: https://www.youtubetoolshub.com/tools/youtube-ads-cost-calculato
       expectedViews,
       estimatedImpressions,
       estimatedClicks,
+      effectiveCpvNum: effectiveCpv,
+      effectiveCpmNum: effectiveCpm,
       effectiveCpv: effectiveCpv.toFixed(3),
       effectiveCpm: effectiveCpm.toFixed(2),
       viewRate: format.viewRate,
       ctr: format.typicalCtr,
       nicheAvgCpc: niche.avgCpc };
   }, [calcMode, budgetInput, viewsInput, selectedRegion, selectedFormat, selectedNiche]);
+
+  const handleCopyPlan = async () => {
+    if (!results) return;
+    setCopyError("");
+    const nicheName = NICHES.find((n) => n.id === selectedNiche)?.name || selectedNiche;
+    const formatName = AD_FORMATS.find((f) => f.id === selectedFormat)?.name || selectedFormat;
+    const regionName = REGION_TIERS.find((r) => r.id === selectedRegion)?.name || selectedRegion;
+
+    const report = `📊 YouTube Ads Campaign Forecast (YouTube Tools Hub)
+-------------------------------------------------------
+• Niche Target: ${nicheName}
+• Ad Format: ${formatName}
+• Target Region: ${regionName}
+• Planned Budget (${activeCurrency}): ${formatCurrency(results.totalBudget * fxRate, activeCurrency)}
+• Projected Views: ${results.expectedViews.toLocaleString()} views
+• Average CPV: ${formatCpv(results.effectiveCpvNum)}
+• Target CPM: ${formatCurrency(results.effectiveCpmNum * fxRate, activeCurrency)}
+• Total Impressions: ${results.estimatedImpressions.toLocaleString()} (${results.viewRate}% View Rate)
+• Expected Clicks: ~${results.estimatedClicks.toLocaleString()} (${results.ctr}% CTR)
+
+Generated with: https://www.youtubetoolshub.com/tools/youtube-ads-cost-calculator`;
+
+    try {
+      await navigator.clipboard.writeText(report);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopied(false);
+      setCopyError("Could not copy forecast report. Select and copy the metrics manually.");
+    }
+  };
 
   return (
     <ToolPageLayout
@@ -293,13 +326,12 @@ Generated with: https://www.youtubetoolshub.com/tools/youtube-ads-cost-calculato
                   <div className="relative">
                     <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-bold">$</span>
                     <Input
-                      type="number"
-                      min="10"
-                      step="50"
+                      type="text"
+                      inputMode="decimal"
                       value={budgetInput}
                       onChange={(e) => setBudgetInput(e.target.value)}
                       className="pl-8 text-lg font-bold"
-                      placeholder="1000"
+                      placeholder="1000 or 1k"
                     />
                   </div>
                   <p className="text-xs text-slate-500 mt-1">Recommended test budget: $250 - $1,500.</p>
@@ -310,13 +342,12 @@ Generated with: https://www.youtubetoolshub.com/tools/youtube-ads-cost-calculato
                     Target Video Views
                   </label>
                   <Input
-                    type="number"
-                    min="100"
-                    step="5000"
+                    type="text"
+                    inputMode="decimal"
                     value={viewsInput}
                     onChange={(e) => setViewsInput(e.target.value)}
                     className="text-lg font-bold"
-                    placeholder="35000"
+                    placeholder="35000 or 35k"
                   />
                   <p className="text-xs text-slate-500 mt-1">Number of paid 30-second video views desired.</p>
                 </div>
@@ -383,97 +414,116 @@ Generated with: https://www.youtubetoolshub.com/tools/youtube-ads-cost-calculato
 
           {/* Results Display Panel */}
           <div className="lg:col-span-5 flex flex-col justify-between bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-6 text-white shadow-lg space-y-6">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-indigo-300">
-                  Campaign Projection
-                </span>
-                <select
-                  aria-label="Campaign display currency"
-                  value={activeCurrency}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (isSupportedCurrency(val)) setPreferredCurrency(val);
-                  }}
-                  className="rounded-lg bg-white/10 border border-white/20 px-2 py-1 text-xs font-bold text-white focus:outline-none"
-                >
-                  {(Object.keys(CURRENCY_CONFIG) as SupportedCurrency[]).map((code) => (
-                    <option key={code} value={code} className="text-slate-900">
-                      {CURRENCY_CONFIG[code].label}
-                    </option>
-                  ))}
-                </select>
+            {!results ? (
+              <div className="my-auto rounded-xl bg-white/10 border border-amber-400/40 p-5 text-center">
+                <p role="status" className="text-sm font-semibold text-amber-200">
+                  {calcMode === "budget"
+                    ? "Enter a valid positive ad budget (such as 1000 or 1k) to project views and CPV/CPM."
+                    : "Enter a valid positive target view count (such as 35000 or 35k) to estimate ad spend."}
+                </p>
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-4">
-                <div className="bg-white/10 rounded-xl p-3.5 backdrop-blur-sm">
-                  <p className="text-xs text-slate-300 font-medium">Projected Views</p>
-                  <p className="text-2xl font-black text-indigo-300 mt-1">
-                    {results.expectedViews.toLocaleString()}
-                  </p>
-                </div>
-                <div className="bg-white/10 rounded-xl p-3.5 backdrop-blur-sm">
-                  <p className="text-xs text-slate-300 font-medium">Estimated Budget ({activeCurrency})</p>
-                  <p className="text-2xl font-black text-emerald-400 mt-1">
-                    {formatCurrency(results.totalBudget * fxRate, activeCurrency)}
-                  </p>
-                </div>
-              </div>
+            ) : (
+              <>
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-indigo-300">
+                      Campaign Projection
+                    </span>
+                    <select
+                      aria-label="Campaign display currency"
+                      value={activeCurrency}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (isSupportedCurrency(val)) setPreferredCurrency(val);
+                      }}
+                      className="rounded-lg bg-white/10 border border-white/20 px-2 py-1 text-xs font-bold text-white focus:outline-none"
+                    >
+                      {(Object.keys(CURRENCY_CONFIG) as SupportedCurrency[]).map((code) => (
+                        <option key={code} value={code} className="text-slate-900">
+                          {CURRENCY_CONFIG[code].label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-4">
+                    <div className="bg-white/10 rounded-xl p-3.5 backdrop-blur-sm">
+                      <p className="text-xs text-slate-300 font-medium">Projected Views</p>
+                      <p className="text-2xl font-black text-indigo-300 mt-1">
+                        {results.expectedViews.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="bg-white/10 rounded-xl p-3.5 backdrop-blur-sm">
+                      <p className="text-xs text-slate-300 font-medium">Estimated Budget ({activeCurrency})</p>
+                      <p className="text-2xl font-black text-emerald-400 mt-1">
+                        {formatCurrency(results.totalBudget * fxRate, activeCurrency)}
+                      </p>
+                    </div>
+                  </div>
 
-              {/* Detailed Breakdown */}
-              <div className="mt-5 space-y-3 divide-y divide-white/10 text-sm">
-                <div className="flex justify-between pt-2">
-                  <span className="text-slate-500">Average Cost Per View (CPV):</span>
-                  <span className="font-bold text-white">{formatCurrency(parseFloat(results.effectiveCpv) * fxRate, activeCurrency)}</span>
+                  {/* Detailed Breakdown */}
+                  <div className="mt-5 space-y-3 divide-y divide-white/10 text-sm">
+                    <div className="flex justify-between pt-2">
+                      <span className="text-slate-300">Average Cost Per View (CPV):</span>
+                      <span className="font-bold text-white">{formatCpv(results.effectiveCpvNum)}</span>
+                    </div>
+                    <div className="flex justify-between pt-2">
+                      <span className="text-slate-300">Effective CPM (Impressions):</span>
+                      <span className="font-bold text-white">{formatCurrency(results.effectiveCpmNum * fxRate, activeCurrency)}</span>
+                    </div>
+                    <div className="flex justify-between pt-2">
+                      <span className="text-slate-300">Total Ad Impressions:</span>
+                      <span className="font-bold text-indigo-200">
+                        {results.estimatedImpressions.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between pt-2">
+                      <span className="text-slate-300">Expected Website Clicks (CTR):</span>
+                      <span className="font-bold text-emerald-300">
+                        ~{results.estimatedClicks.toLocaleString()} clicks
+                      </span>
+                    </div>
+                    <div className="flex justify-between pt-2">
+                      <span className="text-slate-300">View Rate Benchmark:</span>
+                      <span className="font-bold text-white">{results.viewRate}%</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex justify-between pt-2">
-                  <span className="text-slate-500">Effective CPM (Impressions):</span>
-                  <span className="font-bold text-white">{formatCurrency(parseFloat(results.effectiveCpm) * fxRate, activeCurrency)}</span>
+
+                {/* Copy Report Action */}
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyPlan}
+                    className="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-md shadow-indigo-600/30"
+                  >
+                    {copied ? (
+                      <>
+                        <FaCheck className="text-emerald-300" />
+                        <span>Campaign Plan Copied to Clipboard!</span>
+                      </>
+                    ) : (
+                      <>
+                        <FaCopy />
+                        <span>Copy Campaign Forecast Report</span>
+                      </>
+                    )}
+                  </button>
+                  {copyError && (
+                    <p role="alert" className="text-xs text-amber-300 text-center">
+                      {copyError}
+                    </p>
+                  )}
                 </div>
-                <div className="flex justify-between pt-2">
-                  <span className="text-slate-500">Total Ad Impressions:</span>
-                  <span className="font-bold text-indigo-200">
-                    {results.estimatedImpressions.toLocaleString()}
+
+                {/* Quick Strategy Note */}
+                <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 text-xs text-slate-300">
+                  <span className="font-bold text-indigo-300 flex items-center gap-1.5 mb-1">
+                    <FaLightbulb /> Creator Ad Tip:
                   </span>
+                  Set a Maximum CPV bid of 10% below your target rate in Google Ads. YouTube's second-price auction ensures you only pay the minimum needed to beat the next bidder.
                 </div>
-                <div className="flex justify-between pt-2">
-                  <span className="text-slate-500">Expected Website Clicks (CTR):</span>
-                  <span className="font-bold text-emerald-300">
-                    ~{results.estimatedClicks.toLocaleString()} clicks
-                  </span>
-                </div>
-                <div className="flex justify-between pt-2">
-                  <span className="text-slate-500">View Rate Benchmark:</span>
-                  <span className="font-bold text-white">{results.viewRate}%</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Copy Report Action */}
-            <button
-              type="button"
-              onClick={handleCopyPlan}
-              className="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-md shadow-indigo-600/30"
-            >
-              {copied ? (
-                <>
-                  <FaCheck className="text-emerald-300" />
-                  <span>Campaign Plan Copied to Clipboard!</span>
-                </>
-              ) : (
-                <>
-                  <FaCopy />
-                  <span>Copy Campaign Forecast Report</span>
-                </>
-              )}
-            </button>
-
-            {/* Quick Strategy Note */}
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 text-xs text-slate-300">
-              <span className="font-bold text-indigo-300 flex items-center gap-1.5 mb-1">
-                <FaLightbulb /> Creator Ad Tip:
-              </span>
-              Set a Maximum CPV bid of 10% below your target rate in Google Ads. YouTube's second-price auction ensures you only pay the minimum needed to beat the next bidder.
-            </div>
+              </>
+            )}
           </div>
         </div>
 

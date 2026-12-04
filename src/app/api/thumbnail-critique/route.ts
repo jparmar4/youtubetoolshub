@@ -126,16 +126,20 @@ export async function POST(request: Request) {
       return globalLimit.response;
     }
 
-    let body: {
+    let parsedBody: unknown;
+    try {
+      parsedBody = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+      return NextResponse.json({ error: "Request body must be a JSON object" }, { status: 400 });
+    }
+    const body = parsedBody as {
       imageDataUrl?: unknown;
       videoUrl?: unknown;
       videoTitle?: unknown;
     };
-    try {
-      body = JSON.parse(rawBody);
-    } catch {
-      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-    }
 
     const videoTitle =
       typeof body.videoTitle === "string" ? body.videoTitle.trim().slice(0, 200) : "";

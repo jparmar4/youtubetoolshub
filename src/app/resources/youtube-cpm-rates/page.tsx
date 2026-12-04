@@ -24,7 +24,7 @@ export const metadata: Metadata = {
         absolute: `YouTube CPM & RPM Rates by Country 2026 (${countryCPMData.length}-Country Table)`,
     },
     description:
-        `2026 YouTube CPM & RPM rates across ${countryCPMData.length} countries: US ($14.50 CPM / $8.50 RPM), UK, Canada, UAE, Egypt & India—plus free interactive payout calculator.`,
+        `Compare 2026 YouTube CPM & RPM rates across ${countryCPMData.length} countries and 12 niches in our sortable rate table—plus estimate your payout with our free calculator.`,
     keywords: [
         "youtube cpm rates by country 2026",
         "youtube cpm rates",

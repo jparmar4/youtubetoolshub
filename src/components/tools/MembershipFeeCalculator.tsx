@@ -22,11 +22,20 @@ export default function MembershipFeeCalculator() {
     const tierPrice = parseCalculatorInput(tierPriceInput);
     const merch = parseCalculatorInput(merchSalesInput);
 
-    if (!Number.isFinite(members) || members <= 0 || !Number.isFinite(tierPrice) || tierPrice <= 0) {
+    if (
+      membersInput.trim() === "" ||
+      tierPriceInput.trim() === "" ||
+      !Number.isFinite(members) ||
+      members <= 0 ||
+      !Number.isFinite(tierPrice) ||
+      tierPrice <= 0 ||
+      !Number.isFinite(merch) ||
+      merch < 0
+    ) {
       return null;
     }
 
-    const validMerch = Number.isFinite(merch) ? Math.max(0, merch) : 0;
+    const validMerch = merch;
     const monthlyMembershipGross = members * tierPrice;
     const monthlyTotalGross = monthlyMembershipGross + validMerch;
 
@@ -36,7 +45,7 @@ export default function MembershipFeeCalculator() {
     const ytMembershipFee = monthlyMembershipGross * 0.30;
     const ytMerchFee = validMerch * 0.12;
     const ytTotalFees = ytMembershipFee + ytMerchFee;
-    const ytNetMonthly = monthlyTotalGross - ytTotalFees;
+    const ytNetMonthly = Math.max(0, monthlyTotalGross - ytTotalFees);
     const ytNetAnnual = ytNetMonthly * 12;
 
     // 2. Patreon (Pro Plan: 8% platform fee + Stripe processing 2.9% + $0.30 per member)
@@ -55,11 +64,14 @@ export default function MembershipFeeCalculator() {
     const fourthwallNetMonthly = Math.max(0, monthlyTotalGross - fourthwallTotalFees);
     const fourthwallNetAnnual = fourthwallNetMonthly * 12;
 
-    // Lost revenue to YouTube vs Fourthwall
+    // Net annual difference (positive = Fourthwall ahead; negative = YouTube ahead due to $0.30/member Stripe floor)
     const ytLostAnnual = Math.round(fourthwallNetAnnual - ytNetAnnual);
     const patreonLostAnnual = Math.round(fourthwallNetAnnual - patreonNetAnnual);
+    const stripeExceedsGross = patreonTotalFees > monthlyTotalGross || fourthwallTotalFees > monthlyTotalGross;
+    const fourthwallIsWinner = fourthwallNetAnnual >= ytNetAnnual && fourthwallNetAnnual >= patreonNetAnnual;
 
     return {
+      tierPrice,
       monthlyTotalGross: Math.round(monthlyTotalGross),
       annualGross: Math.round(monthlyTotalGross * 12),
       yt: {
@@ -78,7 +90,9 @@ export default function MembershipFeeCalculator() {
         netAnnual: Math.round(fourthwallNetAnnual),
         effectiveFeeRate: ((fourthwallTotalFees / monthlyTotalGross) * 100).toFixed(1) },
       ytLostAnnual,
-      patreonLostAnnual };
+      patreonLostAnnual,
+      stripeExceedsGross,
+      fourthwallIsWinner };
   }, [membersInput, tierPriceInput, merchSalesInput]);
 
   return (
@@ -165,19 +179,43 @@ export default function MembershipFeeCalculator() {
         </div>
 
         {/* Results */}
+        {!calculations && (
+          <p role="status" className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-4">
+            Enter valid positive numbers for Active Monthly Members and Tier Price, plus a non-negative Monthly Digital &amp; Merch Sales figure.
+          </p>
+        )}
         {calculations && (
           <div className="space-y-6">
             {/* Top Callout */}
-            <div className="rounded-2xl border border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 text-center shadow-md">
+            <div className={`rounded-2xl border p-6 text-center shadow-md ${
+              calculations.ytLostAnnual >= 0
+                ? "border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-teal-50"
+                : "border-blue-300 bg-gradient-to-br from-blue-50 via-white to-indigo-50"
+            }`}>
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Annual Creator Take-Home Difference
               </span>
-              <div className="mt-2 text-3xl sm:text-4xl font-black text-emerald-700 font-outfit">
-                +${calculations.ytLostAnnual.toLocaleString()}/year Extra with Fourthwall
+              <div className={`mt-2 text-3xl sm:text-4xl font-black font-outfit ${
+                calculations.ytLostAnnual >= 0 ? "text-emerald-700" : "text-blue-700"
+              }`}>
+                {calculations.ytLostAnnual > 0
+                  ? `+$${calculations.ytLostAnnual.toLocaleString()}/year Extra with Fourthwall`
+                  : calculations.ytLostAnnual < 0
+                  ? `+$${Math.abs(calculations.ytLostAnnual).toLocaleString()}/year Saved with YouTube Memberships`
+                  : "$0/year Difference"}
               </div>
               <p className="mt-2 text-xs sm:text-sm text-slate-600 max-w-xl mx-auto">
-                YouTube Channel Memberships takes an extra <strong>${calculations.ytLostAnnual.toLocaleString()}</strong> of your money every single year compared to Fourthwall&apos;s 0% platform fee model.
+                {calculations.ytLostAnnual > 0
+                  ? <>YouTube Channel Memberships takes an extra <strong>${calculations.ytLostAnnual.toLocaleString()}</strong> of your money every single year compared to Fourthwall&apos;s 0% platform fee model.</>
+                  : calculations.ytLostAnnual < 0
+                  ? <>At ${calculations.tierPrice.toFixed(2)}/member, Stripe&apos;s fixed $0.30/member processing fee exceeds YouTube&apos;s flat 30% cut by <strong>${Math.abs(calculations.ytLostAnnual).toLocaleString()}/year</strong>.</>
+                  : <>YouTube Channel Memberships and Fourthwall produce the same net annual take-home at this tier price.</>}
               </p>
+              {calculations.stripeExceedsGross && (
+                <p role="status" className="mt-3 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 max-w-xl mx-auto">
+                  Note: On micro-tiers where per-member Stripe fees ($0.30 + 2.9%) exceed gross revenue, net payout is clamped at $0/mo even though fee percentages exceed 100%.
+                </p>
+              )}
             </div>
 
             {/* 3-Platform Comparison Cards */}
@@ -287,9 +325,11 @@ export default function MembershipFeeCalculator() {
                         </span>
                       </div>
                     </div>
-                    <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-black text-white uppercase">
-                      Winner
-                    </span>
+                    {calculations.fourthwallIsWinner && (
+                      <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-black text-white uppercase">
+                        Winner
+                      </span>
+                    )}
                   </div>
 
                   <div className="mt-4 space-y-2.5 text-xs">

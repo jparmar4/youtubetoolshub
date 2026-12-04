@@ -7,8 +7,21 @@ export interface SavedItem {
     toolSlug: string;
 }
 
+async function isSignedInSession(): Promise<boolean> {
+    if (typeof window === 'undefined') return false;
+    try {
+        const response = await fetch('/api/auth/session', { cache: 'no-store' });
+        if (!response.ok) return false;
+        const data = await response.json().catch(() => null);
+        return Boolean(data && typeof data === 'object' && (data as { user?: { email?: unknown } }).user?.email);
+    } catch {
+        return false;
+    }
+}
+
 export const saveItem = async (item: Omit<SavedItem, 'id' | 'date'>) => {
     if (typeof window === 'undefined') return;
+    if (!(await isSignedInSession())) return null;
 
     try {
         const response = await fetch('/api/history', {
@@ -46,21 +59,43 @@ export const getSavedItems = async (): Promise<SavedItem[]> => {
         if (response.status === 401) return []; // Not logged in
         if (!response.ok) throw new Error('Failed to fetch history');
 
-        const data: HistoryItem[] = await response.json();
+        const data: unknown = await response.json();
+        if (
+            data &&
+            typeof data === 'object' &&
+            !Array.isArray(data) &&
+            (data as { authenticated?: unknown }).authenticated === false
+        ) {
+            return [];
+        }
+        const items: HistoryItem[] = Array.isArray(data)
+            ? (data as HistoryItem[])
+            : data &&
+                typeof data === 'object' &&
+                Array.isArray((data as { items?: unknown }).items)
+              ? ((data as { items: HistoryItem[] }).items)
+              : [];
 
-        return data.map((item) => ({
-            id: item.id,
-            // Map tool_slug to type
-            type: item.tool_slug.includes('audit') ? 'audit' :
-                item.tool_slug.includes('title') ? 'title' :
-                    item.tool_slug.includes('idea') ? 'idea' :
-                        item.tool_slug.includes('hashtag') ? 'hashtag' : 'other',
-            content: item.content,
-            // Map created_at to date
-            date: item.created_at || new Date().toISOString(),
-            // Map tool_slug to toolSlug
-            toolSlug: item.tool_slug || 'unknown-tool'
-        }));
+        return items.map((item) => {
+            const slug =
+                typeof item.tool_slug === 'string' && item.tool_slug.length > 0
+                    ? item.tool_slug
+                    : 'unknown-tool';
+
+            return {
+                id: item.id,
+                // Map tool_slug to type
+                type: slug.includes('audit') ? 'audit' :
+                    slug.includes('title') ? 'title' :
+                        slug.includes('idea') ? 'idea' :
+                            slug.includes('hashtag') ? 'hashtag' : 'other',
+                content: item.content,
+                // Map created_at to date
+                date: item.created_at || new Date().toISOString(),
+                // Map tool_slug to toolSlug
+                toolSlug: slug,
+            };
+        });
     } catch (error) {
         console.error("Fetch error:", error);
         return [];
@@ -69,6 +104,7 @@ export const getSavedItems = async (): Promise<SavedItem[]> => {
 
 export const deleteItem = async (id: string) => {
     if (typeof window === 'undefined') return;
+    if (!(await isSignedInSession())) return;
 
     try {
         await fetch(`/api/history?id=${encodeURIComponent(id)}`, { method: 'DELETE' });

@@ -5,13 +5,13 @@ import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import CopyButton from "@/components/ui/CopyButton";
+import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
 import { FaMagic, FaRocket, FaLightbulb, FaStar } from "react-icons/fa";
-import ToolAuthGuard from "@/components/tools/ToolAuthGuard";
 import { saveHistory } from "@/lib/history";
 import { useSearchParams } from "next/navigation";
 
@@ -155,35 +155,102 @@ export default function AIThumbnailPromptGenerator() {
                 }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (!response.ok || data.error) {
-                throw new Error(data.error || "Failed to generate prompts");
+            if (!response.ok || !data || data.error) {
+                const msg =
+                    data && typeof data.error === "string" && data.error.trim()
+                        ? data.error.trim()
+                        : `Failed to generate prompts (${response.status}). Please try again.`;
+                throw new Error(msg);
             }
 
-            // Success! Increment usage
-            increment("youtube-ai-thumbnail-prompt");
+            const normalizePromptArray = (arr: unknown[]): string[] =>
+                arr
+                    .map((item) => {
+                        if (typeof item === "string") return item.trim();
+                        if (item && typeof item === "object" && typeof (item as { prompt?: unknown }).prompt === "string") {
+                            return (item as { prompt: string }).prompt.trim();
+                        }
+                        return "";
+                    })
+                    .filter((item) => item.length > 0);
 
-            let result = data.result;
-            // specific cleanup for potential markdown
-            result = result.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
+            const extractPromptsFromUnknown = (value: unknown): string[] => {
+                if (Array.isArray(value)) {
+                    return normalizePromptArray(value);
+                }
+                if (value && typeof value === "object") {
+                    const obj = value as { prompt?: unknown; prompts?: unknown; result?: unknown };
+                    if (typeof obj.prompt === "string" && obj.prompt.trim()) {
+                        return [obj.prompt.trim()];
+                    }
+                    if (Array.isArray(obj.prompts)) {
+                        return normalizePromptArray(obj.prompts);
+                    }
+                    if (Array.isArray(obj.result)) {
+                        return normalizePromptArray(obj.result);
+                    }
+                    return [];
+                }
+                if (typeof value === "string") {
+                    const trimmed = value.trim();
+                    if (trimmed && trimmed !== "null" && trimmed !== "undefined" && trimmed !== "false" && trimmed !== "true") {
+                        return [trimmed];
+                    }
+                }
+                return [];
+            };
 
             let finalPrompts: string[] = [];
 
-            try {
-                const parsed = JSON.parse(result);
-                if (Array.isArray(parsed)) {
-                    setGeneratedPrompts(parsed);
-                    finalPrompts = parsed;
-                } else {
-                    throw new Error("Invalid format");
+            if (Array.isArray(data.result) || (data.result && typeof data.result === "object")) {
+                finalPrompts = extractPromptsFromUnknown(data.result);
+            } else if (typeof data.result === "string") {
+                const cleaned = data.result
+                    .replace(/```json\s*/gi, "")
+                    .replace(/```\s*/g, "")
+                    .trim();
+
+                if (cleaned) {
+                    let parsedUnknown: unknown = null;
+                    let didExactJsonParse = false;
+                    try {
+                        parsedUnknown = JSON.parse(cleaned);
+                        didExactJsonParse = true;
+                    } catch {
+                        const arrMatch = cleaned.match(/\[[\s\S]*\]/);
+                        if (arrMatch) {
+                            try {
+                                parsedUnknown = JSON.parse(arrMatch[0]);
+                            } catch {
+                                parsedUnknown = null;
+                            }
+                        }
+                    }
+
+                    if (didExactJsonParse) {
+                        finalPrompts = extractPromptsFromUnknown(parsedUnknown);
+                    } else if (Array.isArray(parsedUnknown)) {
+                        const extracted = normalizePromptArray(parsedUnknown);
+                        if (extracted.length > 0) {
+                            finalPrompts = extracted;
+                        } else if (cleaned !== "null" && cleaned !== "undefined" && cleaned !== "false" && cleaned !== "true") {
+                            finalPrompts = [cleaned];
+                        }
+                    } else if (cleaned !== "null" && cleaned !== "undefined" && cleaned !== "false" && cleaned !== "true") {
+                        finalPrompts = [cleaned];
+                    }
                 }
-            } catch (e) {
-                console.error("Parse error", e);
-                // Fallback if it's just text
-                setGeneratedPrompts([result]);
-                finalPrompts = [result];
             }
+
+            if (finalPrompts.length === 0) {
+                throw new Error("No prompts were returned. Please try again.");
+            }
+
+            setGeneratedPrompts(finalPrompts);
+            // Success! Increment usage strictly after verified non-empty prompts
+            increment("youtube-ai-thumbnail-prompt");
 
             // Save to Cloud History
             try {
@@ -199,7 +266,11 @@ export default function AIThumbnailPromptGenerator() {
 
         } catch (err) {
             console.error("Generation error:", err);
-            setError("Failed to generate prompts. Please try again.");
+            setError(
+                err instanceof Error && err.message
+                    ? err.message
+                    : "Failed to generate prompts. Please try again.",
+            );
         } finally {
             setLoading(false);
         }
@@ -218,7 +289,13 @@ export default function AIThumbnailPromptGenerator() {
             <UsageBanner type="ai" toolSlug="youtube-ai-thumbnail-prompt" />
             <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
-            <ToolAuthGuard>
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleGenerate();
+                }}
+                className="space-y-8"
+            >
                 {/* Hero Input Section */}
                 <div className="bg-gradient-to-r from-purple-600 via-emerald-500 to-emerald-500 rounded-2xl p-[2px]">
                     <div className="bg-white rounded-2xl p-6">
@@ -232,7 +309,6 @@ export default function AIThumbnailPromptGenerator() {
                             placeholder="e.g., How I Made $10,000 in One Week with AI, 10 iPhone Tricks You Didn't Know, My Morning Routine..."
                             value={videoTopic}
                             onChange={(e) => setVideoTopic(e.target.value)}
-                            error={error}
                         />
                     </div>
                 </div>
@@ -271,7 +347,7 @@ export default function AIThumbnailPromptGenerator() {
                     />
                     <div className="flex items-end">
                         <Button
-                            onClick={handleGenerate}
+                            type="submit"
                             isLoading={loading}
                             className="w-full bg-gradient-to-r from-purple-600 to-emerald-600 hover:from-purple-700 hover:to-emerald-700"
                         >
@@ -280,8 +356,9 @@ export default function AIThumbnailPromptGenerator() {
                         </Button>
                     </div>
                 </div>
+            </form>
 
-            </ToolAuthGuard>
+            {error && <ErrorNotice message={error} onRetry={() => void handleGenerate()} />}
 
 
             {/* Quick Templates */}

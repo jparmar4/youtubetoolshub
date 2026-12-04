@@ -77,18 +77,29 @@ async function fetchChannelScan(
     `/api/channel-outlier-scanner?handle=${encodeURIComponent(handleOrUrl.trim())}`,
     { signal },
   );
-  const data = await res.json();
-  if (!res.ok) {
-    return { error: data.error || "Could not scan that YouTube channel." };
+  const data: unknown = await res.json().catch(() => null);
+  const record =
+    data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+  if (!res.ok || !record) {
+    const errMsg =
+      record && typeof record.error === "string" ? record.error : "";
+    return { error: errMsg || "Could not scan that YouTube channel." };
   }
-  return { data: data as ChannelScanResult };
+  if (
+    !record.channel ||
+    typeof record.channel !== "object" ||
+    !Array.isArray(record.videos)
+  ) {
+    return { error: "Unexpected response format from channel scanner." };
+  }
+  return { data: record as unknown as ChannelScanResult };
 }
 
 function ChannelOutlierQuerySync({
   onStatus,
   onResult,
 }: {
-  onStatus: (trimmed: string, busy: boolean) => void;
+  onStatus: (trimmed: string | null, busy: boolean) => void;
   onResult: (data: ChannelScanResult | null, err: string) => void;
 }) {
   const searchParams = useSearchParams();
@@ -120,7 +131,7 @@ function ChannelOutlierQuerySync({
       })
       .finally(() => {
         if (!controller.signal.aborted) {
-          onStatus(urlHandle, false);
+          onStatus(null, false);
         }
       });
 
@@ -138,17 +149,20 @@ export default function ChannelOutlierScanner() {
   const [excludeShorts, setExcludeShorts] = useState(true);
   const [sortBy, setSortBy] = useState<SortMode>("outlier");
   const [activePreset, setActivePreset] = useState<string | null>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   const { saveIdea, pack } = useVideoPack();
 
-  const handleQueryStatus = useCallback((trimmed: string, busy: boolean) => {
-    setQuery(trimmed);
+  const handleQueryStatus = useCallback((trimmed: string | null, busy: boolean) => {
+    if (trimmed !== null) setQuery(trimmed);
     setLoading(busy);
+    if (busy) setAvatarFailed(false);
   }, []);
 
   const handleQueryResult = useCallback(
     (data: ChannelScanResult | null, err: string) => {
       setError(err);
+      setAvatarFailed(false);
       setScanResult(data);
     },
     [],
@@ -163,6 +177,7 @@ export default function ChannelOutlierScanner() {
 
     setLoading(true);
     setError("");
+    setAvatarFailed(false);
 
     try {
       const result = await fetchChannelScan(target);
@@ -203,6 +218,7 @@ export default function ChannelOutlierScanner() {
         items: [] as Array<ScannedChannelVideo & { multiplier: number }>,
         outlierCount: 0,
         peakMultiplier: 0,
+        shortsOnlyFallback: false,
       };
     }
 
@@ -210,6 +226,8 @@ export default function ChannelOutlierScanner() {
       ? scanResult.videos.filter((v) => !v.isShort)
       : scanResult.videos;
 
+    const shortsOnlyFallback =
+      excludeShorts && baseList.length === 0 && scanResult.videos.length > 0;
     const effectiveList = baseList.length > 0 ? baseList : scanResult.videos;
     const medianViews = computeMedianViews(effectiveList);
     const divisor = Math.max(1, medianViews);
@@ -222,7 +240,9 @@ export default function ChannelOutlierScanner() {
     const sorted = [...withMultiplier].sort((a, b) => {
       if (sortBy === "views") return b.views - a.views;
       if (sortBy === "newest") {
-        return Date.parse(b.publishedAt || "") - Date.parse(a.publishedAt || "");
+        const timeB = Date.parse(b.publishedAt || "");
+        const timeA = Date.parse(a.publishedAt || "");
+        return (Number.isFinite(timeB) ? timeB : 0) - (Number.isFinite(timeA) ? timeA : 0);
       }
       return b.multiplier - a.multiplier;
     });
@@ -238,6 +258,7 @@ export default function ChannelOutlierScanner() {
       items: sorted,
       outlierCount,
       peakMultiplier,
+      shortsOnlyFallback,
     };
   }, [scanResult, excludeShorts, sortBy]);
 
@@ -284,7 +305,10 @@ export default function ChannelOutlierScanner() {
               <Input
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setActivePreset(null);
+                }}
                 placeholder="Paste @ChannelHandle or https://youtube.com/@mkbhd"
                 aria-label="YouTube channel handle or URL"
                 className="pl-10"
@@ -322,16 +346,17 @@ export default function ChannelOutlierScanner() {
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
                 <div className="flex items-center gap-4 min-w-0">
-                  {scanResult.channel.avatar ? (
+                  {scanResult.channel.avatar && !avatarFailed ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={scanResult.channel.avatar}
                       alt={scanResult.channel.title}
+                      onError={() => setAvatarFailed(true)}
                       className="w-16 h-16 rounded-2xl object-cover border border-slate-200 shrink-0"
                     />
                   ) : (
                     <div className="w-16 h-16 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center font-black text-xl shrink-0">
-                      {scanResult.channel.title.slice(0, 2).toUpperCase()}
+                      {(scanResult.channel.title || "YT").slice(0, 2).toUpperCase()}
                     </div>
                   )}
                   <div className="min-w-0">
@@ -440,7 +465,11 @@ export default function ChannelOutlierScanner() {
                   </span>
                   {shortsCount > 0 && (
                     <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                      {excludeShorts ? `${shortsCount} hidden` : `${shortsCount} included`}
+                      {analyzed.shortsOnlyFallback
+                        ? "Only Shorts found — showing all"
+                        : excludeShorts
+                          ? `${shortsCount} hidden`
+                          : `${shortsCount} included`}
                     </span>
                   )}
                 </label>
@@ -474,6 +503,13 @@ export default function ChannelOutlierScanner() {
             </div>
 
             {/* Video Outlier Rows */}
+            {analyzed.items.length === 0 ? (
+              <ToolEmptyState
+                icon={<FaFire />}
+                title="No public videos found for this channel"
+                description="This channel has no public uploads returned right now. Try scanning another @handle or channel URL."
+              />
+            ) : (
             <div className="space-y-3">
               {analyzed.items.map((video) => {
                 const isMegaOutlier = video.multiplier >= 5;
@@ -497,8 +533,13 @@ export default function ChannelOutlierScanner() {
                       <div className="relative w-full md:w-52 aspect-video rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-slate-200">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={video.thumbnail}
+                          src={video.thumbnail || "/placeholder-thumbnail.svg"}
                           alt={video.title}
+                          onError={(e) => {
+                            if (e.currentTarget.dataset.fallbackApplied) return;
+                            e.currentTarget.dataset.fallbackApplied = "1";
+                            e.currentTarget.src = "/placeholder-thumbnail.svg";
+                          }}
                           className="w-full h-full object-cover"
                         />
                         <span className="absolute bottom-1.5 right-1.5 bg-black/85 text-white text-[11px] font-bold px-1.5 py-0.5 rounded">
@@ -594,6 +635,7 @@ export default function ChannelOutlierScanner() {
                 );
               })}
             </div>
+            )}
           </div>
         )}
 

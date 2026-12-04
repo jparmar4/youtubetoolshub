@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import { useSession } from "next-auth/react";
 import { getHistory, deleteHistory, HistoryItem } from "@/lib/history";
 import { FaHistory, FaTrash, FaTimes, FaCopy, FaCheck } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
@@ -21,6 +22,7 @@ function getStringArray(value: unknown): string[] {
 }
 
 export default function ToolHistory({ toolSlug }: { toolSlug: string }) {
+    const { status } = useSession();
     const [history, setHistory] = useState<HistoryItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedItem, setSelectedItem] = useState<HistoryItem | null>(null);
@@ -43,7 +45,13 @@ export default function ToolHistory({ toolSlug }: { toolSlug: string }) {
     const handleDelete = async (id: string) => {
         if (!confirm("Are you sure you want to delete this item?")) return;
         try {
-            await deleteHistory(id);
+            const isAuthenticated =
+                status === "authenticated"
+                    ? true
+                    : status === "unauthenticated"
+                      ? false
+                      : undefined;
+            await deleteHistory(id, isAuthenticated);
             setHistory(prev => prev.filter(item => item.id !== id));
             if (selectedItem?.id === id) {
                 setSelectedItem(null);
@@ -213,8 +221,16 @@ function HistoryDetailModal({
     onDelete: () => void;
 }) {
     const [copied, setCopied] = useState(false);
+    const [copyError, setCopyError] = useState<string | null>(null);
     const content = item.content;
     const closeRef = useRef<HTMLButtonElement>(null);
+    const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        };
+    }, []);
 
     useEffect(() => {
         function handleKeyDown(event: KeyboardEvent) {
@@ -225,10 +241,20 @@ function HistoryDetailModal({
         return () => document.removeEventListener("keydown", handleKeyDown);
     }, [onClose]);
 
-    const handleCopy = (text: string) => {
-        navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+    const handleCopy = async (text: string) => {
+        setCopyError(null);
+        if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+            setCopyError("Clipboard unavailable — select and copy text manually.");
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopied(true);
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+            copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+        } catch {
+            setCopyError("Unable to copy — select and copy text manually.");
+        }
     };
 
     // Format content nicely
@@ -417,6 +443,11 @@ function HistoryDetailModal({
 
                 <div className="p-4 overflow-y-auto max-h-[60vh]">
                     {renderContent()}
+                    {copyError && (
+                        <p role="status" className="mt-3 text-xs font-medium text-rose-600">
+                            {copyError}
+                        </p>
+                    )}
                 </div>
 
                 <div className="flex items-center justify-between p-4 border-t border-slate-100 bg-slate-50">

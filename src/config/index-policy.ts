@@ -40,10 +40,33 @@ export const INDEX_TIER2_COUNTRY_PAGES = true;
 export const INDEXED_TIER3_COUNTRY_CODES = new Set<string>(["EG", "ID", "ZA"]);
 
 /**
- * US state creator-tax pages: 51 near-identical templates. Keep them live
- * (old links, real calculators) but out of the index until authority grows.
+ * US state creator-tax pages: keep the global toggle false so all 51 templates
+ * are not swept into the index at once, while selectively indexing the top 10
+ * high-volume US creator states via INDEXED_US_STATE_TAX_SLUGS below.
  */
 export const INDEX_US_STATE_TAX_PAGES = false;
+
+/**
+ * Top 10 high-search-volume US creator states where state tax rates, LLC
+ * franchise fees, and S-Corp breakeven math differ materially. Keep these
+ * indexed while the remaining 41 states stay live but noindexed.
+ */
+export const INDEXED_US_STATE_TAX_SLUGS = new Set<string>([
+  "california",
+  "texas",
+  "florida",
+  "new-york",
+  "washington",
+  "nevada",
+  "tennessee",
+  "north-carolina",
+  "illinois",
+  "georgia",
+]);
+
+export function isUsStateTaxIndexable(slug: string): boolean {
+  return INDEX_US_STATE_TAX_PAGES || INDEXED_US_STATE_TAX_SLUGS.has(slug);
+}
 
 /** GDPR / UK / EEA / CH — Consent Mode denied until the user accepts. */
 export const GDPR_CONSENT_REGIONS = [

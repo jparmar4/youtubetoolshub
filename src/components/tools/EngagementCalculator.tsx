@@ -7,6 +7,7 @@ import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { FaChartBar } from "react-icons/fa";
 import { calculateEngagementRate, formatNumber } from "@/lib/utils";
+import { parseCalculatorInput } from "@/lib/calculator-input";
 import { saveHistory } from "@/lib/history";
 
 
@@ -15,39 +16,60 @@ export default function EngagementCalculator() {
     const [likes, setLikes] = useState("");
     const [comments, setComments] = useState("");
     const [shares, setShares] = useState("");
-    const [result, setResult] = useState<{ rate: number; rating: string } | null>(null);
+    const [result, setResult] = useState<{
+        rate: number;
+        rating: string;
+        views: number;
+        likes: number;
+        comments: number;
+        shares: number;
+    } | null>(null);
 
     const [error, setError] = useState("");
 
     const handleCalculate = () => {
-        const viewsNum = parseFloat(views.replace(/,/g, "")) || 0;
-        const likesNum = parseFloat(likes.replace(/,/g, "")) || 0;
-        const commentsNum = parseFloat(comments.replace(/,/g, "")) || 0;
-        const sharesNum = parseFloat(shares.replace(/,/g, "")) || 0;
+        const viewsNum = parseCalculatorInput(views);
+        const likesNum = parseCalculatorInput(likes);
+        const commentsNum = parseCalculatorInput(comments);
+        const sharesNum = parseCalculatorInput(shares);
 
-        if (viewsNum <= 0) {
-            setError("Enter total views greater than zero");
+        if (!Number.isFinite(viewsNum) || viewsNum <= 0) {
+            setError("Enter a valid view count greater than zero");
+            setResult(null);
+            return;
+        }
+
+        if (
+            !Number.isFinite(likesNum) || likesNum < 0 ||
+            !Number.isFinite(commentsNum) || commentsNum < 0 ||
+            !Number.isFinite(sharesNum) || sharesNum < 0
+        ) {
+            setError("Enter valid non-negative numbers for likes, comments, and shares");
             setResult(null);
             return;
         }
 
         setError("");
         const engagement = calculateEngagementRate(viewsNum, likesNum, commentsNum, sharesNum);
-        setResult(engagement);
+        setResult({
+            ...engagement,
+            views: viewsNum,
+            likes: likesNum,
+            comments: commentsNum,
+            shares: sharesNum,
+        });
 
         // Save to Cloud History
-        try {
-            saveHistory('youtube-engagement-rate-calculator', {
-                views: viewsNum,
-                likes: likesNum,
-                comments: commentsNum,
-                shares: sharesNum,
-                rate: engagement.rate,
-                rating: engagement.rating
-            });
-        } catch (error) {
-            console.error("Failed to save to cloud history:", error);
-        }
+        void saveHistory('youtube-engagement-rate-calculator', {
+            views: viewsNum,
+            likes: likesNum,
+            comments: commentsNum,
+            shares: sharesNum,
+            rate: engagement.rate,
+            rating: engagement.rating
+        }).catch((err) => {
+            console.error("Failed to save to cloud history:", err);
+        });
     };
 
     const getRatingColor = (rating: string) => {
@@ -130,25 +152,25 @@ export default function EngagementCalculator() {
                         <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
                             <div className="bg-white rounded-xl p-4 text-center shadow-sm border border-slate-100">
                                 <p className="text-2xl font-bold text-slate-900">
-                                    {formatNumber(parseFloat(views.replace(/,/g, "")) || 0)}
+                                    {formatNumber(result.views)}
                                 </p>
                                 <p className="text-sm text-slate-500">Views</p>
                             </div>
                             <div className="bg-white rounded-xl p-4 text-center shadow-sm border border-slate-100">
                                 <p className="text-2xl font-bold text-blue-500">
-                                    {formatNumber(parseFloat(likes.replace(/,/g, "")) || 0)}
+                                    {formatNumber(result.likes)}
                                 </p>
                                 <p className="text-sm text-slate-500">Likes</p>
                             </div>
                             <div className="bg-white rounded-xl p-4 text-center shadow-sm border border-slate-100">
                                 <p className="text-2xl font-bold text-green-500">
-                                    {formatNumber(parseFloat(comments.replace(/,/g, "")) || 0)}
+                                    {formatNumber(result.comments)}
                                 </p>
                                 <p className="text-sm text-slate-500">Comments</p>
                             </div>
                             <div className="bg-white rounded-xl p-4 text-center shadow-sm border border-slate-100">
                                 <p className="text-2xl font-bold text-purple-500">
-                                    {formatNumber(parseFloat(shares.replace(/,/g, "")) || 0)}
+                                    {formatNumber(result.shares)}
                                 </p>
                                 <p className="text-sm text-slate-500">Shares</p>
                             </div>
@@ -160,10 +182,10 @@ export default function EngagementCalculator() {
                                 Engagement Benchmarks
                             </h4>
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                                <div><span className="text-emerald-500 font-medium">&lt; 2%</span> Needs Work</div>
-                                <div><span className="text-yellow-500 font-medium">2-5%</span> Average</div>
-                                <div><span className="text-blue-500 font-medium">5-10%</span> Good</div>
-                                <div><span className="text-green-500 font-medium">10%+</span> Excellent</div>
+                                <div><span className="text-red-600 font-medium">&lt; 2%</span> Needs Work</div>
+                                <div><span className="text-yellow-600 font-medium">2-5%</span> Average</div>
+                                <div><span className="text-blue-600 font-medium">5-10%</span> Good</div>
+                                <div><span className="text-green-600 font-medium">10%+</span> Excellent</div>
                             </div>
                         </div>
                     </div>

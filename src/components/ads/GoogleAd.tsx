@@ -74,7 +74,7 @@ export default function GoogleAd({
         setIsActive(true);
         observer.disconnect();
       },
-      { rootMargin: "800px" },
+      { rootMargin: "350px" },
     );
 
     observer.observe(container);

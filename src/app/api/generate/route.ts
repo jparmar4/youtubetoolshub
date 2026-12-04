@@ -35,6 +35,9 @@ export async function POST(request: Request) {
         } catch {
             return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
         }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+            return NextResponse.json({ error: "Request body must be a JSON object" }, { status: 400 });
+        }
         const { tool: rawTool, ...params } = body as {
             tool?: string;
             [key: string]: unknown;
@@ -239,17 +242,33 @@ export async function POST(request: Request) {
                 );
                 break;
 
-            case "title-ab-tester":
+            case "title-ab-tester": {
+                const titleA = str(params.titleA).trim();
+                const titleB = str(params.titleB).trim();
+                if (!titleA || !titleB) {
+                    return NextResponse.json(
+                        { error: "Both Title A and Title B are required" },
+                        { status: 400 },
+                    );
+                }
                 prompt = prompts.titleABTester(
-                    str(params.titleA),
-                    str(params.titleB),
+                    titleA,
+                    titleB,
                     str(params.context),
                 );
                 break;
+            }
 
-            case "thumbnail-prompt":
+            case "thumbnail-prompt": {
+                const videoTopic = (str(params.videoTopic) || topic).trim();
+                if (!videoTopic) {
+                    return NextResponse.json(
+                        { error: "Video topic is required" },
+                        { status: 400 },
+                    );
+                }
                 prompt = prompts.thumbnailPromptGenerator(
-                    str(params.videoTopic) || topic,
+                    videoTopic,
                     niche || str(params.niche),
                     str(params.subject),
                     str(params.mood),
@@ -257,6 +276,7 @@ export async function POST(request: Request) {
                     str(params.composition),
                 );
                 break;
+            }
 
             case "sponsorship-estimator":
                 prompt = prompts.sponsorshipEstimator(
@@ -307,19 +327,20 @@ export async function POST(request: Request) {
             }
 
             case "video-summary": {
-                const videoTitle = str(params.videoTitle) || str(params.title) || topic || "YouTube Video";
+                const rawVideoTitle = str(params.videoTitle) || str(params.title) || topic;
                 const channelTitle = str(params.channelTitle) || "YouTube Creator";
                 const transcriptText = str(params.transcriptText) || str(params.transcript) || "";
-                if (!transcriptText.trim() && !videoTitle.trim()) {
+                if (!transcriptText.trim() && !rawVideoTitle.trim()) {
                     return NextResponse.json(
                         { error: "Provide a YouTube URL or transcript excerpt to summarize." },
                         { status: 400 },
                     );
                 }
+                const videoTitle = rawVideoTitle.trim() || "YouTube Video";
                 prompt = prompts.videoSummaryGenerator(
-                    videoTitle.trim(),
+                    videoTitle,
                     channelTitle.trim(),
-                    transcriptText.trim() || `Summarize the YouTube video titled "${videoTitle.trim()}".`,
+                    transcriptText.trim() || `Summarize the YouTube video titled "${videoTitle}".`,
                     str(params.framework, "executive"),
                     params.includeTimestamps !== false,
                     params.includeMetrics !== false,
@@ -349,14 +370,24 @@ export async function POST(request: Request) {
         if (error instanceof AIConfigurationError) {
             return NextResponse.json(
                 { error: "AI generation is temporarily unavailable." },
-                { status: 503 },
+                {
+                    status: 503,
+                    headers: {
+                        "Cache-Control": "private, no-store",
+                    },
+                },
             );
         }
         // Never echo raw internal error text (DB config, fetch failures) to
         // the client — it is already logged above.
         return NextResponse.json(
             { error: "Failed to generate content. Please try again." },
-            { status: 500 }
+            {
+                status: 500,
+                headers: {
+                    "Cache-Control": "private, no-store",
+                },
+            },
         );
     }
 }

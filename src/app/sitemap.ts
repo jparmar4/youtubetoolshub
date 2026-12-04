@@ -5,7 +5,7 @@ import { BLOG_CATEGORIES, getPostsForCategory } from "@/config/blog/categories";
 import { authors } from "@/config/blog/authors";
 import { siteConfig } from "@/config/site";
 import { countryCPMData, isCountryEarningsIndexable } from "@/lib/cpm-data";
-import { INDEX_US_STATE_TAX_PAGES } from "@/config/index-policy";
+import { isUsStateTaxIndexable } from "@/config/index-policy";
 import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
 import { US_STATE_CREATOR_TAXES } from "@/data/usStateCreatorTaxes";
 import { COMPETITOR_ALTERNATIVES } from "@/data/competitorAlternatives";
@@ -16,7 +16,7 @@ const ROUTE_LAST_MODIFIED: Record<string, string> = {
   "/tools": DATA_LAST_REVIEWED,
   "/tools/creator-tax-calculator": DATA_LAST_REVIEWED,
   "/alternatives": DATA_LAST_REVIEWED,
-  "/research/youtube-cpm-rpm-report-2026": "2026-11-17",
+  "/research/youtube-cpm-rpm-report-2026": DATA_LAST_REVIEWED,
   "/tools/thumbnail-tools": DATA_LAST_REVIEWED,
   "/tools/seo-tools": DATA_LAST_REVIEWED,
   "/tools/analytics-tools": DATA_LAST_REVIEWED,
@@ -166,17 +166,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
 
-  // US State Creator Tax pages stay noindexed (see index-policy.ts) — they
-  // must not consume sitemap slots until the policy flag flips.
-  if (INDEX_US_STATE_TAX_PAGES) {
-    for (const state of US_STATE_CREATOR_TAXES) {
-      allEntries.push({
-        url: `${baseUrl}/tools/creator-tax-calculator/${state.slug}`,
-        lastModified: DATA_LAST_MODIFIED,
-        changeFrequency: "monthly",
-        priority: 0.8,
-      });
-    }
+  // US State Creator Tax pages: only include states explicitly enabled by
+  // isUsStateTaxIndexable() (top 10 US creator states, or all 51 if
+  // INDEX_US_STATE_TAX_PAGES flips true).
+  for (const state of US_STATE_CREATOR_TAXES) {
+    if (!isUsStateTaxIndexable(state.slug)) continue;
+    allEntries.push({
+      url: `${baseUrl}/tools/creator-tax-calculator/${state.slug}`,
+      lastModified: DATA_LAST_MODIFIED,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    });
   }
 
   // High-intent Competitor Switcher / Alternative landing pages

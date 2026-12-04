@@ -44,6 +44,49 @@ const categoryInfo = [
     { key: "descriptive", label: "SEO Descriptive", icon: FaTag, color: "green", desc: "Rankable names" },
 ];
 
+function normalizeBrandList(val: unknown): BrandName[] {
+    if (!Array.isArray(val)) return [];
+    return val
+        .map((entry): BrandName | null => {
+            if (typeof entry === "string") {
+                const trimmed = entry.trim();
+                if (!trimmed) return null;
+                return {
+                    name: trimmed,
+                    vibe: "Classic",
+                    score: 85,
+                    reason: "Standard generated name",
+                };
+            }
+            if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+                const obj = entry as {
+                    name?: unknown;
+                    vibe?: unknown;
+                    score?: unknown;
+                    reason?: unknown;
+                };
+                if (typeof obj.name !== "string" || !obj.name.trim()) return null;
+                const parsedScore =
+                    typeof obj.score === "number"
+                        ? obj.score
+                        : typeof obj.score === "string"
+                          ? Number(obj.score)
+                          : NaN;
+                return {
+                    name: obj.name.trim(),
+                    vibe: typeof obj.vibe === "string" && obj.vibe.trim() ? obj.vibe.trim() : "Classic",
+                    score: Number.isFinite(parsedScore) ? Math.min(100, Math.max(0, Math.round(parsedScore))) : 85,
+                    reason:
+                        typeof obj.reason === "string" && obj.reason.trim()
+                            ? obj.reason.trim()
+                            : "Standard generated name",
+                };
+            }
+            return null;
+        })
+        .filter((item): item is BrandName => item !== null);
+}
+
 export default function ChannelNameGenerator() {
     const [niche, setNiche] = useState("");
     const [tone, setTone] = useState("fun");
@@ -78,47 +121,59 @@ export default function ChannelNameGenerator() {
                 }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (data.error) {
-                setError(data.error);
+            if (!response.ok || !data || data.error) {
+                setError(
+                    data?.error ||
+                        (response.status === 503
+                            ? "AI generation is temporarily unavailable. Please try again shortly."
+                            : "Failed to generate names. Please try again.")
+                );
                 return;
             }
 
-            // Success! Increment usage
-            increment("youtube-channel-name-generator");
-
-            // Handle both legacy string arrays (fallback) and new object arrays
-            // We can safely parse the result, then check the structure
-            let parsed: unknown;
-            try {
-                const resultStr = data.result.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
-                parsed = JSON.parse(resultStr);
-            } catch {
-                setError("Failed to parse names");
+            // Handle both stringified JSON (possibly fenced) and pre-parsed object payloads
+            let parsed: unknown = null;
+            if (typeof data.result === "string") {
+                try {
+                    const resultStr = data.result.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
+                    if (resultStr) {
+                        parsed = JSON.parse(resultStr);
+                    }
+                } catch {
+                    setError("Failed to parse generated channel names. Please try again.");
+                    return;
+                }
+            } else if (data.result && typeof data.result === "object" && !Array.isArray(data.result)) {
+                parsed = data.result;
+            } else {
+                setError("Invalid response format from AI generator. Please try again.");
                 return;
             }
 
-            // Normalizing data: if it's old string[], convert to mock objects
+            // Normalize and validate category entries before rendering or consuming credits
             const normalized: ChannelNameResults = {};
-            if (typeof parsed === "object" && parsed !== null) {
+            if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
                 Object.keys(parsed).forEach(key => {
-                    const val = (parsed as Record<string, unknown>)[key];
-                    if (Array.isArray(val)) {
-                        if (typeof val[0] === 'string') {
-                            normalized[key] = val.map((s: string) => ({
-                                name: s,
-                                vibe: "Classic",
-                                score: 85,
-                                reason: "Standard generated name"
-                            }));
-                        } else {
-                            normalized[key] = val as BrandName[]; // It's already the new BrandName[] format
-                        }
+                    const cleaned = normalizeBrandList((parsed as Record<string, unknown>)[key]);
+                    if (cleaned.length > 0) {
+                        normalized[key] = cleaned;
                     }
                 });
             }
 
+            const renderedCount = categoryInfo.reduce(
+                (sum, cat) => sum + (normalized[cat.key]?.length ?? 0),
+                0
+            );
+            if (renderedCount === 0) {
+                setError("No channel names were returned. Please try again.");
+                return;
+            }
+
+            // Success! Increment usage only after verified non-empty results
+            increment("youtube-channel-name-generator");
             setNames(normalized);
 
             // Save to Cloud History
@@ -142,13 +197,19 @@ export default function ChannelNameGenerator() {
 
     const getAllNames = () => {
         if (!names) return [];
-        return Object.values(names).flat().map(n => n.name);
+        return categoryInfo.flatMap(cat => names[cat.key] || []).map(n => n.name);
     };
 
     const checkAvailability = (name: string) => {
-        const cleanName = name.replace(/\s+/g, "").toLowerCase();
-        window.open(`https://www.youtube.com/@${cleanName}`, "_blank");
+        const cleanName = name.replace(/[^a-zA-Z0-9._-]/g, "").toLowerCase();
+        if (!cleanName) return;
+        window.open(`https://www.youtube.com/@${cleanName}`, "_blank", "noopener,noreferrer");
     };
+
+    const activeStylesCount = names
+        ? categoryInfo.filter(cat => (names[cat.key]?.length ?? 0) > 0).length
+        : 0;
+    const totalNamesCount = getAllNames().length;
 
     return (
         <ToolPageLayout
@@ -167,7 +228,15 @@ export default function ChannelNameGenerator() {
                             label="Your Niche / Content Topic"
                             placeholder="e.g., Coding for kids, Vegan Meal Prep, Retro Tech"
                             value={niche}
-                            onChange={(e) => setNiche(e.target.value)}
+                            onChange={(e) => {
+                                setNiche(e.target.value);
+                                if (error) setError("");
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && !loading) {
+                                    void handleGenerate();
+                                }
+                            }}
                         />
                     </div>
                     <Select
@@ -222,7 +291,9 @@ export default function ChannelNameGenerator() {
                                 <h3 className="text-xl font-bold text-slate-900">
                                     Your Brand Portfolio
                                 </h3>
-                                <p className="text-sm text-slate-600">15 curated names across 5 styles</p>
+                                <p className="text-sm text-slate-600">
+                                    {totalNamesCount} curated {totalNamesCount === 1 ? "name" : "names"} across {activeStylesCount} {activeStylesCount === 1 ? "style" : "styles"}
+                                </p>
                             </div>
                             <CopyButton
                                 text={getAllNames().join("\n")}
@@ -239,11 +310,11 @@ export default function ChannelNameGenerator() {
 
                                 const Icon = cat.icon;
                                 const colorClasses: Record<string, string> = {
-                                    blue: "from-blue-500 to-cyan-500 bg-blue-50",
-                                    purple: "from-purple-500 to-emerald-500 bg-purple-50",
-                                    yellow: "from-yellow-500 to-orange-500 bg-yellow-50",
-                                    pink: "from-emerald-500 to-rose-500 bg-pink-50",
-                                    green: "from-green-500 to-emerald-500 bg-green-50",
+                                    blue: "from-blue-700 to-cyan-700",
+                                    purple: "from-purple-700 to-indigo-700",
+                                    yellow: "from-amber-700 to-orange-700",
+                                    pink: "from-rose-700 to-pink-700",
+                                    green: "from-emerald-700 to-green-700",
                                 };
 
                                 return (
@@ -252,7 +323,7 @@ export default function ChannelNameGenerator() {
                                             <div className="flex items-center gap-2 text-white">
                                                 <Icon className="w-5 h-5" />
                                                 <span className="font-bold text-lg">{cat.label}</span>
-                                                <span className="text-white/80 text-sm hidden sm:inline">— {cat.desc}</span>
+                                                <span className="text-white/95 text-sm hidden sm:inline">— {cat.desc}</span>
                                             </div>
                                         </div>
 
@@ -263,10 +334,10 @@ export default function ChannelNameGenerator() {
                                                     className="group relative bg-slate-50 hover:bg-white hover:shadow-md border border-transparent hover:border-slate-200 rounded-xl p-4 transition-all duration-200"
                                                 >
                                                     <div className="flex justify-between items-start mb-2">
-                                                        <span className="inline-block px-2 py-0.5 rounded text-[11px] uppercase font-bold tracking-wide bg-slate-200 text-slate-600">
+                                                        <span className="inline-block px-2 py-0.5 rounded text-[11px] uppercase font-bold tracking-wide bg-slate-200 text-slate-700">
                                                             {item.vibe}
                                                         </span>
-                                                        <span className="text-xs font-bold text-green-500">
+                                                        <span className="text-xs font-bold text-emerald-700">
                                                             Score: {item.score}
                                                         </span>
                                                     </div>

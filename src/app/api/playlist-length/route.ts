@@ -9,6 +9,369 @@ import {
 } from "@/lib/youtubeApiClient";
 import { verifyOrigin } from "@/lib/verifyOrigin";
 
+function decodeHtmlEntities(text: string): string {
+    return text
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&#(\d+);/g, (_, num) => {
+            const code = Number(num);
+            return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+        });
+}
+
+function extractPlaylistId(query: string): string {
+    const trimmed = query.trim();
+    if (
+        trimmed.includes("youtube.com") ||
+        trimmed.includes("youtu.be") ||
+        trimmed.includes("list=")
+    ) {
+        try {
+            const withProtocol = /^https?:\/\//i.test(trimmed)
+                ? trimmed
+                : trimmed.startsWith("//")
+                  ? `https:${trimmed}`
+                  : `https://${trimmed}`;
+            const urlParams = new URL(withProtocol).searchParams;
+            const listParam = urlParams.get("list");
+            if (listParam) return listParam.trim();
+        } catch {
+            // Fall through to regex extraction
+        }
+        const listMatch = trimmed.match(/[?&]list=([A-Za-z0-9_-]{10,50})/i);
+        if (listMatch?.[1]) return listMatch[1];
+    }
+    return trimmed;
+}
+
+function extractJsonObjectAfterMarker(html: string, markers: string[]): unknown | null {
+    for (const marker of markers) {
+        const idx = html.indexOf(marker);
+        if (idx === -1) continue;
+        const braceStart = html.indexOf("{", idx + marker.length);
+        if (braceStart === -1) continue;
+
+        let depth = 0;
+        let inString = false;
+        let escaped = false;
+
+        for (let i = braceStart; i < html.length; i++) {
+            const ch = html[i];
+            if (escaped) {
+                escaped = false;
+                continue;
+            }
+            if (ch === "\\" && inString) {
+                escaped = true;
+                continue;
+            }
+            if (ch === '"') {
+                inString = !inString;
+                continue;
+            }
+            if (!inString) {
+                if (ch === "{") depth++;
+                else if (ch === "}") {
+                    depth--;
+                    if (depth === 0) {
+                        const rawJson = html.slice(braceStart, i + 1);
+                        try {
+                            return JSON.parse(rawJson);
+                        } catch {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return null;
+}
+
+function parseClockDuration(text: string | undefined): number {
+    if (!text || typeof text !== "string") return 0;
+    const parts = text
+        .trim()
+        .split(":")
+        .map((p) => Number.parseInt(p, 10));
+    if (parts.some((n) => !Number.isFinite(n) || n < 0)) return 0;
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    if (parts.length === 1) return parts[0];
+    return 0;
+}
+
+function collectPlaylistVideosFromNode(
+    node: unknown,
+    seenIds: Set<string>,
+): { durations: number[]; continuationToken: string | null; firstThumbnail: string } {
+    const durations: number[] = [];
+    let continuationToken: string | null = null;
+    let firstThumbnail = "";
+
+    const visit = (cur: unknown) => {
+        if (!cur || typeof cur !== "object") return;
+        if (Array.isArray(cur)) {
+            for (const item of cur) visit(item);
+            return;
+        }
+        const obj = cur as Record<string, unknown>;
+
+        if (obj.playlistVideoRenderer && typeof obj.playlistVideoRenderer === "object") {
+            const r = obj.playlistVideoRenderer as {
+                videoId?: string;
+                lengthSeconds?: string;
+                lengthText?: { simpleText?: string; runs?: Array<{ text?: string }> };
+                thumbnail?: { thumbnails?: Array<{ url?: string }> };
+            };
+            const vid = typeof r.videoId === "string" ? r.videoId : "";
+            if (!vid || !seenIds.has(vid)) {
+                if (vid) seenIds.add(vid);
+                const lenSec = r.lengthSeconds ? Number.parseInt(r.lengthSeconds, 10) : 0;
+                const clockText = r.lengthText?.simpleText || r.lengthText?.runs?.[0]?.text;
+                const sec = Number.isFinite(lenSec) && lenSec > 0 ? lenSec : parseClockDuration(clockText);
+                durations.push(sec);
+                if (!firstThumbnail) {
+                    const thumbs = r.thumbnail?.thumbnails;
+                    firstThumbnail =
+                        thumbs?.[thumbs.length - 1]?.url ||
+                        thumbs?.[0]?.url ||
+                        (vid ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : "");
+                }
+            }
+        }
+
+        if (
+            !continuationToken &&
+            obj.continuationItemRenderer &&
+            typeof obj.continuationItemRenderer === "object"
+        ) {
+            const c = obj.continuationItemRenderer as {
+                continuationEndpoint?: { continuationCommand?: { token?: string } };
+            };
+            const token = c.continuationEndpoint?.continuationCommand?.token;
+            if (typeof token === "string" && token) {
+                continuationToken = token;
+            }
+        }
+
+        for (const val of Object.values(obj)) {
+            if (val && typeof val === "object") {
+                visit(val);
+            }
+        }
+    };
+
+    visit(node);
+    return { durations, continuationToken, firstThumbnail };
+}
+
+async function fetchPlaylistViaPublicHtml(playlistId: string): Promise<NextResponse> {
+    const url = `https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`;
+    let html = "";
+    let finalUrl = url;
+
+    try {
+        const resp = await fetch(url, {
+            headers: {
+                "User-Agent":
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+                "Accept-Language": "en-US,en;q=0.9",
+            },
+            redirect: "follow",
+            signal: AbortSignal.timeout(10_000),
+        });
+
+        if (resp.status === 404) {
+            return NextResponse.json(
+                { error: "Playlist not found or private" },
+                { status: 404 },
+            );
+        }
+        if (!resp.ok) {
+            return NextResponse.json(
+                { error: "Playlist lookup is temporarily unavailable. Please try again later." },
+                { status: 503 },
+            );
+        }
+        finalUrl = resp.url || url;
+        html = await resp.text();
+    } catch {
+        return NextResponse.json(
+            { error: "Playlist lookup is temporarily unavailable. Please try again later." },
+            { status: 503 },
+        );
+    }
+
+    if (
+        finalUrl.includes("consent.youtube.com") ||
+        finalUrl.includes("consent.google.com") ||
+        html.includes("Before you continue to YouTube") ||
+        html.includes("Our systems have detected unusual traffic")
+    ) {
+        return NextResponse.json(
+            { error: "Playlist lookup is temporarily unavailable. Please try again later." },
+            { status: 503 },
+        );
+    }
+
+    const initialData = extractJsonObjectAfterMarker(html, [
+        "var ytInitialData = ",
+        'window["ytInitialData"] = ',
+        "ytInitialData = ",
+    ]) as {
+        alerts?: Array<{ alertRenderer?: { text?: { simpleText?: string; runs?: Array<{ text?: string }> } } }>;
+        metadata?: { playlistMetadataRenderer?: { title?: string } };
+        header?: {
+            playlistHeaderRenderer?: {
+                title?: { simpleText?: string; runs?: Array<{ text?: string }> };
+                ownerText?: { runs?: Array<{ text?: string }> };
+                subtitle?: { runs?: Array<{ text?: string }> };
+            };
+        };
+        microformat?: {
+            microformatDataRenderer?: {
+                title?: string;
+                thumbnail?: { thumbnails?: Array<{ url?: string }> };
+            };
+        };
+    } | null;
+
+    if (!initialData) {
+        return NextResponse.json(
+            { error: "Playlist lookup is temporarily unavailable. Please try again later." },
+            { status: 503 },
+        );
+    }
+
+    const seenIds = new Set<string>();
+    const initialCollected = collectPlaylistVideosFromNode(initialData, seenIds);
+
+    const alertText = (initialData.alerts || [])
+        .map(
+            (a) =>
+                a.alertRenderer?.text?.simpleText ||
+                (a.alertRenderer?.text?.runs || []).map((r) => r.text || "").join(""),
+        )
+        .join(" ")
+        .toLowerCase();
+
+    if (
+        initialCollected.durations.length === 0 &&
+        (alertText.includes("does not exist") ||
+            alertText.includes("doesn't exist") ||
+            alertText.includes("private") ||
+            alertText.includes("unavailable"))
+    ) {
+        return NextResponse.json(
+            { error: "Playlist not found or private" },
+            { status: 404 },
+        );
+    }
+
+    const ogTitle = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i)?.[1];
+    const ogImage = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i)?.[1];
+
+    const headerTitle =
+        initialData.metadata?.playlistMetadataRenderer?.title ||
+        initialData.header?.playlistHeaderRenderer?.title?.simpleText ||
+        (initialData.header?.playlistHeaderRenderer?.title?.runs || [])
+            .map((r) => r.text || "")
+            .join("") ||
+        initialData.microformat?.microformatDataRenderer?.title ||
+        (ogTitle ? decodeHtmlEntities(ogTitle) : "");
+
+    const channelTitle =
+        initialData.header?.playlistHeaderRenderer?.ownerText?.runs?.[0]?.text ||
+        initialData.header?.playlistHeaderRenderer?.subtitle?.runs?.[0]?.text ||
+        "YouTube Creator";
+
+    const thumbnail =
+        initialData.microformat?.microformatDataRenderer?.thumbnail?.thumbnails?.[0]?.url ||
+        ogImage ||
+        initialCollected.firstThumbnail ||
+        "";
+
+    if (!headerTitle && initialCollected.durations.length === 0) {
+        return NextResponse.json(
+            { error: "Playlist lookup is temporarily unavailable. Please try again later." },
+            { status: 503 },
+        );
+    }
+
+    let totalSeconds = initialCollected.durations.reduce((acc, s) => acc + s, 0);
+    let videoCount = initialCollected.durations.length;
+    let continuationToken = initialCollected.continuationToken;
+    const maxVideos = 500;
+
+    // Best-effort continuation for playlists > 100 videos
+    const innertubeKeyMatch = html.match(/"INNERTUBE_API_KEY"\s*:\s*"([^"]+)"/);
+    const innertubeKey = innertubeKeyMatch?.[1];
+    let continuationSteps = 0;
+
+    while (continuationToken && innertubeKey && videoCount < maxVideos && continuationSteps < 4) {
+        continuationSteps++;
+        try {
+            const contResp = await fetch(
+                `https://www.youtube.com/youtubei/v1/browse?key=${encodeURIComponent(innertubeKey)}`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "User-Agent":
+                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+                    },
+                    body: JSON.stringify({
+                        context: {
+                            client: {
+                                clientName: "WEB",
+                                clientVersion: "2.20240901.00.00",
+                            },
+                        },
+                        continuation: continuationToken,
+                    }),
+                    signal: AbortSignal.timeout(8_000),
+                },
+            );
+            if (!contResp.ok) break;
+            const contJson = await contResp.json();
+            const nextPage = collectPlaylistVideosFromNode(contJson, seenIds);
+            if (nextPage.durations.length === 0) break;
+            for (const sec of nextPage.durations) {
+                if (videoCount >= maxVideos) break;
+                totalSeconds += sec;
+                videoCount++;
+            }
+            continuationToken = nextPage.continuationToken;
+        } catch {
+            break;
+        }
+    }
+
+    return NextResponse.json(
+        {
+            playlistInfo: {
+                title: headerTitle || "YouTube Playlist",
+                thumbnail,
+                channelTitle,
+            },
+            videoCount,
+            totalSeconds,
+            averageSeconds: videoCount > 0 ? Math.round(totalSeconds / videoCount) : 0,
+            fallback: true,
+            partial: Boolean(continuationToken),
+        },
+        {
+            headers: {
+                "Cache-Control": "s-maxage=3600, stale-while-revalidate=86400",
+            },
+        },
+    );
+}
+
 export async function POST(req: Request) {
     try {
         const originCheck = verifyOrigin(req);
@@ -39,23 +402,7 @@ export async function POST(req: Request) {
             );
         }
 
-        if (getConfiguredYouTubeApiKeys().length === 0) {
-            return NextResponse.json(
-                { error: "Server configuration error" },
-                { status: 500 }
-            );
-        }
-
-        // Extract playlist ID — handle both full URLs and raw IDs
-        let playlistId = query;
-        try {
-            const urlParams = new URL(query).searchParams;
-            if (urlParams.has("list")) {
-                playlistId = urlParams.get("list")!;
-            }
-        } catch {
-            // Not a valid URL — treat `query` as a raw playlist ID
-        }
+        const playlistId = extractPlaylistId(query);
 
         if (!playlistId) {
             return NextResponse.json(
@@ -70,6 +417,10 @@ export async function POST(req: Request) {
                 { error: "Invalid playlist ID format" },
                 { status: 400 }
             );
+        }
+
+        if (getConfiguredYouTubeApiKeys().length === 0) {
+            return fetchPlaylistViaPublicHtml(playlistId);
         }
 
         let totalSeconds = 0;
@@ -92,9 +443,12 @@ export async function POST(req: Request) {
         });
 
         if (!playlistRes.ok) {
+            if (playlistRes.quotaExhausted || playlistRes.status >= 500 || playlistRes.status === 429) {
+                return fetchPlaylistViaPublicHtml(playlistId);
+            }
             return NextResponse.json(
-                { error: "YouTube API error" },
-                { status: playlistRes.status }
+                { error: "Playlist not found or private" },
+                { status: playlistRes.status === 400 || playlistRes.status === 404 ? 404 : playlistRes.status }
             );
         }
         const playlistData = playlistRes.data;
@@ -127,8 +481,11 @@ export async function POST(req: Request) {
                 );
 
             if (!itemsRes.ok) {
+                if (itemsRes.quotaExhausted || itemsRes.status >= 500 || itemsRes.status === 429) {
+                    return fetchPlaylistViaPublicHtml(playlistId);
+                }
                 return NextResponse.json(
-                    { error: "YouTube API error" },
+                    { error: "Playlist not found or private" },
                     { status: itemsRes.status }
                 );
             }
@@ -147,8 +504,11 @@ export async function POST(req: Request) {
             });
 
             if (!videosRes.ok) {
+                if (videosRes.quotaExhausted || videosRes.status >= 500 || videosRes.status === 429) {
+                    return fetchPlaylistViaPublicHtml(playlistId);
+                }
                 return NextResponse.json(
-                    { error: "YouTube API error" },
+                    { error: "Playlist lookup failed" },
                     { status: videosRes.status }
                 );
             }
@@ -185,8 +545,8 @@ export async function POST(req: Request) {
     } catch (error) {
         console.error("Playlist API error:", error);
         return NextResponse.json(
-            { error: "Internal server error" },
-            { status: 500 }
+            { error: "Playlist lookup is temporarily unavailable. Please try again later." },
+            { status: 503 }
         );
     }
 }

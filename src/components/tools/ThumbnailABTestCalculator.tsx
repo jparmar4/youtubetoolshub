@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
 import { parseCalculatorInput } from "@/lib/calculator-input";
+import { toast } from "@/components/ui/Toast";
 import {
   FaExclamationTriangle,
   FaQuestionCircle,
@@ -41,61 +42,92 @@ export default function ThumbnailABTestCalculator() {
 
   const [copied, setCopied] = useState<boolean>(false);
 
-  const results = useMemo(() => {
+  const calculation = useMemo(() => {
     const impA = parseCalculatorInput(impAInput);
     const clicksA = parseCalculatorInput(clicksAInput);
 
     const impB = parseCalculatorInput(impBInput);
     const clicksB = parseCalculatorInput(clicksBInput);
 
-    if (impA <= 0 || impB <= 0 || clicksA < 0 || clicksB < 0) return null;
+    const impC = includeVariantC ? parseCalculatorInput(impCInput) : 0;
+    const clicksC = includeVariantC ? parseCalculatorInput(clicksCInput) : 0;
 
-    const ctrA = (clicksA / impA) * 100;
-    const ctrB = (clicksB / impB) * 100;
+    const activeInputs = [
+      { label: nameA.trim() || "Variant A", imp: impA, clicks: clicksA },
+      { label: nameB.trim() || "Variant B", imp: impB, clicks: clicksB },
+      ...(includeVariantC
+        ? [{ label: nameC.trim() || "Variant C", imp: impC, clicks: clicksC }]
+        : []),
+    ];
 
-    // Two-proportion Z-test between A and B
-    const p1 = clicksA / impA;
-    const p2 = clicksB / impB;
-    const pooledP = (clicksA + clicksB) / (impA + impB);
-    const se = Math.sqrt(pooledP * (1 - pooledP) * (1 / impA + 1 / impB));
+    for (const v of activeInputs) {
+      if (!Number.isFinite(v.imp) || !Number.isFinite(v.clicks)) {
+        return {
+          error: `Enter valid numeric impressions and clicks for ${v.label} (e.g., 25000 or 25k).`,
+          results: null,
+        };
+      }
+      if (v.imp <= 0) {
+        return {
+          error: `Impressions must be greater than 0 for ${v.label}.`,
+          results: null,
+        };
+      }
+      if (v.clicks < 0) {
+        return {
+          error: `Clicks cannot be negative for ${v.label}.`,
+          results: null,
+        };
+      }
+      if (v.clicks > v.imp) {
+        return {
+          error: `Clicks (${v.clicks.toLocaleString()}) cannot exceed impressions (${v.imp.toLocaleString()}) for ${v.label}.`,
+          results: null,
+        };
+      }
+    }
+
+    const variantsWithCtr = activeInputs.map((v) => ({
+      ...v,
+      ctr: (v.clicks / v.imp) * 100,
+    }));
+
+    const ranked = [...variantsWithCtr].sort((a, b) => b.ctr - a.ctr);
+    const leader = ranked[0];
+    const runnerUp = ranked[1];
+
+    // Two-proportion Z-test between leader and runner-up across all active variants
+    const pRunner = runnerUp.clicks / runnerUp.imp;
+    const pLeader = leader.clicks / leader.imp;
+    const pooledP = (runnerUp.clicks + leader.clicks) / (runnerUp.imp + leader.imp);
+    const se = Math.sqrt(
+      Math.max(0, pooledP * (1 - pooledP) * (1 / runnerUp.imp + 1 / leader.imp)),
+    );
 
     let zScore = 0;
     let pValue = 1;
     let confidence = 0;
 
     if (se > 0) {
-      zScore = (p2 - p1) / se;
-      const oneTailed = normalCdf(Math.abs(zScore));
+      zScore = (pLeader - pRunner) / se;
+      const oneTailed = Math.max(0, 1 - normalCdf(Math.abs(zScore)));
       pValue = Math.min(1, oneTailed * 2);
       confidence = +((1 - pValue) * 100).toFixed(1);
     }
 
-    const ctrDiff = +(ctrB - ctrA).toFixed(2);
-    const relativeLift = ctrA > 0 ? +(((ctrB - ctrA) / ctrA) * 100).toFixed(1) : 0;
+    const ctrDiff = +(leader.ctr - runnerUp.ctr).toFixed(2);
+    const relativeLift =
+      runnerUp.ctr > 0 ? +(((leader.ctr - runnerUp.ctr) / runnerUp.ctr) * 100).toFixed(1) : 0;
 
     // Estimated sample size required for 95% confidence (alpha 0.05, power 0.80)
-    const delta = Math.abs(p1 - p2);
+    const delta = Math.abs(pLeader - pRunner);
     let sampleSizeNeededPerVariant = 0;
     let impressionsRemaining = 0;
 
     if (delta > 0.0001) {
       sampleSizeNeededPerVariant = Math.round((16 * pooledP * (1 - pooledP)) / (delta * delta));
-      const currentMin = Math.min(impA, impB);
+      const currentMin = Math.min(leader.imp, runnerUp.imp);
       impressionsRemaining = Math.max(0, sampleSizeNeededPerVariant - currentMin);
-    }
-
-    // Additional Variant C analysis if enabled
-    let ctrC = 0;
-    let winnerName = nameB;
-    if (ctrA > ctrB) winnerName = nameA;
-
-    if (includeVariantC) {
-      const impC = parseCalculatorInput(impCInput);
-      const clicksC = parseCalculatorInput(clicksCInput);
-      if (impC > 0 && clicksC >= 0) {
-        ctrC = (clicksC / impC) * 100;
-        if (ctrC > Math.max(ctrA, ctrB)) winnerName = nameC;
-      }
     }
 
     // Verdict determination
@@ -107,47 +139,75 @@ export default function ThumbnailABTestCalculator() {
     }
 
     // Extra views per 100k impressions
-    const extraViewsPer100k = Math.round(Math.abs(ctrDiff / 100) * 100000);
+    const extraViewsPer100k = Math.round(((leader.ctr - runnerUp.ctr) / 100) * 100000);
 
     return {
-      impA,
-      clicksA,
-      ctrA: +ctrA.toFixed(2),
-      impB,
-      clicksB,
-      ctrB: +ctrB.toFixed(2),
-      ctrC: +ctrC.toFixed(2),
-      ctrDiff,
-      relativeLift,
-      zScore: +zScore.toFixed(3),
-      pValue: +pValue.toFixed(4),
-      confidence,
-      winnerName,
-      verdict,
-      sampleSizeNeededPerVariant,
-      impressionsRemaining,
-      extraViewsPer100k,
+      error: null,
+      results: {
+        impA,
+        clicksA,
+        ctrA: +variantsWithCtr[0].ctr.toFixed(2),
+        impB,
+        clicksB,
+        ctrB: +variantsWithCtr[1].ctr.toFixed(2),
+        impC,
+        clicksC,
+        ctrC: includeVariantC && variantsWithCtr[2] ? +variantsWithCtr[2].ctr.toFixed(2) : 0,
+        ctrDiff,
+        relativeLift,
+        zScore: +zScore.toFixed(3),
+        pValue: +pValue.toFixed(4),
+        confidence,
+        winnerName: leader.label,
+        runnerUpName: runnerUp.label,
+        verdict,
+        sampleSizeNeededPerVariant,
+        impressionsRemaining,
+        extraViewsPer100k,
+      },
     };
   }, [impAInput, clicksAInput, impBInput, clicksBInput, impCInput, clicksCInput, nameA, nameB, nameC, includeVariantC]);
 
-  const handleCopySummary = () => {
+  const results = calculation.results;
+  const validationError = calculation.error;
+
+  const handleCopySummary = async () => {
     if (!results) return;
+    const variantLines = [
+      `- ${nameA}: ${results.ctrA}% CTR (${results.clicksA.toLocaleString()} / ${results.impA.toLocaleString()})`,
+      `- ${nameB}: ${results.ctrB}% CTR (${results.clicksB.toLocaleString()} / ${results.impB.toLocaleString()})`,
+      ...(includeVariantC
+        ? [`- ${nameC}: ${results.ctrC}% CTR (${results.clicksC.toLocaleString()} / ${results.impC.toLocaleString()})`]
+        : []),
+    ].join("\n");
+
+    const liftDisplay =
+      results.relativeLift > 0
+        ? `+${results.relativeLift}%`
+        : results.ctrDiff > 0
+          ? `+${results.ctrDiff} pts`
+          : "0%";
+
     const summary = `🎯 YouTube Thumbnail A/B Test Verdict:
-- ${nameA}: ${results.ctrA}% CTR (${results.clicksA.toLocaleString()} / ${results.impA.toLocaleString()})
-- ${nameB}: ${results.ctrB}% CTR (${results.clicksB.toLocaleString()} / ${results.impB.toLocaleString()})
-- Confidence Level: ${results.confidence}% (Z: ${results.zScore}, p: ${results.pValue})
+${variantLines}
+- Confidence Level: ${results.confidence}% vs ${results.runnerUpName} (Z: ${results.zScore}, p: ${results.pValue})
 - Verdict: ${results.verdict === "WINNER" ? `Clear Winner: ${results.winnerName}` : `Needs more data (~${results.impressionsRemaining.toLocaleString()} impressions)`}
-- Incremental Lift: ${results.relativeLift > 0 ? `+${results.relativeLift}%` : `${results.relativeLift}%`} (${results.extraViewsPer100k.toLocaleString()} extra views / 100k views)
+- Incremental Lift: ${liftDisplay} vs ${results.runnerUpName} (${results.extraViewsPer100k.toLocaleString()} extra views / 100k views)
 Calculated on youtubetoolshub.com`;
 
-    navigator.clipboard.writeText(summary);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+    try {
+      await navigator.clipboard.writeText(summary);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      toast.error("Copy failed — your browser blocked clipboard access.");
+    }
   };
 
   return (
     <ToolPageLayout
       title="YouTube Thumbnail A/B Test Statistical Significance Calculator"
+      slug="youtube-thumbnail-ab-test-calculator"
       description="Calculate statistical confidence, p-value, and sample size requirements for YouTube Studio Test & Compare thumbnail experiments."
     >
       <form
@@ -291,6 +351,16 @@ Calculated on youtubetoolshub.com`;
         </div>
 
         {/* Statistical Verdict Showcase */}
+        {validationError && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 flex items-center gap-2.5"
+          >
+            <FaExclamationTriangle className="shrink-0 text-red-500" />
+            <span>{validationError}</span>
+          </div>
+        )}
+
         {results && (
           <div className="space-y-5">
             {/* Verdict Header Banner */}
@@ -337,9 +407,11 @@ Calculated on youtubetoolshub.com`;
                     </div>
                     <h3 className="text-lg font-extrabold text-slate-900">
                       {results.verdict === "WINNER"
-                        ? `${results.winnerName} wins with +${results.relativeLift}% higher CTR`
+                        ? results.relativeLift > 0
+                          ? `${results.winnerName} wins with +${results.relativeLift}% higher CTR than ${results.runnerUpName}`
+                          : `${results.winnerName} wins with +${results.ctrDiff} percentage points higher CTR than ${results.runnerUpName}`
                         : results.verdict === "TRENDING"
-                        ? `${results.winnerName} is currently leading, but needs ~${results.impressionsRemaining.toLocaleString()} more impressions`
+                        ? `${results.winnerName} is currently leading ${results.runnerUpName}, but needs ~${results.impressionsRemaining.toLocaleString()} more impressions`
                         : "Neither thumbnail has a statistically detectable edge yet"}
                     </h3>
                   </div>
@@ -347,7 +419,7 @@ Calculated on youtubetoolshub.com`;
 
                 <button
                   type="button"
-                  onClick={handleCopySummary}
+                  onClick={() => void handleCopySummary()}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 transition-colors shadow-2xs self-start sm:self-center shrink-0"
                 >
                   <FaCopy className="w-3.5 h-3.5" />
@@ -361,10 +433,14 @@ Calculated on youtubetoolshub.com`;
               <div className="p-4 rounded-xl bg-white border border-slate-200">
                 <span className="text-xs font-medium text-slate-500 block mb-1">Relative CTR Lift</span>
                 <span className="text-2xl font-extrabold text-purple-600">
-                  {results.relativeLift > 0 ? `+${results.relativeLift}%` : `${results.relativeLift}%`}
+                  {results.relativeLift > 0
+                    ? `+${results.relativeLift}%`
+                    : results.ctrDiff > 0
+                      ? `+${results.ctrDiff} pts`
+                      : "0%"}
                 </span>
                 <span className="text-[11px] text-slate-500 block mt-0.5">
-                  vs {nameA}
+                  vs {results.runnerUpName}
                 </span>
               </div>
 

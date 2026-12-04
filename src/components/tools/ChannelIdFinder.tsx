@@ -6,6 +6,7 @@ import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
 import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
+import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 import { FaSearch, FaSpinner, FaIdCard, FaUser } from "react-icons/fa";
@@ -16,21 +17,52 @@ import YouTubeApiAttribution from "@/components/ui/YouTubeApiAttribution";
 interface ChannelDetails {
     id: string;
     title: string;
-    description: string;
-    customUrl: string;
-    publishedAt: string;
-    thumbnails: {
-        default: { url: string };
-        medium: { url: string };
-        high: { url: string };
+    description?: string;
+    customUrl?: string;
+    publishedAt?: string;
+    thumbnails?: {
+        default?: { url?: string };
+        medium?: { url?: string };
+        high?: { url?: string };
     };
-    statistics: {
-        viewCount: string;
-        subscriberCount: string;
-        videoCount: string;
-        hiddenSubscriberCount: boolean;
+    statistics?: {
+        viewCount?: string | number | null;
+        subscriberCount?: string | number | null;
+        videoCount?: string | number | null;
+        hiddenSubscriberCount?: boolean;
     };
 }
+
+const ALLOWED_IMAGE_HOSTS = new Set([
+    "yt3.ggpht.com",
+    "yt3.googleusercontent.com",
+    "lh3.googleusercontent.com",
+    "i.ytimg.com",
+    "img.youtube.com",
+    "avatars.githubusercontent.com",
+    "placehold.co",
+]);
+
+function isAllowedNextImageUrl(url?: string | null): url is string {
+    if (!url || typeof url !== "string" || !url.trim()) return false;
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === "https:" && ALLOWED_IMAGE_HOSTS.has(parsed.hostname.toLowerCase());
+    } catch {
+        return false;
+    }
+}
+
+const formatStat = (num?: string | number | null): string => {
+    if (num === null || num === undefined) return "—";
+    if (typeof num === "string" && num.trim() === "") return "—";
+    const parsed = typeof num === "number" ? num : Number(num);
+    if (!Number.isFinite(parsed)) return "—";
+    return new Intl.NumberFormat("en-US", {
+        notation: "compact",
+        maximumFractionDigits: 1,
+    }).format(parsed);
+};
 
 const CHANNEL_PRESETS = [
     { label: "📱 @mkbhd", query: "@mkbhd" },
@@ -44,11 +76,13 @@ export default function ChannelIdFinder() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [activePreset, setActivePreset] = useState<string | null>(null);
+    const [avatarError, setAvatarError] = useState(false);
 
     const handleSearch = async (overrideQuery?: string) => {
         const target = (overrideQuery ?? query).trim();
         setError("");
         setChannelData(null);
+        setAvatarError(false);
 
         if (!target) {
             setError("Please enter a channel URL or handle");
@@ -66,22 +100,59 @@ export default function ChannelIdFinder() {
                 body: JSON.stringify({ query: target }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (!response.ok) {
-                setError(data.error || "Failed to fetch channel details");
+            if (!response.ok || !data || data.error) {
+                setError(
+                    data?.error ||
+                        (response.status === 503
+                            ? "Channel lookup is temporarily unavailable. Please try again later."
+                            : "Failed to fetch channel details")
+                );
                 return;
             }
 
-            setChannelData(data);
+            const resolvedId =
+                typeof data.id === "string" && data.id.trim()
+                    ? data.id.trim()
+                    : typeof data.channelId === "string"
+                      ? data.channelId.trim()
+                      : "";
+
+            if (!resolvedId) {
+                setError("Could not resolve Channel ID from the response. Please try again.");
+                return;
+            }
+
+            const resolvedHandle =
+                typeof data.customUrl === "string" && data.customUrl.trim()
+                    ? data.customUrl.trim()
+                    : typeof data.handle === "string" && data.handle.trim()
+                      ? data.handle.trim()
+                      : undefined;
+
+            const normalized: ChannelDetails = {
+                id: resolvedId,
+                title:
+                    typeof data.title === "string" && data.title.trim()
+                        ? data.title.trim()
+                        : "YouTube Channel",
+                description: typeof data.description === "string" ? data.description : undefined,
+                customUrl: resolvedHandle,
+                publishedAt: typeof data.publishedAt === "string" ? data.publishedAt : undefined,
+                thumbnails: data.thumbnails && typeof data.thumbnails === "object" ? data.thumbnails : undefined,
+                statistics: data.statistics && typeof data.statistics === "object" ? data.statistics : undefined,
+            };
+
+            setChannelData(normalized);
 
             // Save to Cloud History
             try {
                 await saveHistory('youtube-channel-id-finder', {
                     query: target,
-                    channelTitle: data.title,
-                    channelId: data.id,
-                    customUrl: data.customUrl
+                    channelTitle: normalized.title,
+                    channelId: normalized.id,
+                    customUrl: normalized.customUrl
                 });
             } catch (error) {
                 console.error("Failed to save to cloud history:", error);
@@ -98,10 +169,7 @@ export default function ChannelIdFinder() {
         channelData?.thumbnails?.high?.url ||
         channelData?.thumbnails?.medium?.url ||
         channelData?.thumbnails?.default?.url;
-
-    const formatNumber = (num: string) => {
-        return new Intl.NumberFormat('en-US', { notation: "compact", maximumFractionDigits: 1 }).format(Number(num));
-    };
+    const canRenderAvatar = isAllowedNextImageUrl(avatarUrl) && !avatarError;
 
     return (
         <ToolPageLayout
@@ -137,6 +205,12 @@ export default function ChannelIdFinder() {
                                 onChange={(e) => {
                                     setQuery(e.target.value);
                                     setActivePreset(null);
+                                    if (error) setError("");
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" && !loading) {
+                                        void handleSearch();
+                                    }
                                 }}
                                 error={error}
                             />
@@ -159,6 +233,8 @@ export default function ChannelIdFinder() {
                     </div>
                 </div>
 
+                {error && <ErrorNotice message={error} onRetry={() => void handleSearch()} />}
+
                 {/* Empty state before first run */}
                 {!loading && !error && !channelData && (
                     <ToolEmptyState
@@ -174,19 +250,22 @@ export default function ChannelIdFinder() {
                         {/* Channel Header Card */}
                         <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
                             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
-                                {avatarUrl && (
                                 <div className="shrink-0">
-                                    <div className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 border-slate-50 shadow-md">
-                                        <Image
-                                            src={avatarUrl}
-                                            alt={`${channelData.title} YouTube Channel profile picture`}
-                                            fill
-                                            sizes="(max-width: 640px) 96px, 128px"
-                                            className="object-cover"
-                                        />
+                                    <div className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 border-slate-50 shadow-md bg-slate-100 flex items-center justify-center">
+                                        {canRenderAvatar ? (
+                                            <Image
+                                                src={avatarUrl}
+                                                alt={`${channelData.title} YouTube Channel profile picture`}
+                                                fill
+                                                sizes="(max-width: 640px) 96px, 128px"
+                                                className="object-cover"
+                                                onError={() => setAvatarError(true)}
+                                            />
+                                        ) : (
+                                            <FaUser aria-hidden="true" className="w-10 h-10 text-slate-400" />
+                                        )}
                                     </div>
                                 </div>
-                                )}
                                 <div className="flex-1 text-center sm:text-left space-y-2">
                                     <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
                                         {channelData.title}
@@ -198,13 +277,24 @@ export default function ChannelIdFinder() {
                                     )}
                                     <div className="flex flex-wrap justify-center sm:justify-start gap-4 mt-2">
                                         <div className="bg-slate-50 px-3 py-1 rounded-lg text-sm text-slate-600">
-                                            <span className="font-bold text-slate-900">{formatNumber(channelData.statistics.subscriberCount)}</span> Subscribers
+                                            <span className="font-bold text-slate-900">
+                                                {channelData.statistics?.hiddenSubscriberCount
+                                                    ? "Hidden"
+                                                    : formatStat(channelData.statistics?.subscriberCount)}
+                                            </span>{" "}
+                                            Subscribers
                                         </div>
                                         <div className="bg-slate-50 px-3 py-1 rounded-lg text-sm text-slate-600">
-                                            <span className="font-bold text-slate-900">{formatNumber(channelData.statistics.videoCount)}</span> Videos
+                                            <span className="font-bold text-slate-900">
+                                                {formatStat(channelData.statistics?.videoCount)}
+                                            </span>{" "}
+                                            Videos
                                         </div>
                                         <div className="bg-slate-50 px-3 py-1 rounded-lg text-sm text-slate-600">
-                                            <span className="font-bold text-slate-900">{formatNumber(channelData.statistics.viewCount)}</span> Views
+                                            <span className="font-bold text-slate-900">
+                                                {formatStat(channelData.statistics?.viewCount)}
+                                            </span>{" "}
+                                            Views
                                         </div>
                                     </div>
                                 </div>

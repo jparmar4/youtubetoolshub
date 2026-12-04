@@ -2,6 +2,35 @@ import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimit, getRequestIp } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
 
+function isDbConfigured(): boolean {
+  const connectionUrl = process.env.MYSQL_URL || process.env.DATABASE_URL;
+  if (connectionUrl && connectionUrl.startsWith("mysql://")) {
+    return true;
+  }
+  const host = process.env.MYSQL_HOST || process.env.DB_HOST;
+  const user = process.env.MYSQL_USER || process.env.DB_USER;
+  const password = process.env.MYSQL_PASSWORD || process.env.DB_PASSWORD;
+  const database = process.env.MYSQL_DATABASE || process.env.DB_NAME;
+  return Boolean(host && user && password && database);
+}
+
+function isDbUnavailableError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const err = error as { message?: unknown; code?: unknown };
+  const msg = typeof err.message === "string" ? err.message : "";
+  const code = typeof err.code === "string" ? err.code : "";
+  if (msg.includes("Database not configured")) return true;
+  return (
+    code === "ECONNREFUSED" ||
+    code === "ETIMEDOUT" ||
+    code === "ENOTFOUND" ||
+    code === "EAI_AGAIN" ||
+    code === "PROTOCOL_CONNECTION_LOST" ||
+    code === "ECONNRESET" ||
+    code === "ER_ACCESS_DENIED_ERROR"
+  );
+}
+
 export async function POST(request: NextRequest) {
   try {
     const ip = getRequestIp(request.headers);
@@ -14,10 +43,10 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json().catch(() => null);
-    if (!body) {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
-    const { email } = body;
+    const { email } = body as { email?: unknown };
 
     // Validate email
     if (!email || typeof email !== "string") {
@@ -27,15 +56,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const normalizedEmail = email.toLowerCase().trim();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!emailRegex.test(normalizedEmail)) {
       return NextResponse.json(
         { error: "Invalid email format" },
         { status: 400 },
       );
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
     if (normalizedEmail.length > 254) {
       return NextResponse.json(
         { error: "Email address is too long" },
@@ -43,12 +72,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!isDbConfigured()) {
+      return NextResponse.json(
+        { error: "Newsletter signup is temporarily unavailable. Please try again later." },
+        { status: 503 },
+      );
+    }
+
     // Check for duplicates directly in MySQL (the single durable store).
     try {
-      const existing = await db.sql`
+      const { rows: existing } = await db.sql<{ email: string }>`
         SELECT email FROM newsletter_subscribers WHERE email = ${normalizedEmail} LIMIT 1
       `;
-      if (Array.isArray(existing) && existing.length > 0) {
+      if (existing.length > 0) {
         return NextResponse.json(
           { message: "You're already subscribed! Check your inbox for our latest tips." },
           { status: 200 },
@@ -56,10 +92,16 @@ export async function POST(request: NextRequest) {
       }
     } catch (dbErr) {
       console.error("[Newsletter] Duplicate check error:", dbErr);
+      if (isDbUnavailableError(dbErr)) {
+        return NextResponse.json(
+          { error: "Newsletter signup is temporarily unavailable. Please try again later." },
+          { status: 503 },
+        );
+      }
       // Fall through — INSERT IGNORE below still prevents duplicates.
     }
 
-    const source = (request.headers.get("referer") || "direct").slice(0, 500);
+    const source = (request.headers.get("referer") || "direct").slice(0, 255);
 
     // Persist to MySQL (INSERT IGNORE guards against duplicate-key races).
     await db.sql`
@@ -73,6 +115,12 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     console.error("[Newsletter] Error:", error);
+    if (isDbUnavailableError(error)) {
+      return NextResponse.json(
+        { error: "Newsletter signup is temporarily unavailable. Please try again later." },
+        { status: 503 },
+      );
+    }
     return NextResponse.json(
       { error: "Something went wrong. Please try again." },
       { status: 500 },

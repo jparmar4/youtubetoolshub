@@ -37,6 +37,8 @@ export interface ToolShellProps {
   subtitle: ReactNode;
   /** Optional right-hand header controls (<ToolFavoriteButton />, trackers) */
   headerRight?: ReactNode;
+  /** Optional footer strip inside hero <header> (e.g. trust pills) */
+  headerFooter?: ReactNode;
   /** Interactive studio chrome bar title */
   consoleTitle: string;
   /** Optional icon inside console header bar */
@@ -83,6 +85,7 @@ export default function ToolShell({
   title,
   subtitle,
   headerRight,
+  headerFooter,
   consoleTitle,
   consoleIcon,
   consoleIconColorClass = "text-emerald-300",
@@ -150,6 +153,7 @@ export default function ToolShell({
                       <div className="shrink-0 sm:pt-1">{headerRight}</div>
                     )}
                   </div>
+                  {headerFooter}
                 </header>
 
                 {/* Interactive Workspace Console — immediately above the fold */}

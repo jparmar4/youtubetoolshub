@@ -5315,7 +5315,7 @@ Your video editor is just one piece of the YouTube content creation puzzle. Here
 -**[YouTube Engagement Rate Calculator](/tools/youtube-engagement-rate-calculator)**— Track your performance metrics
 -**[YouTube Channel Audit](/tools/youtube-channel-audit)**— Get a comprehensive channel health check
 
-Don't just edit—optimize your entire workflow. Explore all [52 free YouTube tools](/tools) on YouTube Tools Hub.
+Don't just edit—optimize your entire workflow. Explore our [full suite of free YouTube tools](/tools) on YouTube Tools Hub.
 
 ---
 
@@ -6387,7 +6387,7 @@ Ready to level up your YouTube game? Explore our complete [collection of AI tool
   {
     slug: "youtube-memberships-pricing-setup-guide",
     title: "YouTube Channel Memberships: Pricing & Setup Guide (2026)",
-    seoTitle: "YouTube Channel Memberships (2026): 70/30 Split & Pricing",
+    seoTitle: "YouTube Channel Memberships Pricing, iOS Fees & Setup (2026)",
     excerpt:
       "The definitive guide to YouTube channel memberships pricing, setup, eligibility, and revenue strategy. Learn how to create up to 6 membership tiers, set optimal pricing for Tier 1 audiences, and maximize recurring revenue from your most loyal fans in 2026.",
     date: "Feb 14, 2026",
@@ -6396,7 +6396,7 @@ Ready to level up your YouTube game? Explore our complete [collection of AI tool
     author: "Jitu",
     authorRole: "Founder & Author",
     readTime: "24 min read",
-    metaDescription: "YouTube Channel Memberships keep a 70/30 revenue split ($0.99–$49.99 tiers, unlocked at 500 subs). Compare Patreon vs YouTube fees, perks, and setup.",
+    metaDescription: "Price YouTube Channel Memberships for maximum take-home pay. See tier benchmarks, Apple 30% iOS fee math, Patreon comparisons, and our 2026 setup checklist.",
     keywords: [
       "youtube memberships pricing",
       "youtube channel memberships",

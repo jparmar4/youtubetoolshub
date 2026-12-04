@@ -1,13 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { FaExternalLinkAlt, FaLink, FaLock, FaPlayCircle, FaUserCheck } from "react-icons/fa";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import Button from "@/components/ui/Button";
-import LimitReachedModal from "@/components/ui/LimitReachedModal";
-import UsageBanner from "@/components/ui/UsageBanner";
-import { useUsage } from "@/hooks/useUsage";
 
 type Intent = "own-video" | "offline" | "reuse" | "share";
 
@@ -59,13 +55,10 @@ const intentButtons: { id: Intent; icon: React.ReactNode; label: string; descrip
 export default function VideoDownloadOptionsGuide() {
     const [intent, setIntent] = useState<Intent>("own-video");
     const [revealedIntent, setRevealedIntent] = useState<Intent | null>(null);
-    const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
     const selected = revealedIntent ? options[revealedIntent] : null;
 
     const revealOption = () => {
-        if (!checkLimit("youtube-video-download-options")) return;
         setRevealedIntent(intent);
-        increment("youtube-video-download-options");
     };
 
     return (
@@ -75,9 +68,6 @@ export default function VideoDownloadOptionsGuide() {
             description="Choose your goal and get a policy-safe YouTube option. This guide does not fetch, extract, or store video files."
         >
             <div className="space-y-8">
-                <UsageBanner toolSlug="youtube-video-download-options" />
-                <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
-
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
                     This tool is an official-options guide. It does not download YouTube audiovisual content or bypass YouTube controls.
                 </div>
@@ -95,7 +85,7 @@ export default function VideoDownloadOptionsGuide() {
                             >
                                 <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700">{button.icon}</span>
                                 <span className="block font-semibold text-slate-900">{button.label}</span>
-                                <span className="mt-1 block text-sm text-slate-500">{button.description}</span>
+                                <span className={`mt-1 block text-sm ${intent === button.id ? "text-slate-700" : "text-slate-600"}`}>{button.description}</span>
                             </button>
                         ))}
                     </div>
@@ -115,15 +105,15 @@ export default function VideoDownloadOptionsGuide() {
                                 </li>
                             ))}
                         </ol>
-                        <Link
+                        <a
                             href={selected.href}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="mt-6 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white hover:bg-slate-700"
                         >
                             {selected.linkLabel}
                             <FaExternalLinkAlt className="text-xs" />
-                        </Link>
+                        </a>
                     </div>
                 )}
             </div>

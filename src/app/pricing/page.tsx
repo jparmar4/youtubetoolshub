@@ -51,6 +51,15 @@ export default function PricingPage() {
     <>
       <GeoAeoHead {...GEO_AEO_PRESETS.pricingPage} pathname="/pricing" />
       <PricingClient />
+      <div className="max-w-5xl mx-auto px-4 pb-8 text-center text-xs text-slate-500">
+        For AI agents and automated comparisons:{" "}
+        <a
+          href="/pricing.md"
+          className="underline hover:text-slate-700 transition-colors"
+        >
+          Machine-readable pricing summary (pricing.md)
+        </a>
+      </div>
     </>
   );
 }

@@ -146,104 +146,132 @@ function renderHighlightedScript(
   });
 }
 
-function parseHookAuditResult(raw: string, script: string): HookAuditResult | null {
-  const objMatch = raw.match(/\{[\s\S]*\}/);
-  const candidate = (objMatch ? objMatch[0] : raw)
-    .replace(/```json\s*/gi, "")
-    .replace(/```\s*/g, "")
-    .trim();
+function parseHookAuditResult(raw: unknown, script: string): HookAuditResult | null {
+  if (raw == null) return null;
 
-  try {
-    const parsed = JSON.parse(candidate) as Record<string, unknown>;
-    const scoreRaw = Number(parsed.retentionScore);
-    const retentionScore = Number.isFinite(scoreRaw)
-      ? Math.max(0, Math.min(100, Math.round(scoreRaw)))
-      : 65;
+  let parsedObj: unknown = null;
+  if (typeof raw === "string") {
+    const objMatch = raw.match(/\{[\s\S]*\}/);
+    const candidate = (objMatch ? objMatch[0] : raw)
+      .replace(/```json\s*/gi, "")
+      .replace(/```\s*/g, "")
+      .trim();
 
-    const riskRaw = typeof parsed.dropOffRisk === "string" ? parsed.dropOffRisk : "Medium";
-    const dropOffRisk: "Low" | "Medium" | "High" = /low/i.test(riskRaw)
-      ? "Low"
-      : /high/i.test(riskRaw)
-        ? "High"
-        : "Medium";
+    if (!candidate) return null;
 
-    const aiFluff: FluffPhrase[] = Array.isArray(parsed.fluffPhrases)
-      ? parsed.fluffPhrases
-          .filter(
-            (item): item is { phrase: string; reason?: string } =>
-              typeof item === "object" &&
-              item !== null &&
-              typeof (item as Record<string, unknown>).phrase === "string",
-          )
-          .map((item) => ({
-            phrase: item.phrase.trim(),
-            reason:
-              typeof item.reason === "string" && item.reason.trim()
-                ? item.reason.trim()
-                : "Slows down opening pacing.",
-          }))
-      : [];
-
-    const localFluff = detectLocalCliches(script);
-    const mergedMap = new Map<string, FluffPhrase>();
-    for (const entry of [...aiFluff, ...localFluff]) {
-      const k = entry.phrase.toLowerCase();
-      if (k && !mergedMap.has(k)) {
-        mergedMap.set(k, entry);
-      }
+    try {
+      parsedObj = JSON.parse(candidate);
+    } catch {
+      return null;
     }
-
-    const defaultRewrites: HookRewrite[] = [
-      {
-        style: "Direct Proof Hook",
-        hook: "",
-        whyItWorks: "",
-      },
-      {
-        style: "Story / Stakes Hook",
-        hook: "",
-        whyItWorks: "",
-      },
-      {
-        style: "Fast-Paced Pattern Interrupt Hook",
-        hook: "",
-        whyItWorks: "",
-      },
-    ];
-
-    const rewritesRaw = Array.isArray(parsed.rewrites) ? parsed.rewrites : [];
-    const rewrites: HookRewrite[] = rewritesRaw
-      .slice(0, 3)
-      .map((item, idx) => {
-        const obj =
-          typeof item === "object" && item !== null
-            ? (item as Record<string, unknown>)
-            : {};
-        return {
-          style:
-            typeof obj.style === "string" && obj.style.trim()
-              ? obj.style.trim()
-              : defaultRewrites[idx]?.style || `Hook Variant ${idx + 1}`,
-          hook: typeof obj.hook === "string" ? obj.hook.trim() : "",
-          whyItWorks: typeof obj.whyItWorks === "string" ? obj.whyItWorks.trim() : "",
-        };
-      })
-      .filter((r) => r.hook.length > 0);
-
-    return {
-      retentionScore,
-      dropOffRisk,
-      promiseConfirmed: Boolean(parsed.promiseConfirmed),
-      promiseExplanation:
-        typeof parsed.promiseExplanation === "string" && parsed.promiseExplanation.trim()
-          ? parsed.promiseExplanation.trim()
-          : "Review sentence one to verify it delivers on your video title immediately.",
-      fluffPhrases: Array.from(mergedMap.values()),
-      rewrites,
-    };
-  } catch {
+  } else if (typeof raw === "object" && !Array.isArray(raw)) {
+    parsedObj = raw;
+  } else {
     return null;
   }
+
+  if (!parsedObj || typeof parsedObj !== "object" || Array.isArray(parsedObj)) {
+    return null;
+  }
+
+  const parsed = parsedObj as Record<string, unknown>;
+  const hasRetentionScore =
+    parsed.retentionScore !== undefined &&
+    parsed.retentionScore !== null &&
+    parsed.retentionScore !== "" &&
+    Number.isFinite(Number(parsed.retentionScore));
+  const hasPromiseConfirmed = typeof parsed.promiseConfirmed === "boolean";
+
+  const defaultRewrites: HookRewrite[] = [
+    {
+      style: "Direct Proof Hook",
+      hook: "",
+      whyItWorks: "",
+    },
+    {
+      style: "Story / Stakes Hook",
+      hook: "",
+      whyItWorks: "",
+    },
+    {
+      style: "Fast-Paced Pattern Interrupt Hook",
+      hook: "",
+      whyItWorks: "",
+    },
+  ];
+
+  const rewritesRaw = Array.isArray(parsed.rewrites) ? parsed.rewrites : [];
+  const rewrites: HookRewrite[] = rewritesRaw
+    .slice(0, 3)
+    .map((item, idx) => {
+      const obj =
+        typeof item === "object" && item !== null
+          ? (item as Record<string, unknown>)
+          : {};
+      return {
+        style:
+          typeof obj.style === "string" && obj.style.trim()
+            ? obj.style.trim()
+            : defaultRewrites[idx]?.style || `Hook Variant ${idx + 1}`,
+        hook: typeof obj.hook === "string" ? obj.hook.trim() : "",
+        whyItWorks: typeof obj.whyItWorks === "string" ? obj.whyItWorks.trim() : "",
+      };
+    })
+    .filter((r) => r.hook.length > 0);
+
+  if (!hasRetentionScore && !hasPromiseConfirmed && rewrites.length === 0) {
+    return null;
+  }
+
+  const scoreRaw = Number(parsed.retentionScore);
+  const retentionScore = Number.isFinite(scoreRaw)
+    ? Math.max(0, Math.min(100, Math.round(scoreRaw)))
+    : 65;
+
+  const riskRaw = typeof parsed.dropOffRisk === "string" ? parsed.dropOffRisk : "Medium";
+  const dropOffRisk: "Low" | "Medium" | "High" = /low/i.test(riskRaw)
+    ? "Low"
+    : /high/i.test(riskRaw)
+      ? "High"
+      : "Medium";
+
+  const aiFluff: FluffPhrase[] = Array.isArray(parsed.fluffPhrases)
+    ? parsed.fluffPhrases
+        .filter(
+          (item): item is { phrase: string; reason?: string } =>
+            typeof item === "object" &&
+            item !== null &&
+            typeof (item as Record<string, unknown>).phrase === "string",
+        )
+        .map((item) => ({
+          phrase: item.phrase.trim(),
+          reason:
+            typeof item.reason === "string" && item.reason.trim()
+              ? item.reason.trim()
+              : "Slows down opening pacing.",
+        }))
+    : [];
+
+  const localFluff = detectLocalCliches(script);
+  const mergedMap = new Map<string, FluffPhrase>();
+  for (const entry of [...aiFluff, ...localFluff]) {
+    const k = entry.phrase.toLowerCase();
+    if (k && !mergedMap.has(k)) {
+      mergedMap.set(k, entry);
+    }
+  }
+
+  return {
+    retentionScore,
+    dropOffRisk,
+    promiseConfirmed: Boolean(parsed.promiseConfirmed),
+    promiseExplanation:
+      typeof parsed.promiseExplanation === "string" && parsed.promiseExplanation.trim()
+        ? parsed.promiseExplanation.trim()
+        : "Review sentence one to verify it delivers on your video title immediately.",
+    fluffPhrases: Array.from(mergedMap.values()),
+    rewrites,
+  };
 }
 
 function HookAuditorSearchSync({
@@ -314,13 +342,16 @@ export default function HookAuditor() {
         }),
       });
 
-      const data = await response.json();
-      if (!response.ok || data.error) {
-        setError(data.error || "Failed to audit hook.");
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || data.error) {
+        setError(
+          (data && typeof data.error === "string" && data.error.trim()) ||
+            `Failed to audit hook (${response.status}).`,
+        );
         return;
       }
 
-      const parsed = parseHookAuditResult(data.result || "", introScript);
+      const parsed = parseHookAuditResult(data.result, introScript);
       if (!parsed) {
         setError("AI returned an unexpected format. Please try again.");
         return;
@@ -381,7 +412,10 @@ export default function HookAuditor() {
             label="Video Title (The Promise Viewers Clicked)"
             type="text"
             value={videoTitle}
-            onChange={(e) => setVideoTitle(e.target.value)}
+            onChange={(e) => {
+              setVideoTitle(e.target.value);
+              setActivePreset(null);
+            }}
             placeholder="e.g., How to Double Audience Retention in 30 Seconds"
           />
 
@@ -401,7 +435,10 @@ export default function HookAuditor() {
               id="hook-auditor-script"
               rows={5}
               value={introScript}
-              onChange={(e) => setIntroScript(e.target.value)}
+              onChange={(e) => {
+                setIntroScript(e.target.value);
+                setActivePreset(null);
+              }}
               placeholder='Paste your first 2–5 spoken sentences here (e.g., "Hey guys, welcome back to the channel! Today we are looking at...")'
             />
           </div>
@@ -537,51 +574,53 @@ export default function HookAuditor() {
             </div>
 
             {/* 3 High-Retention Hook Rewrites */}
-            <div className="space-y-4">
-              <h2 className="text-xl font-black text-slate-900 font-outfit">
-                3 High-Retention Hook Rewrites
-              </h2>
+            {audit.rewrites.length > 0 && (
+              <div className="space-y-4">
+                <h2 className="text-xl font-black text-slate-900 font-outfit">
+                  3 High-Retention Hook Rewrites
+                </h2>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                {audit.rewrites.map((rw, idx) => (
-                  <div
-                    key={idx}
-                    className="bg-white rounded-3xl p-6 border border-slate-200 hover:border-purple-300 shadow-sm flex flex-col justify-between gap-4"
-                  >
-                    <div className="space-y-3">
-                      <span className="inline-block text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200">
-                        {idx + 1}. {rw.style}
-                      </span>
-                      <blockquote className="text-sm sm:text-base font-bold text-slate-900 leading-relaxed border-l-4 border-purple-500 pl-3">
-                        &ldquo;{rw.hook}&rdquo;
-                      </blockquote>
-                      <p className="text-xs text-slate-600 leading-relaxed">{rw.whyItWorks}</p>
-                    </div>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                  {audit.rewrites.map((rw, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-white rounded-3xl p-6 border border-slate-200 hover:border-purple-300 shadow-sm flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-3">
+                        <span className="inline-block text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200">
+                          {idx + 1}. {rw.style}
+                        </span>
+                        <blockquote className="text-sm sm:text-base font-bold text-slate-900 leading-relaxed border-l-4 border-purple-500 pl-3">
+                          &ldquo;{rw.hook}&rdquo;
+                        </blockquote>
+                        <p className="text-xs text-slate-600 leading-relaxed">{rw.whyItWorks}</p>
+                      </div>
 
-                    <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                      <CopyButton text={rw.hook} variant="button" label="Copy Hook" />
-                      <SaveToVideoPackButton
-                        compact
-                        label="Save to Video Pack"
-                        toastMessage={`Saved "${rw.style}" to Active Video Pack!`}
-                        onSave={() => {
-                          selectTitle(videoTitle.trim());
-                          updatePack({
-                            topic: pack.topic || videoTitle.trim(),
-                            notes: [
-                              pack.notes,
-                              `[${rw.style}] ${rw.hook}`,
-                            ]
-                              .filter(Boolean)
-                              .join("\n\n"),
-                          });
-                        }}
-                      />
+                      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <CopyButton text={rw.hook} variant="button" label="Copy Hook" />
+                        <SaveToVideoPackButton
+                          compact
+                          label="Save to Video Pack"
+                          toastMessage={`Saved "${rw.style}" to Active Video Pack!`}
+                          onSave={() => {
+                            selectTitle(videoTitle.trim());
+                            updatePack({
+                              topic: pack.topic || videoTitle.trim(),
+                              notes: [
+                                pack.notes,
+                                `[${rw.style}] ${rw.hook}`,
+                              ]
+                                .filter(Boolean)
+                                .join("\n\n"),
+                            });
+                          }}
+                        />
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
               <span className="text-slate-600">Pair a tight opening hook with clickable packaging:</span>

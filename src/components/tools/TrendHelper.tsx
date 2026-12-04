@@ -33,6 +33,63 @@ interface AISuggestion {
     reason: string;
 }
 
+function extractJsonArray(text: string): unknown[] | null {
+    try {
+        const direct: unknown = JSON.parse(text);
+        return Array.isArray(direct) ? direct : null;
+    } catch {
+        // Fallback: scan balanced JSON array blocks (skipping prose brackets like "[1]")
+    }
+
+    for (let start = 0; start < text.length; start++) {
+        if (text[start] !== "[") continue;
+
+        const stack: string[] = [];
+        let inString = false;
+        let escaped = false;
+
+        for (let i = start; i < text.length; i++) {
+            const cur = text[i];
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (cur === "\\") {
+                    escaped = true;
+                } else if (cur === '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            if (cur === '"') {
+                inString = true;
+            } else if (cur === "{" || cur === "[") {
+                stack.push(cur === "{" ? "}" : "]");
+            } else if (cur === "}" || cur === "]") {
+                const expected = stack.pop();
+                if (cur !== expected) {
+                    break;
+                }
+                if (stack.length === 0) {
+                    try {
+                        const candidate: unknown = JSON.parse(text.slice(start, i + 1));
+                        if (
+                            Array.isArray(candidate) &&
+                            candidate.some((item) => typeof item === "object" && item !== null && !Array.isArray(item))
+                        ) {
+                            return candidate;
+                        }
+                    } catch {
+                        // Continue scanning later candidates
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    return null;
+}
+
 // Constants
 const regionOptions = [
     { value: "us", label: "United States" },
@@ -50,6 +107,7 @@ export default function TrendHelper() {
     const [loadingTrending, setLoadingTrending] = useState(true);
     const [loadingAI, setLoadingAI] = useState(false);
     const [error, setError] = useState("");
+    const [aiError, setAiError] = useState("");
     const [isDemo, setIsDemo] = useState(false);
 
     const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
@@ -61,22 +119,25 @@ export default function TrendHelper() {
         setIsDemo(false);
 
         try {
-            const response = await fetch(`/api/trending?region=${region}`);
-            const data = await response.json();
+            const response = await fetch(`/api/trending?region=${encodeURIComponent(region)}`);
+            const data = await response.json().catch(() => null);
 
-            if (data.demo) {
+            if (data?.demo) {
+                setTrendingVideos([]);
                 setIsDemo(true);
                 return;
             }
 
-            if (data.error) {
-                setError(data.error);
+            if (!response.ok || !data || data.error) {
+                setTrendingVideos([]);
+                setError(data?.error || "Failed to fetch trending videos");
                 return;
             }
 
-            setTrendingVideos(data.videos || []);
+            setTrendingVideos(Array.isArray(data.videos) ? data.videos : []);
         } catch (err) {
             console.error("Error fetching trending:", err);
+            setTrendingVideos([]);
             setError("Failed to fetch trending videos");
         } finally {
             setLoadingTrending(false);
@@ -85,18 +146,25 @@ export default function TrendHelper() {
 
     // Fetch AI suggestions based on niche
     const fetchAISuggestions = async () => {
-        if (!niche.trim()) return;
+        const trimmedNiche = niche.trim();
+        if (!trimmedNiche) {
+            setAiError("Please enter your niche to get AI trend ideas.");
+            return;
+        }
 
         if (!checkLimit("youtube-trend-helper")) {
             return;
         }
 
         setLoadingAI(true);
+        setAiError("");
         setAiSuggestions([]); // Clear previous suggestions
+
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
         try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 30000);
+            timeoutId = setTimeout(() => controller.abort(), 30000);
 
             const response = await fetch("/api/generate", {
                 method: "POST",
@@ -104,49 +172,76 @@ export default function TrendHelper() {
                 body: JSON.stringify({
                     tool: "trend-helper",
                     // API prompt uses `topic`; accept niche as the topic seed
-                    topic: niche,
-                    niche,
+                    topic: trimmedNiche,
+                    niche: trimmedNiche,
                     region: "Global",
                 }),
                 signal: controller.signal,
             });
 
-            clearTimeout(timeoutId);
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (data.error) {
-                console.error("AI Error:", data.error);
-                // Don't show modal here, just silence or toast
+            if (!response.ok || !data || data.error) {
+                setAiError(data?.error || "Failed to generate AI trend ideas. Please try again.");
                 return;
             }
 
-            // Success! Increment usage
+            const rawResult = typeof data.result === "string"
+                ? data.result
+                : Array.isArray(data.result)
+                    ? JSON.stringify(data.result)
+                    : "";
+            const cleaned = rawResult.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
+
+            const parsed = extractJsonArray(cleaned);
+            if (!parsed) {
+                setAiError("Could not parse AI trend suggestions. Please try again.");
+                return;
+            }
+
+            const suggestions: AISuggestion[] = parsed
+                .map((item: unknown) => {
+                    const obj = typeof item === "object" && item !== null ? (item as Record<string, unknown>) : {};
+                    const topic = typeof obj.topic === "string" ? obj.topic.trim() : "";
+                    const angle = typeof obj.angle === "string" ? obj.angle.trim() : "";
+                    const reason = typeof obj.reason === "string" ? obj.reason.trim() : "";
+                    return {
+                        topic,
+                        angle: angle || reason,
+                        reason,
+                    };
+                })
+                .filter((item) => item.topic.length > 0)
+                .slice(0, 8);
+
+            if (suggestions.length === 0) {
+                setAiError("No valid trend ideas were returned. Please try again.");
+                return;
+            }
+
+            setAiSuggestions(suggestions);
+            // Increment strictly AFTER verified parsing and non-empty validation
             increment("youtube-trend-helper");
 
-            let resultStr = data.result || "";
-            resultStr = resultStr.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
-
+            // Save to Cloud History
             try {
-                const parsed = JSON.parse(resultStr);
-                const suggestions = Array.isArray(parsed) ? parsed.slice(0, 8) : [];
-                setAiSuggestions(suggestions);
-
-                // Save to Cloud History
-                try {
-                    await saveHistory('youtube-trend-helper', {
-                        type: 'ai-suggestions',
-                        niche,
-                        suggestions: suggestions
-                    });
-                } catch (error) {
-                    console.error("Failed to save to cloud history:", error);
-                }
-            } catch {
-                console.error("Failed to parse AI suggestions");
+                await saveHistory("youtube-trend-helper", {
+                    type: "ai-suggestions",
+                    niche: trimmedNiche,
+                    suggestions,
+                });
+            } catch (histError) {
+                console.error("Failed to save to cloud history:", histError);
             }
-        } catch (error) {
-            console.error("AI generation error:", error);
+        } catch (err) {
+            console.error("AI generation error:", err);
+            setAiError(
+                err instanceof Error && err.name === "AbortError"
+                    ? "Request timed out. Please try again."
+                    : "Failed to generate AI trend ideas. Please try again."
+            );
         } finally {
+            if (timeoutId) clearTimeout(timeoutId);
             setLoadingAI(false);
         }
     };
@@ -157,24 +252,27 @@ export default function TrendHelper() {
 
         async function loadTrendingForRegion() {
             try {
-                const response = await fetch(`/api/trending?region=${region}`);
-                const data = await response.json();
+                const response = await fetch(`/api/trending?region=${encodeURIComponent(region)}`);
+                const data = await response.json().catch(() => null);
                 if (cancelled) return;
 
-                if (data.demo) {
+                if (data?.demo) {
+                    setTrendingVideos([]);
                     setIsDemo(true);
                     return;
                 }
 
-                if (data.error) {
-                    setError(data.error);
+                if (!response.ok || !data || data.error) {
+                    setTrendingVideos([]);
+                    setError(data?.error || "Failed to fetch trending videos");
                     return;
                 }
 
-                setTrendingVideos(data.videos || []);
+                setTrendingVideos(Array.isArray(data.videos) ? data.videos : []);
             } catch (err) {
                 if (!cancelled) {
                     console.error("Error fetching trending:", err);
+                    setTrendingVideos([]);
                     setError("Failed to fetch trending videos");
                 }
             } finally {
@@ -191,10 +289,11 @@ export default function TrendHelper() {
     }, [region]);
 
     const formatViews = (views: string) => {
-        const num = parseInt(views);
+        const num = parseInt(views, 10);
+        if (!Number.isFinite(num) || num < 0) return views || "0";
         if (num >= 1000000) return (num / 1000000).toFixed(1) + "M";
         if (num >= 1000) return (num / 1000).toFixed(1) + "K";
-        return views;
+        return num.toLocaleString();
     };
 
     return (
@@ -218,6 +317,7 @@ export default function TrendHelper() {
                             onChange={(e) => {
                                 setRegion(e.target.value);
                                 setLoadingTrending(true);
+                                setTrendingVideos([]);
                                 setError("");
                                 setIsDemo(false);
                             }}
@@ -230,14 +330,14 @@ export default function TrendHelper() {
                 </div>
 
 
-                {/* API Key Required Notice */}
+                {/* Regional Feed Fallback Notice */}
                 {isDemo && (
-                    <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
-                        <h4 className="font-medium text-yellow-800 mb-2">
-                            ⚠️ YouTube API Key Required
+                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                        <h4 className="font-medium text-amber-900 mb-1">
+                            Live Regional Feed Temporarily Unavailable
                         </h4>
-                        <p className="text-sm text-yellow-700">
-                            Add <code className="bg-yellow-100 px-1 rounded">YOUTUBE_API_KEY</code> to your .env.local to see real trending videos.
+                        <p className="text-sm text-amber-800">
+                            Live regional trending videos are currently unavailable. You can still generate tailored AI trend ideas for your niche below.
                         </p>
                     </div>
                 )}
@@ -291,6 +391,11 @@ export default function TrendHelper() {
                                     </div>
                                 ))}
                             </div>
+                        ) : !error ? (
+                            <ToolEmptyState
+                                title="No trending videos available"
+                                description="No trending videos were returned for this region right now. Try refreshing or switching regions, or generate AI trend ideas below."
+                            />
                         ) : null}
                     </div>
                 )}
@@ -302,7 +407,13 @@ export default function TrendHelper() {
                         AI Trending Ideas for Your Niche
                     </h3>
 
-                    <div className="flex flex-wrap gap-4 items-end">
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            void fetchAISuggestions();
+                        }}
+                        className="flex flex-wrap gap-4 items-end"
+                    >
                         <div className="flex-1 min-w-64">
                             <Input
                                 label="Your Niche"
@@ -311,7 +422,7 @@ export default function TrendHelper() {
                                 onChange={(e) => setNiche(e.target.value)}
                             />
                         </div>
-                        <Button onClick={fetchAISuggestions} isLoading={loadingAI} disabled={!niche.trim()}>
+                        <Button type="submit" isLoading={loadingAI} disabled={!niche.trim() || loadingAI}>
                             {loadingAI ? (
                                 <>
                                     <FaSpinner className="mr-2 animate-spin" />
@@ -324,10 +435,12 @@ export default function TrendHelper() {
                                 </>
                             )}
                         </Button>
-                    </div>
+                    </form>
+
+                    {aiError && <ErrorNotice message={aiError} onRetry={() => void fetchAISuggestions()} />}
 
                     {/* Empty state before first run */}
-                    {!loadingAI && aiSuggestions.length === 0 && (
+                    {!loadingAI && !aiError && aiSuggestions.length === 0 && (
                         <ToolEmptyState
                             title="AI trend ideas will appear here"
                             description="Enter your niche above to get trending topic ideas, each with a suggested angle and why it is trending."

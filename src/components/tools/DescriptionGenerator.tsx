@@ -149,16 +149,27 @@ export default function DescriptionGenerator() {
                 }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (data.error) {
-                setError(data.error);
+            if (!response.ok || !data || data.error) {
+                setError(
+                    (data && typeof data.error === "string" && data.error.trim()) ||
+                        (data && typeof data.message === "string" && data.message.trim()) ||
+                        `Failed to generate description (${response.status}). Please try again.`,
+                );
                 return;
             }
 
-            increment("youtube-description-generator");
-            const formattedDescription = formatDescriptionFromJSON(data.result);
+            const formattedDescription =
+                data.result != null ? formatDescriptionFromJSON(data.result).trim() : "";
+
+            if (!formattedDescription) {
+                setError("AI returned an empty description. Please try again.");
+                return;
+            }
+
             setDescription(formattedDescription);
+            increment("youtube-description-generator");
 
             // Save to history
             saveToHistory(formattedDescription);
@@ -186,7 +197,13 @@ export default function DescriptionGenerator() {
             <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
             {/* Input Section */}
-            <div className="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-200">
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleGenerate();
+                }}
+                className="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-200"
+            >
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <div className="col-span-1 md:col-span-2">
                         {/* Quick Presets Pills */}
@@ -248,12 +265,12 @@ export default function DescriptionGenerator() {
                     </div>
                 </div>
 
-                <Button onClick={handleGenerate} isLoading={loading} disabled={loading} className="w-full py-4 text-lg">
+                <Button type="submit" isLoading={loading} disabled={loading} className="w-full py-4 text-lg">
                     <FaMagic className="mr-2" />
                     {loading ? "Writing Description..." : "Generate Description"}
                 </Button>
 
-            </div>
+            </form>
 
             {error && <ErrorNotice message={error} onRetry={() => setError("")} />}
 
@@ -376,66 +393,192 @@ export default function DescriptionGenerator() {
     );
 }
 
-function formatDescriptionFromJSON(jsonResult: string | Record<string, unknown>): string {
+function formatDescriptionFromJSON(jsonResult: unknown, depth = 0): string {
+    if (jsonResult == null || depth > 4) return "";
+
     try {
         const content = jsonResult;
 
-        // If it's already an object, use it directly
-        if (typeof content !== 'string') {
-            const typedContent = content as { description?: unknown; result?: string };
+        if (typeof content !== "string") {
+            if (typeof content !== "object" || Array.isArray(content)) {
+                return "";
+            }
+            const typedContent = content as { description?: unknown; result?: unknown };
 
-            // Handle the specific structured output from our AI prompt
-            if (typedContent.description && typeof typedContent.description === 'object' && !Array.isArray(typedContent.description)) {
-                const d = typedContent.description as Record<string, unknown>;
-                return [
-                    getString(d.hook),
-                    "",
-                    getString(d.video_summary),
-                    "",
-                    "TIMESTAMPS:",
-                    Array.isArray(d.timestamps) ? d.timestamps.join('\n') : String(d.timestamps || ''),
-                    "",
-                    "KEY TAKEAWAYS:",
-                    Array.isArray(d.key_points) ? d.key_points.join('\n') : String(d.key_points || ''),
-                    "",
-                    getString(d.resources_links),
-                    "",
-                    getString(d.call_to_action),
-                    "",
-                    getString(d.hashtags)
-                ].filter(Boolean).join('\n');
+            // Handle structured { description: { ... } } payloads
+            if (
+                typedContent.description &&
+                typeof typedContent.description === "object" &&
+                !Array.isArray(typedContent.description)
+            ) {
+                return formatStructuredDescription(
+                    typedContent.description as Record<string, unknown>,
+                );
             }
 
-            return getString(typedContent.description) || typedContent.result || JSON.stringify(content, null, 2);
+            if (typeof typedContent.description === "string") {
+                return formatDescriptionFromJSON(typedContent.description, depth + 1);
+            }
+
+            if (typedContent.result != null) {
+                const fromResult = formatDescriptionFromJSON(typedContent.result, depth + 1);
+                if (fromResult) return fromResult;
+            }
+
+            // Handle direct structured description objects ({ hook, main_body, ... })
+            return formatStructuredDescription(content as Record<string, unknown>);
         }
 
-        // Check if it's a JSON string
-        if (content.trim().startsWith('{') || content.trim().startsWith('[')) {
+        // Strip markdown code fences if present before inspecting JSON vs plain text
+        const cleaned = content
+            .replace(/```json\s*/gi, "")
+            .replace(/```\s*/g, "")
+            .trim();
+
+        if (
+            !cleaned ||
+            cleaned === "null" ||
+            cleaned === "undefined" ||
+            cleaned === "false" ||
+            cleaned === "true" ||
+            cleaned === "NaN" ||
+            cleaned === "Infinity" ||
+            cleaned === "-Infinity" ||
+            cleaned === "[object Object]" ||
+            /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(cleaned)
+        ) {
+            return "";
+        }
+
+        if (cleaned.startsWith("{") || cleaned.startsWith("[")) {
             try {
-                // Clean markdown code blocks if present
-                const cleaned = content.replace(/```json\s*|\s*```/g, '').trim();
-                const parsed = JSON.parse(cleaned);
-
-                // Recursively call for the parsed object to handle the logic above
-                if (typeof parsed === 'object' && parsed !== null) {
-                    return formatDescriptionFromJSON(parsed);
+                const parsed: unknown = JSON.parse(cleaned);
+                if (typeof parsed === "object" && parsed !== null) {
+                    return formatDescriptionFromJSON(parsed, depth + 1);
                 }
-
-                return String(parsed);
+                if (typeof parsed === "string") {
+                    return formatDescriptionFromJSON(parsed, depth + 1);
+                }
+                return "";
             } catch {
-                // If parse fails, return content as is (might be raw text)
-                return content;
+                // If JSON.parse fails, treat as plain-text description (e.g. starting with [0:00])
+                return cleaned;
             }
         }
 
-        // If it's just a string, return it clean of markdown code blocks
-        return content.replace(/```json\s*|\s*```/g, '').trim();
+        return cleaned;
     } catch (e) {
         console.error("Error formatting description:", e);
-        return typeof jsonResult === 'string' ? jsonResult : String(jsonResult);
+        return typeof jsonResult === "string" ? jsonResult.trim() : "";
     }
 }
 
+function formatStructuredDescription(d: Record<string, unknown>): string {
+    const hook = getString(d.hook);
+    const body =
+        getString(d.video_summary) ||
+        getString(d.main_body) ||
+        getString(d.summary) ||
+        getString(d.body);
+    const timestampEntries = formatListEntries(d.timestamps);
+    const keyPointEntries = formatListEntries(d.key_points ?? d.key_insights);
+    const resources = formatResources(d.resources_links ?? d.resources);
+    const cta = getString(d.call_to_action) || getString(d.cta);
+    const hashtags = formatHashtags(d.hashtags);
+
+    const sections: string[] = [];
+    if (hook) sections.push(hook);
+    if (body) sections.push(body);
+    if (timestampEntries.length > 0) {
+        sections.push(`TIMESTAMPS:\n${timestampEntries.join("\n")}`);
+    }
+    if (keyPointEntries.length > 0) {
+        sections.push(`KEY TAKEAWAYS:\n${keyPointEntries.join("\n")}`);
+    }
+    if (resources) sections.push(resources);
+    if (cta) sections.push(cta);
+    if (hashtags) sections.push(hashtags);
+
+    return sections.join("\n\n").trim();
+}
+
+function formatListEntries(value: unknown): string[] {
+    if (typeof value === "string") {
+        const trimmed = value.trim();
+        return trimmed ? [trimmed] : [];
+    }
+    if (!Array.isArray(value)) return [];
+
+    const entries: string[] = [];
+    for (const item of value) {
+        if (typeof item === "string") {
+            const trimmed = item.trim();
+            if (trimmed) entries.push(trimmed);
+            continue;
+        }
+        if (item && typeof item === "object" && !Array.isArray(item)) {
+            const obj = item as Record<string, unknown>;
+            const timeStr =
+                getScalarString(obj.time) ||
+                getScalarString(obj.timestamp) ||
+                getScalarString(obj.start) ||
+                getScalarString(obj.at);
+            const labelStr =
+                getString(obj.title) ||
+                getString(obj.label) ||
+                getString(obj.text) ||
+                getString(obj.description) ||
+                getString(obj.topic) ||
+                getString(obj.name) ||
+                getString(obj.point) ||
+                getString(obj.insight) ||
+                getString(obj.content) ||
+                getString(obj.value);
+
+            if (timeStr && labelStr) {
+                entries.push(`${timeStr} ${labelStr}`);
+            } else if (timeStr) {
+                entries.push(timeStr);
+            } else if (labelStr) {
+                entries.push(labelStr);
+            } else {
+                const fallbackParts = Object.values(obj)
+                    .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+                    .map((v) => v.trim());
+                if (fallbackParts.length > 0) {
+                    entries.push(fallbackParts.join(" - "));
+                }
+            }
+        }
+    }
+    return entries;
+}
+
+function formatResources(value: unknown): string {
+    if (typeof value === "string") return value.trim();
+    if (Array.isArray(value)) {
+        return formatListEntries(value).join("\n");
+    }
+    return "";
+}
+
+function formatHashtags(value: unknown): string {
+    if (typeof value === "string") return value.trim();
+    if (Array.isArray(value)) {
+        return value
+            .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+            .map((item) => item.trim())
+            .join(" ");
+    }
+    return "";
+}
+
 function getString(value: unknown): string {
-    return typeof value === "string" ? value : String(value || "");
+    return typeof value === "string" ? value.trim() : "";
+}
+
+function getScalarString(value: unknown): string {
+    if (typeof value === "string") return value.trim();
+    if (typeof value === "number" && Number.isFinite(value)) return String(value);
+    return "";
 }

@@ -17,6 +17,7 @@ import {
 } from "react-icons/fa";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import ErrorNotice from "@/components/ui/ErrorNotice";
+import { toast } from "@/components/ui/Toast";
 import { saveHistory } from "@/lib/history";
 
 const YOUTUBE_TARGET_LUFS = -14.0;
@@ -99,7 +100,11 @@ async function analyzeAudioBuffer(
   const length = rawBuffer.length;
   const sampleRate = rawBuffer.sampleRate;
 
-  // 1. Raw RMS, 4x linear oversampled True Peak, Clipping Count, and 180-bin Waveform
+  if (length === 0 || numChannels === 0 || !Number.isFinite(rawBuffer.duration) || rawBuffer.duration <= 0) {
+    throw new Error("Audio file contains no audio samples to analyze.");
+  }
+
+  // 1. Raw RMS, 4x Catmull-Rom cubic oversampled True Peak, Clipping Count, and 180-bin Waveform
   const BIN_COUNT = 180;
   const samplesPerBin = Math.max(1, Math.floor(length / BIN_COUNT));
   const bins: WaveformBin[] = Array.from({ length: BIN_COUNT }, () => ({
@@ -115,18 +120,28 @@ async function analyzeAudioBuffer(
 
   for (let ch = 0; ch < numChannels; ch++) {
     const data = rawBuffer.getChannelData(ch);
-    let prev = 0;
     for (let i = 0; i < data.length; i++) {
       const s = data[i];
       const absS = Math.abs(s);
       if (absS > maxTruePeakLinear) maxTruePeakLinear = absS;
 
-      // 4x linear/cubic mid-point check for inter-sample peaks
-      if (i > 0) {
-        const mid = Math.abs((prev + s) * 0.5);
-        if (mid > maxTruePeakLinear) maxTruePeakLinear = mid;
+      // 4x Catmull-Rom cubic interpolation for inter-sample true peak detection
+      if (i + 1 < data.length) {
+        const p0 = i > 0 ? data[i - 1] : s;
+        const p1 = s;
+        const p2 = data[i + 1];
+        const p3 = i + 2 < data.length ? data[i + 2] : p2;
+        const a = -0.5 * p0 + 1.5 * p1 - 1.5 * p2 + 0.5 * p3;
+        const b = p0 - 2.5 * p1 + 2.0 * p2 - 0.5 * p3;
+        const c = -0.5 * p0 + 0.5 * p2;
+        const d = p1;
+
+        for (let k = 1; k <= 3; k++) {
+          const t = k * 0.25;
+          const interp = Math.abs(((a * t + b) * t + c) * t + d);
+          if (interp > maxTruePeakLinear) maxTruePeakLinear = interp;
+        }
       }
-      prev = s;
 
       if (absS >= CLIP_THRESHOLD) {
         clippedSamples++;
@@ -136,10 +151,10 @@ async function analyzeAudioBuffer(
       totalSampleCount++;
 
       const binIdx = Math.min(BIN_COUNT - 1, Math.floor(i / samplesPerBin));
-      const b = bins[binIdx];
-      if (s < b.min) b.min = s;
-      if (s > b.max) b.max = s;
-      if (absS >= CLIP_THRESHOLD) b.clipped = true;
+      const bin = bins[binIdx];
+      if (s < bin.min) bin.min = s;
+      if (s > bin.max) bin.max = s;
+      if (absS >= CLIP_THRESHOLD) bin.clipped = true;
     }
   }
 
@@ -264,6 +279,7 @@ export default function YouTubeLoudnessChecker() {
   const [isDragging, setIsDragging] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [copiedReport, setCopiedReport] = useState(false);
+  const [copyError, setCopyError] = useState("");
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -273,6 +289,7 @@ export default function YouTubeLoudnessChecker() {
 
   const stopPlayback = useCallback(() => {
     if (sourceNodeRef.current) {
+      sourceNodeRef.current.onended = null;
       try {
         sourceNodeRef.current.stop();
         sourceNodeRef.current.disconnect();
@@ -354,8 +371,13 @@ export default function YouTubeLoudnessChecker() {
 
   const getOrCreateAudioContext = useCallback((): AudioContext => {
     const WinCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      typeof window !== "undefined"
+        ? window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+        : undefined;
+    if (!WinCtx) {
+      throw new Error("WebAudio API is not supported in this browser.");
+    }
     if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
       audioCtxRef.current = new WinCtx();
     }
@@ -368,6 +390,7 @@ export default function YouTubeLoudnessChecker() {
   const processAudioFile = async (file: File) => {
     stopPlayback();
     setError("");
+    setCopyError("");
     setAnalyzing(true);
 
     try {
@@ -377,6 +400,9 @@ export default function YouTubeLoudnessChecker() {
       const ctx = getOrCreateAudioContext();
       const arrayBuffer = await file.arrayBuffer();
       const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+      if (!decoded || decoded.length === 0 || decoded.duration === 0) {
+        throw new Error("Audio file contains no audio samples to analyze.");
+      }
       audioBufferRef.current = decoded;
 
       const result = await analyzeAudioBuffer(decoded, file.name, file.size);
@@ -390,11 +416,9 @@ export default function YouTubeLoudnessChecker() {
       }).catch(() => {});
     } catch (err) {
       setAnalysis(null);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not decode this audio file. Try exporting as .wav, .mp3, or .m4a (AAC).",
-      );
+      const fallback =
+        "Could not decode this audio file. Try exporting as .wav, .mp3, or .m4a (AAC).";
+      setError(err instanceof Error && err.message.trim() ? err.message.trim() : fallback);
     } finally {
       setAnalyzing(false);
     }
@@ -403,6 +427,7 @@ export default function YouTubeLoudnessChecker() {
   const handleLoadSample = async () => {
     stopPlayback();
     setError("");
+    setCopyError("");
     setAnalyzing(true);
     try {
       const ctx = getOrCreateAudioContext();
@@ -414,8 +439,12 @@ export default function YouTubeLoudnessChecker() {
         sampleBuf.length * 2,
       );
       setAnalysis(result);
-    } catch {
-      setError("WebAudio API is unavailable in this browser.");
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message.trim()
+          ? err.message.trim()
+          : "WebAudio API is unavailable in this browser.",
+      );
     } finally {
       setAnalyzing(false);
     }
@@ -442,6 +471,7 @@ export default function YouTubeLoudnessChecker() {
 
   const handleCopyReport = async () => {
     if (!analysis) return;
+    setCopyError("");
     const summary = `🎙️ YouTube -14 LUFS Loudness Audit (${analysis.fileName}):
 • Approx. Integrated Loudness: ${analysis.integratedLufs} LUFS (Target: -14.0 LUFS)
 • Recommended Gain Change: ${formatGainSigned(analysis.deltaFromYoutubeDb)}
@@ -449,12 +479,21 @@ export default function YouTubeLoudnessChecker() {
 • Clipped Samples: ${analysis.clippedSamples.toLocaleString()}
 Checked 100% locally at YouTubeToolsHub.com/tools/youtube-loudness-checker`;
 
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      const msg = "Clipboard unavailable — copy report metrics manually.";
+      setCopyError(msg);
+      toast.error(msg);
+      return;
+    }
+
     try {
       await navigator.clipboard.writeText(summary);
       setCopiedReport(true);
       setTimeout(() => setCopiedReport(false), 2400);
     } catch {
-      /* ignore */
+      const msg = "Copy failed — browser blocked clipboard access.";
+      setCopyError(msg);
+      toast.error(msg);
     }
   };
 
@@ -571,6 +610,8 @@ Checked 100% locally at YouTubeToolsHub.com/tools/youtube-loudness-checker`;
               </div>
             </div>
 
+            {copyError && <ErrorNotice message={copyError} title="Clipboard unavailable" onRetry={() => setCopyError("")} />}
+
             {/* 4 Key Loudness & Clipping KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div
@@ -647,7 +688,7 @@ Checked 100% locally at YouTubeToolsHub.com/tools/youtube-loudness-checker`;
                 }`}
               >
                 <span className="text-[11px] font-extrabold uppercase tracking-wider opacity-75 block">
-                  Clipped Samples (&ge;0 dBFS)
+                  Clipped Samples (&ge;-0.1 dBFS)
                 </span>
                 <span className="text-3xl font-black font-outfit block mt-1">
                   {analysis.clippedSamples.toLocaleString()}

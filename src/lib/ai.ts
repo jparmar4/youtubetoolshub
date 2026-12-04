@@ -402,7 +402,10 @@ Always prioritize: Authenticity > Clickbait, Value > Views, Long-term growth > S
  * Mock response for development when AI_API_KEY is not configured
  */
 function getMockResponse(prompt: string): string {
-    if (prompt.includes("Thumbnail Vision Critique")) {
+    const { year, nextYear } = getDateContext();
+    const trimmed = prompt.trimStart();
+
+    if (trimmed.startsWith("# Task: Thumbnail Vision Critique & Glance Test Analysis")) {
         return JSON.stringify({
             overallScore: 78,
             mobileReadability: 74,
@@ -422,7 +425,7 @@ function getMockResponse(prompt: string): string {
             ],
         });
     }
-    if (prompt.includes("3-Way Test & Compare Packaging")) {
+    if (trimmed.startsWith("# Task: 3-Way Test & Compare Packaging Concepts")) {
         return JSON.stringify([
             {
                 variant: "A",
@@ -453,7 +456,7 @@ function getMockResponse(prompt: string): string {
             },
         ]);
     }
-    if (prompt.includes("Hook & Promise Auditor")) {
+    if (trimmed.startsWith("# Task: First 30-Second Hook & Promise Auditor")) {
         return JSON.stringify({
             retentionScore: 68,
             dropOffRisk: "Medium",
@@ -489,7 +492,7 @@ function getMockResponse(prompt: string): string {
             ],
         });
     }
-    if (prompt.includes("Watch Series") || prompt.includes("Episodic Shorts")) {
+    if (trimmed.startsWith('# Task: Episodic Shorts "Watch Series" Binge Planner')) {
         const countMatch = prompt.match(/exactly\s+(\d+)\s+sequential/i);
         const count = countMatch ? Math.min(7, Math.max(3, parseInt(countMatch[1], 10))) : 5;
         const episodes = Array.from({ length: count }, (_, idx) => ({
@@ -513,14 +516,376 @@ function getMockResponse(prompt: string): string {
             episodes,
         });
     }
-    if (prompt.includes("title")) {
+    if (trimmed.startsWith("# Task: Generate 10 Professional, Viral-Optimized YouTube Titles")) {
         return JSON.stringify([
-            { title: "How I Grew My Channel to 10K Subscribers in 30 Days", score: 92, method: "Authority/Proof", why: "Specific timeframe + result creates strong curiosity gap." },
-            { title: "Stop Making These 5 YouTube Mistakes (Most Creators Do)", score: 88, method: "Negative Urgency", why: "Fear of missing out combined with specific number." },
-            { title: "The YouTube Algorithm Explained in 10 Minutes", score: 85, method: "Specifics", why: "Searchable topic + time promise reduces commitment barrier." }
+            { title: "How I Grew My Channel to 10K Subscribers in 30 Days", score: 94, method: "Authority/Proof", why: "Specific timeframe + measurable outcome creates high click intent." },
+            { title: "Stop Making These 5 Mistakes (Most Creators Still Do)", score: 91, method: "Negative Urgency", why: "Triggers loss aversion paired with a concrete numbered list." },
+            { title: "I Tested 7 Strategies for 30 Days — Only 1 Worked", score: 89, method: "Curiosity Gap", why: "Builds an open loop around the single winning outlier method." },
+            { title: `The Complete Workflow Explained in 10 Minutes (${year})`, score: 86, method: "Specifics", why: "Clear search intent combined with a low-friction 10-minute promise." },
+            { title: "Why 90% of Beginners Quit Before Seeing Results", score: 84, method: "Pattern Interrupt", why: "Challenges assumptions and appeals to viewers seeking the hidden reason." },
         ]);
     }
-    return "This is a mock AI response. Please configure AI_API_KEY in your .env.local file to enable real AI generation.";
+    if (trimmed.startsWith("# Task: Write a World-Class YouTube Description")) {
+        const topicMatch = prompt.match(/\*\*Video Topic\*\*:\s*"([^"]+)"/);
+        const topicLabel = topicMatch?.[1] || "this creator workflow";
+        return `After testing dozens of approaches to ${topicLabel}, only a handful actually move the needle. Here is the exact step-by-step system that consistently delivers measurable results without wasted effort.
+
+Whether you're starting from scratch or refining an existing workflow, this breakdown gives you the exact templates, pitfalls to avoid, and actionable next steps you can apply right away.
+
+TIMESTAMPS
+0:00 Why the standard approach to ${topicLabel} falls short
+1:45 The core framework step-by-step
+4:20 Real-world walkthrough & common mistakes to avoid
+7:10 Pro optimizations that save hours every week
+9:30 Summary & what to implement next
+
+KEY INSIGHTS
+→ Start with the highest-leverage bottleneck before polishing secondary details
+→ Small packaging and pacing adjustments often outperform total rebuilds
+→ Track retention and click-through benchmarks weekly instead of guessing
+→ Turn repeatable steps into reusable checklists so output stays consistent
+
+RESOURCES
+━━━━━━━━━━━━━━━━━━━━
+🔗 Mentioned tools & checklist: https://youtubetoolshub.com/tools
+📱 Connect with me:
+Instagram: @creatorstudio
+Twitter: @creatorstudio
+━━━━━━━━━━━━━━━━━━━━
+
+If this breakdown saved you hours of trial and error, leaving a like helps more creators find it. Subscribe for weekly deep-dives on ${topicLabel} and practical growth systems.
+
+#YouTubeGrowth #CreatorTips #ContentStrategy #VideoSEO #YouTubeTools`;
+    }
+    if (trimmed.startsWith("# Task: Generate Winning YouTube Tags That Actually Rank")) {
+        const topicMatch = prompt.match(/\*\*Video Topic\*\*:\s*"([^"]+)"/);
+        const base = (topicMatch?.[1] || "youtube growth").toLowerCase().trim();
+        return JSON.stringify({
+            primaryTags: [base, `${base} tutorial`, `${base} guide`],
+            searchTags: [`how to ${base}`, `${base} for beginners`, `${base} step by step`, `best ${base} tips`],
+            broadTags: ["youtube creator", "content creation", "video strategy", "youtube seo"],
+            trendingTags: [`${base} ${year}`, `${base} workflow`, `${base} mistakes`],
+            longTailTags: [`how to improve ${base} fast`, `${base} tips for small channels`, `complete ${base} checklist ${year}`],
+        });
+    }
+    if (trimmed.startsWith("# Task: Generate Strategic YouTube Hashtags")) {
+        const topicMatch = prompt.match(/\*\*Topic\*\*:\s*"([^"]+)"/);
+        const slug = (topicMatch?.[1] || "YouTubeTips")
+            .replace(/[^a-zA-Z0-9]+/g, "")
+            .slice(0, 24) || "YouTubeTips";
+        return JSON.stringify({
+            broad: [
+                { tag: "#YouTubeTips", volume: "High", relevance: "Medium" },
+                { tag: "#ContentCreator", volume: "High", relevance: "Medium" },
+                { tag: "#VideoMarketing", volume: "High", relevance: "Medium" },
+                { tag: "#CreatorEconomy", volume: "High", relevance: "Low" },
+                { tag: "#YouTubeGrowth", volume: "High", relevance: "High" },
+            ],
+            niche: [
+                { tag: `#${slug}`, volume: "Medium", relevance: "High" },
+                { tag: `#${slug}Tutorial`, volume: "Medium", relevance: "High" },
+                { tag: `#${slug}Strategy`, volume: "Medium", relevance: "High" },
+                { tag: "#SmallYouTuberTips", volume: "Medium", relevance: "High" },
+                { tag: "#YouTubeSEO", volume: "Medium", relevance: "High" },
+            ],
+            trending: [
+                { tag: `#YouTube${year}`, volume: "High", relevance: "High" },
+                { tag: "#ShortsStrategy", volume: "High", relevance: "Medium" },
+                { tag: "#AlgorithmTips", volume: "High", relevance: "High" },
+            ],
+        });
+    }
+    if (trimmed.startsWith("# Task: Generate 10 Strategic, Viral Video Ideas")) {
+        const nicheMatch = prompt.match(/\*\*Niche\*\*:\s*"([^"]+)"/);
+        const nicheLabel = nicheMatch?.[1] || "YouTube Growth";
+        return JSON.stringify([
+            {
+                title: `I Tried the Top 5 ${nicheLabel} Strategies for 30 Days`,
+                concept: `Test five popular ${nicheLabel} tactics side-by-side and reveal the data behind what actually worked.`,
+                score: 93,
+                difficulty: "Medium",
+                angle: "Experiment / Proof",
+                thumbnail_concept: "Split chart comparing 5 icons with 4 red Xs and 1 glowing green checkmark.",
+            },
+            {
+                title: `Stop Making These 7 Beginner Mistakes in ${nicheLabel}`,
+                concept: `Break down the subtle errors slowing down newcomers and show the exact 5-minute fix for each.`,
+                score: 90,
+                difficulty: "Easy",
+                angle: "Negative Urgency",
+                thumbnail_concept: "Creator looking concerned next to bold warning arrow pointing at a red mistake indicator.",
+            },
+            {
+                title: `The Honest Truth About ${nicheLabel} in ${year}`,
+                concept: `Separate outdated advice from the tactics working right now based on recent examples.`,
+                score: 88,
+                difficulty: "Easy",
+                angle: "Contrarian",
+                thumbnail_concept: "High-contrast portrait on dark background with stark spotlight and bold highlight.",
+            },
+            {
+                title: `From Zero to Mastery: Complete ${nicheLabel} Roadmap`,
+                concept: `A structured step-by-step roadmap viewers can bookmark and follow across their first 90 days.`,
+                score: 86,
+                difficulty: "Hard",
+                angle: "Ultimate Guide",
+                thumbnail_concept: "Clean visual timeline ascending from left to right with glowing milestone badge.",
+            },
+            {
+                title: `How One Tiny Change Doubled My ${nicheLabel} Results`,
+                concept: `Deep-dive case study focusing on a single overlooked lever and how viewers can replicate it today.`,
+                score: 85,
+                difficulty: "Easy",
+                angle: "Curiosity Gap",
+                thumbnail_concept: "Before-and-after metrics graph showing a dramatic upward spike on the right half.",
+            },
+        ]);
+    }
+    if (trimmed.startsWith("You're a YouTube trend analyst.")) {
+        return JSON.stringify([
+            { topic: `AI-assisted workflows shaping the niche in ${year}`, angle: "Show where automation saves time and where human taste still wins", reason: "High search velocity from creators looking for practical workflows." },
+            { topic: `What changed for small channels heading into ${nextYear}`, angle: "Compare old playbooks vs current viewer retention patterns", reason: "Algorithm shifts create recurring curiosity every quarter." },
+            { topic: `Budget vs flagship setup comparison (${year} edition)`, angle: "Blind test results so viewers see if expensive gear actually matters", reason: "Comparison formats earn strong browse and search traffic." },
+            { topic: "30-day live challenge with transparent analytics", angle: "Share real retention graphs and revenue numbers without sugarcoating", reason: "Radical transparency builds trust and bingeable follow-ups." },
+            { topic: "Underrated tools replacing expensive subscriptions", angle: "Rank free browser-first alternatives side by side", reason: "Cost-saving roundups consistently drive high shares and saves." },
+            { topic: "Common myths debunked with real data", angle: "Test the 3 loudest pieces of advice and show the actual metrics", reason: "Contrarian debunk videos trigger debate in comments." },
+            { topic: `15-minute beginner quickstart for ${year}`, angle: "Skip theory and build one finished result from scratch on screen", reason: "Time-boxed tutorials convert cold search traffic into subscribers." },
+            { topic: `End-of-${year} predictions & opportunities`, angle: "Highlight 3 underserved sub-topics before they get saturated", reason: "Early-mover prediction videos capture seasonal discovery surges." },
+        ]);
+    }
+    if (trimmed.startsWith("# Task: Generate Strategic Content Calendar")) {
+        const dayMatch = prompt.match(/Create a (\d+)-day/i);
+        const requestedDays = dayMatch ? Math.min(90, Math.max(1, parseInt(dayMatch[1], 10))) : 30;
+        const nicheMatch = prompt.match(/\*\*Niche\*\*:\s*"([^"]+)"/);
+        const nicheLabel = nicheMatch?.[1] || "Creator Growth";
+        const types: Array<"Tutorial" | "Short" | "Review" | "Vlog" | "Other"> = [
+            "Tutorial",
+            "Short",
+            "Vlog",
+            "Review",
+            "Short",
+            "Tutorial",
+            "Other",
+        ];
+        const titles = [
+            `Complete ${nicheLabel} Quickstart Guide (${year})`,
+            `60-Second ${nicheLabel} Mistake Fix`,
+            `Behind the Scenes: My Weekly ${nicheLabel} Workflow`,
+            `Honest Review: Top ${nicheLabel} Tools Compared`,
+            `3 Rapid Tips to Level Up Your ${nicheLabel}`,
+            `Step-by-Step ${nicheLabel} Case Study Breakdown`,
+            `Live Q&A + Community Audits on ${nicheLabel}`,
+        ];
+        const calendar = Array.from({ length: requestedDays }, (_, idx) => ({
+            day: idx + 1,
+            title: `${titles[idx % titles.length]} (Part ${Math.floor(idx / titles.length) + 1})`,
+            type: types[idx % types.length],
+        }));
+        return JSON.stringify(calendar);
+    }
+    if (trimmed.startsWith("# Task: Generate Viral YouTube Thumbnail Text & Design Concepts")) {
+        return JSON.stringify([
+            { text: "STOP DOING THIS", color_suggestion: "Bright Red (#EF4444) badge, Crisp White bold sans-serif text", trigger: "Negative Urgency (Loss Aversion)" },
+            { text: "10X FASTER", color_suggestion: "Electric Yellow (#FACC15) text on Deep Charcoal (#0F172A)", trigger: "Speed & Efficiency Promise" },
+            { text: "$0 vs $1,000", color_suggestion: "Split Slate vs Emerald Green (#10B981) accent", trigger: "High-Contrast Value Comparison" },
+            { text: "THE HIDDEN FLAW", color_suggestion: "Amber Orange (#F97316) underline on Dark Navy", trigger: "Curiosity Gap" },
+            { text: "IT ACTUALLY WORKED", color_suggestion: "Vibrant Mint (#34D399) glow with White outline", trigger: "Surprise & Validation" },
+            { text: "99% MISS THIS", color_suggestion: "High-contrast Red arrow + White uppercase text", trigger: "Exclusivity / Insider Knowledge" },
+            { text: "DAY 1 TO 30", color_suggestion: "Clean White typography over warm golden gradient", trigger: "Measurable Transformation" },
+            { text: "DON'T BUY YET", color_suggestion: "Warning Yellow (#EAB308) stamp over dark product silhouette", trigger: "Protective Warning" },
+        ]);
+    }
+    if (trimmed.startsWith("You're a branding expert.")) {
+        return JSON.stringify({
+            personalBrand: [
+                { name: "Alex Builds", vibe: "Approachable & Clear", score: 92, reason: "Easy to remember and signals hands-on tutorials immediately." },
+                { name: "Studio With Sam", vibe: "Warm & Relatable", score: 88, reason: "Personal phrasing builds loyal community connection." },
+                { name: "Jordan Craft", vibe: "Clean & Authoritative", score: 85, reason: "Short two-word structure works across handles and merch." },
+            ],
+            creativeCompound: [
+                { name: "FrameForge", vibe: "Modern & Punchy", score: 94, reason: "Alliterative compound that evokes production and mastery." },
+                { name: "SignalLab", vibe: "Smart & Analytical", score: 90, reason: "Positions the channel as a data-backed testing hub." },
+                { name: "BrightScale", vibe: "Optimistic & Sharp", score: 87, reason: "Memorable rhythm with strong brandability." },
+            ],
+            actionBased: [
+                { name: "ShipItDaily", vibe: "Energetic & Driven", score: 91, reason: "Action verb inspires momentum and consistent uploads." },
+                { name: "MakeItClick", vibe: "Clever & Playful", score: 89, reason: "Double meaning ties learning clarity to YouTube clicks." },
+                { name: "BuildBeyond", vibe: "Ambitious & Bold", score: 86, reason: "Scales smoothly as your channel expands topics." },
+            ],
+            abstractCool: [
+                { name: "Veloce", vibe: "Sleek & Minimal", score: 88, reason: "One-word identity stands out cleanly in mobile feeds." },
+                { name: "Kinetix", vibe: "Dynamic & Techy", score: 85, reason: "High visual energy suitable for motion and tech content." },
+                { name: "Nuvora", vibe: "Distinctive & Fresh", score: 83, reason: "Unique coined word with high handle availability." },
+            ],
+            descriptive: [
+                { name: "Creator Playbook", vibe: "Trustworthy & Practical", score: 93, reason: "Viewers know the exact value proposition before clicking." },
+                { name: "Everyday Systems", vibe: "Organized & Calm", score: 89, reason: "Strong search alignment for evergreen how-to audiences." },
+                { name: "Practical Studio", vibe: "Clear & Grounded", score: 87, reason: "Signals actionable tutorials without hype." },
+            ],
+        });
+    }
+    if (trimmed.startsWith("# Task: Write a YouTube Video Intro Script")) {
+        const topicMatch = prompt.match(/\*\*Topic\*\*:\s*"([^"]+)"/);
+        const topicLabel = topicMatch?.[1] || "this strategy";
+        return JSON.stringify({
+            hook: `Most people spend weeks overcomplicating ${topicLabel}—when one 10-minute adjustment fixes 80% of the bottleneck.`,
+            context: `I tested the exact checklist most tutorials recommend against a simplified three-step approach, and the difference in results wasn't even close.`,
+            promise: `In the next few minutes, I'll walk you through the exact workflow, show you the two traps to skip, and give you a repeatable setup you can use today.`,
+            transition: `Let's jump straight into step one so you can see how it works on screen.`,
+        });
+    }
+    if (trimmed.startsWith("# Task: Advanced YouTube Title A/B Simulation")) {
+        const optAMatch = prompt.match(/\*\*Option A\*\*:\s*"([^"]*)"/);
+        const optBMatch = prompt.match(/\*\*Option B\*\*:\s*"([^"]*)"/);
+        const titleAText = optAMatch?.[1] || "Option A";
+        const titleBText = optBMatch?.[1] || "Option B";
+        const aScore = titleAText.length >= 25 && titleAText.length <= 65 ? 87 : 79;
+        const bScore = titleBText.length >= 25 && titleBText.length <= 65 ? 81 : 74;
+        const winner = aScore >= bScore ? "A" : "B";
+        return JSON.stringify({
+            winner,
+            confidence: 84,
+            analysis: `Option ${winner} wins the 1,000-impression simulation because it balances feed legibility with a sharper curiosity gap and clearer viewer payoff.`,
+            titleA: {
+                score: aScore,
+                ctr_prediction: `${(aScore * 0.095).toFixed(1)}%`,
+                impulse_rating: aScore >= 85 ? "High" : "Medium",
+                strengths: [
+                    "Clear premise that communicates the viewer payoff quickly on mobile.",
+                    "Natural phrasing avoids overused clickbait while keeping intrigue intact.",
+                ],
+                weaknesses: [
+                    "Could pair with a contrasting 2-word thumbnail overlay to boost curiosity even further.",
+                ],
+            },
+            titleB: {
+                score: bScore,
+                ctr_prediction: `${(bScore * 0.092).toFixed(1)}%`,
+                impulse_rating: bScore >= 82 ? "High" : "Medium",
+                strengths: [
+                    "Direct topic clarity helps search-driven viewers immediately confirm relevance.",
+                ],
+                weaknesses: [
+                    "Slightly weaker emotional urgency or specific numerical proof compared to the winner.",
+                ],
+            },
+        });
+    }
+    if (trimmed.startsWith("# Task: Generate Professional AI Image Prompts for YouTube Thumbnails")) {
+        const topicMatch = prompt.match(/\*\*Video Topic\*\*:\s*"([^"]+)"/);
+        const topicLabel = topicMatch?.[1] || "YouTube creator studio setup";
+        return JSON.stringify([
+            `Hero shot photorealistic YouTube thumbnail centered on ${topicLabel}, dramatic key light from camera left and cool cyan rim light separating the subject from a softly blurred dark studio background, crisp shallow depth of field, 35mm DSLR lens, ultra sharp 8K detail, high contrast saturated color grading, rule of thirds composition, no text, no words, no letters.`,
+            `Expressive close-up reaction portrait alongside ${topicLabel}, wide-eyed genuine surprise looking toward a glowing focal prop on the right third, vibrant amber and deep indigo studio lighting, cinematic film grain, crisp facial detail, clean negative space on left for later overlay, 8K photorealistic photography, no text, no words, no letters.`,
+            `Dramatic movie-poster style cinematic wide shot showcasing ${topicLabel}, volumetric spotlight cutting through subtle atmospheric haze, bold complementary orange and teal palette, ultra crisp reflections, low-angle heroic perspective, professional commercial photography, high contrast lighting, 8K resolution, no text, no words, no letters.`,
+            `Clean minimalist Apple-inspired studio composition featuring ${topicLabel} on a sleek matte desk surface, soft diffused overhead lighting, crisp shadows, modern neutral slate backdrop with a subtle emerald accent glow, balanced centered framing, hyper-detailed product photography, 8K sharp focus, no text, no words, no letters.`,
+            `Dynamic creative wide-angle overhead perspective of ${topicLabel} surrounded by subtle motion blur and glowing light trails, punchy vibrant color contrast, energetic editorial photography style, razor-sharp central focal point, rich textures, 8K DSLR capture, no text, no words, no letters.`,
+        ]);
+    }
+    if (trimmed.startsWith("# Task: YouTube Video Summary & Content Repurposing Synthesis")) {
+        const titleMatch = prompt.match(/\*\*Video Title\*\*:\s*"([^"]+)"/);
+        const frameworkMatch = prompt.match(/\*\*Requested Framework\*\*:\s*([a-z-]+)/i);
+        const videoTitle = titleMatch?.[1] || "YouTube Video";
+        const framework = (frameworkMatch?.[1] || "executive").toLowerCase();
+
+        if (framework === "study") {
+            return `# Study Guide: ${videoTitle}
+
+## Module Overview
+This study breakdown distills **${videoTitle}** into core concepts, chronological checkpoints, key terminology, and self-check review questions for rapid retention.
+
+## Chronological Study Notes
+- **[0:00] Core Problem Framing**: Establishes the main bottleneck viewers face and defines the criteria used to evaluate solutions.
+- **[2:15] Primary Mechanism**: Explains how the core system works step-by-step and why common shortcuts underperform.
+- **[5:30] Applied Walkthrough**: Demonstrates the workflow on a real example with measurable checkpoints.
+- **[8:10] Edge Cases & Optimization**: Covers common pitfalls and how to verify consistent execution.
+
+## Key Terminology Glossary
+- **Click-Through Promise**: The immediate expectation set by the title and thumbnail that the opening 15 seconds must confirm.
+- **Retention Bottleneck**: The point where pacing slows or redundant setup causes viewers to drop off.
+- **Feedback Loop**: Reviewing performance metrics iteratively to refine the next upload or workflow cycle.
+
+## Review Questions
+1. **What should the opening 15 seconds accomplish first?** Confirm the viewer is in the right place by paying off the title promise immediately.
+2. **Why do incremental systems outperform one-off fixes?** Repeatable checklists reduce variance and compound improvements over time.
+3. **How do you validate whether a change worked?** Compare baseline metrics against post-change retention and conversion benchmarks.`;
+        }
+        if (framework === "seo-article") {
+            return `# ${videoTitle}: Complete Practical Breakdown (${year})
+
+If you want consistent, repeatable results without getting lost in vague advice, breaking down **${videoTitle}** reveals a clear blueprint you can apply immediately.
+
+## Why Most Approaches Stall Early
+The biggest mistake creators and practitioners make is focusing on polish before fixing fundamentals. Without a strong hook, clear structure, and measurable feedback, extra effort rarely translates into better outcomes.
+
+## The Step-by-Step Framework
+1. **Define the single core outcome**: Anchor every section around one clear transformation so nothing feels tangential.
+2. **Remove early friction**: Eliminate slow introductions and jump directly into the highest-value insight.
+3. **Validate with real metrics**: Track completion, click-through, and audience feedback rather than relying on guesswork.
+
+## Key Takeaways
+- Clarity beats complexity at every stage of execution.
+- Small, targeted adjustments to your opening and structure create disproportionate gains.
+- Documenting your workflow makes quality repeatable week after week.
+
+## Next Steps
+Pick one bottleneck highlighted in **${videoTitle}**, run a focused 7-day test, and measure the change before expanding to secondary optimizations.`;
+        }
+        if (framework === "shorts-script") {
+            return `# 60-Second Shorts Script: ${videoTitle}
+
+## Hook (0:00–0:03)
+[Visual Direction: Tight close-up, fast zoom-in, bold highlight prop in hand]
+"Stop wasting hours on this mistake—here is the 30-second fix from **${videoTitle}**."
+
+## The Turn (0:04–0:15)
+[Visual Direction: Quick cut to screen recording showing red vs green metric comparison]
+"Most people assume doing more work creates better results, when in reality one early bottleneck ruins the rest of the timeline."
+
+## Value Beats (0:16–0:45)
+[Visual Direction: 3 snappy B-roll cuts with on-screen step counters 1, 2, 3]
+- **Beat 1**: Cut the slow warmup and prove your core point in the first five seconds.
+- **Beat 2**: Focus on the single highest-impact lever before adding extra polish.
+- **Beat 3**: Verify the change against real baseline numbers so you know it actually worked.
+
+## Loop CTA (0:46–0:60)
+[Visual Direction: Return to tight close-up mid-motion for seamless loop]
+"Save this checklist before your next project—and watch how much faster step one gets..."`;
+        }
+
+        // Default: executive
+        return `# Executive Brief: ${videoTitle}
+
+## Core Thesis
+**${videoTitle}** demonstrates that consistent performance comes from tightening fundamentals—clear framing, fast payoff, and disciplined execution—rather than chasing complex hacks. By removing early friction and focusing on measurable checkpoints, creators can improve outcomes reliably.
+
+## 5 Key Takeaways
+1. **Lead with immediate relevance**: Confirm the core promise in the first few seconds to protect early retention.
+2. **Prioritize high-leverage bottlenecks**: Fix structure and clarity before spending time on minor visual polish.
+3. **Replace guesswork with repeatable steps**: Turn proven tactics into a lightweight pre-publish checklist.
+4. **Use contrast and specificity**: Concrete examples and clear numbers consistently outperform vague claims.
+5. **Iterate from real feedback**: Review audience drop-off and engagement signals after each release.
+
+## Key Figures & Benchmarks
+- **First 15 Seconds**: Highest-leverage window for confirming viewer intent and preventing early drop-off.
+- **3–5 Core Beats**: Ideal structural pacing to maintain momentum without filler.
+- **Weekly Review Cadence**: Track trend direction across multiple uploads instead of reacting to a single outlier.
+
+## 3 Actionable Next Steps
+1. Audit your current opening against the title promise and cut any unnecessary preamble.
+2. Apply the core 3-step checklist from this video to your very next project.
+3. Benchmark results after 7 days and double down on the highest-performing format.`;
+    }
+    if (trimmed.startsWith("# Task: Estimate YouTube Sponsorship Rate")) {
+        return JSON.stringify({
+            lowEstimate: 600,
+            highEstimate: 950,
+            currency: "USD",
+            explanation: "Estimated using standard creator integration CPM benchmarks adjusted for audience niche value, average view consistency, and dedicated 60-second mid-roll placement.",
+            pitchTip: "Anchor your pitch around your last 10 videos' median views and average audience retention at the 3-minute mark to justify the upper end of your rate range.",
+        });
+    }
+    return "Development preview response generated.";
 }
 
 /**

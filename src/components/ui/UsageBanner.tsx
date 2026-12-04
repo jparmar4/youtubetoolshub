@@ -15,16 +15,27 @@ export default function UsageBanner({ type = "both", compact = false, toolSlug }
     const { getStats, summary, loading } = useUsage();
     const [dismissed, setDismissed] = useState(false);
 
-    if (loading || dismissed) return null;
-    if (summary.isPro) return null;
+    if (dismissed || summary.isPro) return null;
 
     // Handle single tool stats view
     if (toolSlug) {
         const stats = getStats(toolSlug);
         const remaining = stats.remaining === 'Unlimited' ? Infinity : stats.remaining;
 
-        // Safety check for number
-        if (typeof remaining !== 'number') return null;
+        // Guard unlimited tools even while loading so they never show "0/Unlimited" or reserve height
+        if (stats.limit === 'Unlimited' || typeof remaining !== 'number' || !Number.isFinite(remaining)) {
+            return null;
+        }
+
+        if (loading) {
+            if (compact) return null;
+            return (
+                <div
+                    className="rounded-xl p-4 mb-6 border border-slate-200 bg-slate-50 min-h-[74px] animate-pulse"
+                    aria-hidden="true"
+                />
+            );
+        }
 
         const isLow = remaining <= 0; // Show warning when 0 left
         const isWarning = isLow;
@@ -91,6 +102,16 @@ export default function UsageBanner({ type = "both", compact = false, toolSlug }
     }
 
     // Default Summary View (Legacy/Dashboard)
+    if (loading) {
+        if (compact) return null;
+        return (
+            <div
+                className="rounded-xl p-4 mb-6 border border-slate-200 bg-slate-50 min-h-[74px] animate-pulse"
+                aria-hidden="true"
+            />
+        );
+    }
+
     const showAi = type === "ai" || type === "both";
     const showImage = type === "image" || type === "both";
 

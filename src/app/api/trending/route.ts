@@ -96,7 +96,22 @@ export async function GET(req: NextRequest) {
         }>(endpoint, { revalidate: 1800 });
 
         if (!apiRes.ok) {
-            throw new Error(apiRes.error || "YouTube API request failed");
+            if (apiRes.quotaExhausted || apiRes.status >= 500 || apiRes.status === 429) {
+                return NextResponse.json(
+                    {
+                        success: false,
+                        error: "Trending videos are temporarily unavailable. Please try again later.",
+                    },
+                    { status: 503 },
+                );
+            }
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: "Could not fetch trending videos for the requested region or category.",
+                },
+                { status: apiRes.status },
+            );
         }
 
         const data = apiRes.data;

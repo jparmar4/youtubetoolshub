@@ -232,9 +232,23 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json(
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32600, message: "Invalid Request: JSON body must be an object" },
+      },
+      { status: 400, headers: CORS_HEADERS },
+    );
+  }
+
   const id = body.id ?? null;
   const method = body.method || "";
-  const params = body.params || {};
+  const params =
+    body.params && typeof body.params === "object" && !Array.isArray(body.params)
+      ? body.params
+      : {};
 
   if (method === "initialize") {
     return NextResponse.json(
@@ -283,7 +297,10 @@ export async function POST(request: NextRequest) {
 
   if (method === "tools/call") {
     const toolName = String(params.name || "");
-    const args = (params.arguments as Record<string, unknown>) || {};
+    const args =
+      params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments)
+        ? (params.arguments as Record<string, unknown>)
+        : {};
 
     if (toolName === "list_youtube_tools") {
       const rawCatFilter = String(args.category || "").toLowerCase();
@@ -332,7 +349,8 @@ export async function POST(request: NextRequest) {
     }
 
     if (toolName === "estimate_youtube_earnings") {
-      const views = Math.max(0, Number(args.views || 10000));
+      const rawViews = args.views === undefined || args.views === null || args.views === "" ? 10000 : Number(args.views);
+      const views = Number.isFinite(rawViews) ? Math.max(0, rawViews) : 10000;
       const countryKey = String(args.country || "usa").toLowerCase();
       const country =
         countryCPMData.find(
@@ -472,7 +490,11 @@ export async function POST(request: NextRequest) {
     }
 
         if (toolName === "estimate_sponsorship_rate") {
-      const views = Math.max(100, Number(args.views) || 10000);
+      const rawViews =
+        args.views === undefined || args.views === null || args.views === ""
+          ? 10000
+          : Number(args.views);
+      const views = Math.max(100, Number.isFinite(rawViews) ? rawViews : 10000);
       const niche = String(args.niche || "tech").toLowerCase();
       const placement = String(args.placement || "integration_60s").toLowerCase();
 
@@ -540,7 +562,8 @@ export async function POST(request: NextRequest) {
     }
 
     if (toolName === "estimate_channel_valuation") {
-      const monthly = Math.max(0, Number(args.monthlyRevenue) || 2500);
+      const rawMonthly = args.monthlyRevenue === undefined || args.monthlyRevenue === null || args.monthlyRevenue === "" ? 2500 : Number(args.monthlyRevenue);
+      const monthly = Number.isFinite(rawMonthly) ? Math.max(0, rawMonthly) : 2500;
       const style = String(args.contentStyle || "faceless").toLowerCase();
       const isFaceless = style.includes("faceless");
 
@@ -588,9 +611,13 @@ export async function POST(request: NextRequest) {
     }
 
     if (toolName === "estimate_shorts_earnings") {
-      const views = Math.max(1, Number(args.views) || 100000);
-      const rpmCustom = args.rpm !== undefined ? Number(args.rpm) : null;
-      const rpmAvg = rpmCustom !== null && !isNaN(rpmCustom) ? rpmCustom : 0.05;
+      const rawViews = args.views === undefined || args.views === null || args.views === "" ? 100000 : Number(args.views);
+      const views = Number.isFinite(rawViews) ? Math.max(0, rawViews) : 100000;
+      const rawRpm =
+        args.rpm === undefined || args.rpm === null || args.rpm === ""
+          ? 0.05
+          : Number(args.rpm);
+      const rpmAvg = Number.isFinite(rawRpm) ? Math.max(0, rawRpm) : 0.05;
       const rpmMin = 0.03;
       const rpmMax = 0.07;
 
@@ -635,7 +662,8 @@ export async function POST(request: NextRequest) {
     }
 
     if (toolName === "calculate_youtube_tax_deductions") {
-      const annualRev = Math.max(0, Number(args.annualRevenue) || 50000);
+      const rawAnnualRev = args.annualRevenue === undefined || args.annualRevenue === null || args.annualRevenue === "" ? 50000 : Number(args.annualRevenue);
+      const annualRev = Number.isFinite(rawAnnualRev) ? Math.max(0, rawAnnualRev) : 50000;
       const gear = Math.max(0, Number(args.equipmentAndGear) || 0);
       const software = Math.max(0, Number(args.softwareAndSubscriptions) || 0);
       const homeStudio = Math.max(0, Number(args.homeStudioRent) || 0);

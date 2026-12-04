@@ -9,6 +9,7 @@ import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import { useExport } from "@/hooks/useExport";
+import { generateCSV } from "@/lib/utils";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
@@ -134,9 +135,10 @@ export default function TagGenerator() {
         setLoading(true);
         setTags({});
 
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
         try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 30000);
+            timeoutId = setTimeout(() => controller.abort(), 30000);
 
             const response = await fetch("/api/generate", {
                 method: "POST",
@@ -149,38 +151,82 @@ export default function TagGenerator() {
                 signal: controller.signal,
             });
 
-            clearTimeout(timeoutId);
+            const data = await response.json().catch(() => null);
 
-            const data = await response.json();
-
-            if (data.error) {
-                setError(data.error);
+            if (!response.ok || !data || data.error) {
+                setError(
+                    (data && typeof data.error === "string" && data.error.trim()) ||
+                        (data && typeof data.message === "string" && data.message.trim()) ||
+                        `Failed to generate tags (${response.status}). Please try again.`,
+                );
                 return;
             }
 
-            // Success! Increment usage
-            increment("youtube-tag-generator");
+            const toStringList = (val: unknown): string[] =>
+                Array.isArray(val)
+                    ? val
+                          .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+                          .map((item) => item.trim())
+                    : [];
 
-            // Parse the result
-            let resultStr = data.result || "";
-            resultStr = resultStr.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
-
+            let rawObj: unknown = null;
             try {
-                const parsed = JSON.parse(resultStr);
-                setTags(parsed);
-
-                // Save to Cloud History
-                try {
-                    await saveHistory('youtube-tag-generator', {
-                        topic,
-                        niche,
-                        tags: parsed
-                    });
-                } catch (error) {
-                    console.error("Failed to save to cloud history:", error);
+                if (data.result && typeof data.result === "object" && !Array.isArray(data.result)) {
+                    rawObj = data.result;
+                } else if (typeof data.result === "string") {
+                    let resultStr = data.result.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
+                    const objMatch = resultStr.match(/\{[\s\S]*\}/);
+                    if (objMatch) resultStr = objMatch[0];
+                    if (resultStr) {
+                        rawObj = JSON.parse(resultStr);
+                    }
                 }
             } catch {
                 setError("Failed to parse tags. Please try again.");
+                return;
+            }
+
+            if (!rawObj || typeof rawObj !== "object" || Array.isArray(rawObj)) {
+                setError("AI returned an invalid or empty tag set. Please try again.");
+                return;
+            }
+
+            const obj = rawObj as Record<string, unknown>;
+            const normalized: TagResult = {
+                primaryTags: toStringList(obj.primaryTags),
+                searchTags: toStringList(obj.searchTags),
+                broadTags: toStringList(obj.broadTags),
+                trendingTags: toStringList(obj.trendingTags),
+                longTailTags: toStringList(obj.longTailTags),
+                shortTags: toStringList(obj.shortTags),
+            };
+
+            const normalizedCount =
+                (normalized.primaryTags?.length || 0) +
+                (normalized.searchTags?.length || 0) +
+                (normalized.broadTags?.length || 0) +
+                (normalized.trendingTags?.length || 0) +
+                (normalized.longTailTags?.length || 0) +
+                (normalized.shortTags?.length || 0);
+
+            if (normalizedCount === 0) {
+                setError("AI returned an invalid or empty tag set. Please try again.");
+                return;
+            }
+
+            setTags(normalized);
+            // Success! Increment usage strictly after verified non-empty tags
+            increment("youtube-tag-generator");
+
+            // Save to Cloud History
+            try {
+                await saveHistory('youtube-tag-generator', {
+                    topic,
+                    niche,
+                    tags: normalized
+                });
+            } catch (error) {
+                console.error("Failed to save to cloud history:", error);
             }
         } catch (err) {
             if (err instanceof Error && err.name === "AbortError") {
@@ -190,6 +236,7 @@ export default function TagGenerator() {
                 setError("Failed to generate tags. Please try again.");
             }
         } finally {
+            if (timeoutId) clearTimeout(timeoutId);
             setLoading(false);
         }
     };
@@ -197,13 +244,13 @@ export default function TagGenerator() {
     // Combine all tags for copy functionality
     const getAllTags = () => {
         const allTags: string[] = [];
-        if (tags.primaryTags) allTags.push(...tags.primaryTags);
-        if (tags.searchTags) allTags.push(...tags.searchTags);
-        if (tags.broadTags) allTags.push(...tags.broadTags);
-        if (tags.trendingTags) allTags.push(...tags.trendingTags);
-        if (tags.longTailTags) allTags.push(...tags.longTailTags);
+        if (Array.isArray(tags.primaryTags)) allTags.push(...tags.primaryTags);
+        if (Array.isArray(tags.searchTags)) allTags.push(...tags.searchTags);
+        if (Array.isArray(tags.broadTags)) allTags.push(...tags.broadTags);
+        if (Array.isArray(tags.trendingTags)) allTags.push(...tags.trendingTags);
+        if (Array.isArray(tags.longTailTags)) allTags.push(...tags.longTailTags);
         // Legacy format
-        if (tags.shortTags) allTags.push(...tags.shortTags);
+        if (Array.isArray(tags.shortTags)) allTags.push(...tags.shortTags);
         return allTags;
     };
 
@@ -214,9 +261,13 @@ export default function TagGenerator() {
     const charLimit = 500;
 
     const handleDownloadCSV = () => {
+        const csv = generateCSV(
+            allTags.map((tag, i) => ({ Index: i + 1, Tag: tag })),
+            ["Index", "Tag"],
+        );
         downloadCsv(
             `youtube-tags-${topic.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "export"}.csv`,
-            csvFormat,
+            csv,
         );
     };
 
@@ -260,39 +311,47 @@ export default function TagGenerator() {
                 />
 
                 {/* Input Section */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="md:col-span-2">
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleGenerate();
+                    }}
+                    className="space-y-4"
+                >
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="md:col-span-2">
+                            <Input
+                                label="Video Topic or Title"
+                                placeholder="e.g., How to edit videos on iPhone for beginners"
+                                value={topic}
+                                onChange={(e) => {
+                                    setTopic(e.target.value);
+                                    setActivePreset(null);
+                                }}
+                            />
+                        </div>
                         <Input
-                            label="Video Topic or Title"
-                            placeholder="e.g., How to edit videos on iPhone for beginners"
-                            value={topic}
-                            onChange={(e) => {
-                                setTopic(e.target.value);
-                                setActivePreset(null);
-                            }}
+                            label="Niche/Industry (Optional)"
+                            placeholder="e.g., Tech, Gaming, Cooking"
+                            value={niche}
+                            onChange={(e) => setNiche(e.target.value)}
                         />
                     </div>
-                    <Input
-                        label="Niche/Industry (Optional)"
-                        placeholder="e.g., Tech, Gaming, Cooking"
-                        value={niche}
-                        onChange={(e) => setNiche(e.target.value)}
-                    />
-                </div>
 
-                <Button onClick={handleGenerate} isLoading={loading} disabled={loading}>
-                    {loading ? (
-                        <>
-                            <FaSpinner className="mr-2 animate-spin" />
-                            Generating SEO Tags...
-                        </>
-                    ) : (
-                        <>
-                            <FaMagic className="mr-2" />
-                            Generate Tags
-                        </>
-                    )}
-                </Button>
+                    <Button type="submit" isLoading={loading} disabled={loading}>
+                        {loading ? (
+                            <>
+                                <FaSpinner className="mr-2 animate-spin" />
+                                Generating SEO Tags...
+                            </>
+                        ) : (
+                            <>
+                                <FaMagic className="mr-2" />
+                                Generate Tags
+                            </>
+                        )}
+                    </Button>
+                </form>
 
 
                 {/* Error Display */}
@@ -393,7 +452,7 @@ export default function TagGenerator() {
                             <TagSection
                                 title="Broad Category Tags"
                                 icon={<FaHashtag className="w-4 h-4" />}
-                                tags={tags.broadTags || tags.shortTags}
+                                tags={tags.broadTags?.length ? tags.broadTags : tags.shortTags}
                                 color="green"
                                 description="General niche & category keywords"
                             />

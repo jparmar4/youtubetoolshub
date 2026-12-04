@@ -41,12 +41,25 @@ export default function ShortsVsLongformCalculator() {
   const [shortsCount, setShortsCount] = useState<number>(3);
   const [shortsViewsInput, setShortsViewsInput] = useState<string>("80000");
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState("");
 
   const activeNiche = NICHES[niche] || NICHES.tech;
 
   const calculations = useMemo(() => {
     const longViews = parseCalculatorInput(longViewsInput);
     const shortViewsPerClip = parseCalculatorInput(shortsViewsInput);
+    if (
+      !Number.isFinite(longViews) ||
+      !Number.isFinite(shortViewsPerClip) ||
+      longViews < 0 ||
+      shortViewsPerClip < 0 ||
+      !Number.isFinite(videoLengthMins) ||
+      !Number.isFinite(retentionPercent) ||
+      !Number.isFinite(shortsCount)
+    ) {
+      return null;
+    }
+
     const totalShortViews = shortViewsPerClip * shortsCount;
 
     if (longViews <= 0 && totalShortViews <= 0) return null;
@@ -85,22 +98,29 @@ export default function ShortsVsLongformCalculator() {
     };
   }, [longViewsInput, videoLengthMins, retentionPercent, shortsCount, shortsViewsInput, activeNiche]);
 
-  const handleCopySummary = () => {
+  const handleCopySummary = async () => {
     if (!calculations) return;
+    setCopyError("");
     const summary = `📊 YouTube Strategy Splitter (${activeNiche.name}):
 - Long-Form (${calculations.longViews.toLocaleString()} views): $${calculations.longRevenue.toLocaleString()} AdSense | ${calculations.longWatchHours.toLocaleString()} Watch Hrs | +${calculations.longSubscribers.toLocaleString()} Subs
 - Repurposed Shorts (${calculations.totalShortViews.toLocaleString()} views): $${calculations.shortsRevenue.toLocaleString()} AdSense | ${calculations.shortsWatchHours.toLocaleString()} Watch Hrs | +${calculations.shortsSubscribers.toLocaleString()} Subs
 - Total Combined: $${calculations.totalRevenue.toLocaleString()} & +${calculations.totalSubscribers.toLocaleString()} New Subscribers
 Generated on youtubetoolshub.com`;
 
-    navigator.clipboard.writeText(summary);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+    try {
+      await navigator.clipboard.writeText(summary);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopied(false);
+      setCopyError("Could not copy summary. Select and copy the metrics above manually.");
+    }
   };
 
   return (
     <ToolPageLayout
       title="YouTube Shorts vs. Long-Form Revenue Splitter & Strategy Calculator"
+      slug="youtube-shorts-vs-long-form-calculator"
       description="Compare projected AdSense earnings, watch hours, and subscriber velocity between long-form videos and repurposed Shorts for any niche."
     >
       <form
@@ -235,6 +255,11 @@ Generated on youtubetoolshub.com`;
         </div>
 
         {/* Results Showcase */}
+        {!calculations && (
+          <p role="status" className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-4">
+            Enter valid non-negative numbers (such as 50000 or 50k) with at least one positive view count to compare Shorts and Long-Form results.
+          </p>
+        )}
         {calculations && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -245,7 +270,9 @@ Generated on youtubetoolshub.com`;
                     <FaBalanceScale className="w-3.5 h-3.5" /> Total AdSense
                   </span>
                   <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-800">
-                    {calculations.revenueMultiple}x Ratio
+                    {calculations.revenueMultiple === "N/A"
+                      ? "Long-Form Only"
+                      : `${calculations.revenueMultiple}x Ratio`}
                   </span>
                 </div>
                 <div className="text-3xl font-extrabold text-slate-900 mb-1">
@@ -323,13 +350,18 @@ Generated on youtubetoolshub.com`;
                 </h4>
                 <button
                   type="button"
-                  onClick={handleCopySummary}
+                  onClick={() => void handleCopySummary()}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 text-xs font-bold hover:bg-purple-100 transition-colors self-start sm:self-auto"
                 >
                   <FaCopy className="w-3 h-3" />
                   {copied ? "Copied Summary!" : "Copy Strategy Report"}
                 </button>
               </div>
+              {copyError && (
+                <p role="alert" className="text-xs font-medium text-amber-700">
+                  {copyError}
+                </p>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 text-xs text-slate-600">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">

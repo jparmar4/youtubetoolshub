@@ -5,6 +5,8 @@ import Link from "next/link";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
 import PresetPills from "@/components/ui/PresetPills";
+import { toast } from "@/components/ui/Toast";
+import { parseCalculatorInput } from "@/lib/calculator-input";
 import {
   FaFire,
   FaBolt, FaCopy, FaCheck } from "react-icons/fa";
@@ -29,11 +31,16 @@ export default function OutlierCalculator() {
   };
 
   const handleCopyReport = async () => {
+    if (!results.isValid) {
+      toast.error("Enter valid numbers before copying the outlier report.");
+      return;
+    }
+
     const report = `🔥 YouTube Video Outlier Analysis (YouTube Tools Hub)
 -------------------------------------------------------
 • Target Video Views: ${results.views.toLocaleString()} views
 • Channel Baseline (Median): ${results.median.toLocaleString()} views
-• Outlier Multiplier: ${results.multiplier}x
+• Outlier Multiplier: ${results.multiplier}x (${results.liftLabel})
 • Anomaly Classification: ${results.tierLabel}
 • Daily Velocity: ~${results.dailyVelocity.toLocaleString()} views/day (over ${results.days} days)
 • Strategic Assessment: ${results.tierDescription}
@@ -45,53 +52,88 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      /* ignore */
+      toast.error("Copy failed — your browser blocked clipboard access. Please copy manually.");
     }
   };
 
   const results = useMemo(() => {
-    const views = Math.max(0, parseFloat(videoViews) || 0);
-    const median = Math.max(1, parseFloat(channelMedian) || 1);
-    const days = Math.max(1, parseFloat(daysSinceUpload) || 1);
+    const parsedViews = parseCalculatorInput(videoViews);
+    const parsedMedian = parseCalculatorInput(channelMedian);
+    const parsedDays = parseCalculatorInput(daysSinceUpload);
 
-    const multiplier = views / median;
+    const isValid =
+      Number.isFinite(parsedViews) &&
+      parsedViews >= 0 &&
+      Number.isFinite(parsedMedian) &&
+      parsedMedian >= 1 &&
+      Number.isFinite(parsedDays) &&
+      parsedDays >= 1;
+
+    if (!isValid) {
+      return {
+        isValid: false,
+        views: 0,
+        median: 1,
+        days: 1,
+        multiplier: "—",
+        liftPercent: 0,
+        liftLabel: "—",
+        dailyVelocity: 0,
+        tierLabel: "Enter valid figures",
+        tierColor: "text-slate-800 bg-slate-100 border-slate-200",
+        tierDescription: "Provide non-negative views, a channel median baseline of at least 1, and at least 1 day since upload.",
+      };
+    }
+
+    const views = parsedViews;
+    const median = parsedMedian;
+    const days = parsedDays;
+
+    const rawMultiplier = views / median;
+    const rawLift = Math.round((rawMultiplier - 1) * 100);
+    const liftPercent = rawLift === 0 ? 0 : rawLift;
+    const liftLabel = `${liftPercent >= 0 ? "+" : ""}${liftPercent}% Lift`;
     const dailyVelocity = Math.round(views / days);
 
     let tierLabel = "";
     let tierColor = "";
     let tierDescription = "";
 
-    if (multiplier >= 10) {
+    if (rawMultiplier >= 10) {
       tierLabel = "🚀 Mega Viral Outlier (Top 1%)";
-      tierColor ="text-purple-600 bg-purple-50 border-purple-200";
+      tierColor = "text-purple-700 bg-purple-50 border-purple-200";
       tierDescription = "This video broke out of your core subscriber bubble and triggered mass Browse Features (YouTube Homepage recommendations).";
-    } else if (multiplier >= 5) {
+    } else if (rawMultiplier >= 5) {
       tierLabel = "🔥 Major Outlier (Top 5%)";
-      tierColor ="text-rose-600 bg-rose-50 border-rose-200";
+      tierColor = "text-rose-700 bg-rose-50 border-rose-200";
       tierDescription = "Strong packaging (CTR) and above-average retention. YouTube is pushing this heavily to Suggested video sidebars.";
-    } else if (multiplier >= 2) {
+    } else if (rawMultiplier >= 2) {
       tierLabel = "📈 Solid Performer (Top 20%)";
-      tierColor ="text-emerald-600 bg-emerald-50 border-emerald-200";
+      tierColor = "text-emerald-700 bg-emerald-50 border-emerald-200";
       tierDescription = "Outperformed your channel median. Indicates your audience resonated with this specific angle or title hook.";
-    } else if (multiplier >= 0.8) {
+    } else if (rawMultiplier >= 0.8) {
       tierLabel = "⚖️ Baseline Video (Core Audience)";
-      tierColor ="text-blue-600 bg-blue-50 border-blue-200";
+      tierColor = "text-blue-700 bg-blue-50 border-blue-200";
       tierDescription = "Normal performance. Watched primarily by your loyal existing subscriber base.";
     } else {
       tierLabel = "📉 Packaging Underperformer";
-      tierColor ="text-amber-600 bg-amber-50 border-amber-200";
+      tierColor = "text-amber-700 bg-amber-50 border-amber-200";
       tierDescription = "Underperformed your channel average. Typically caused by low thumbnail CTR or a weak 15-second opening hook.";
     }
 
     return {
+      isValid: true,
       views,
       median,
       days,
-      multiplier: multiplier.toFixed(2),
+      multiplier: rawMultiplier.toFixed(2),
+      liftPercent,
+      liftLabel,
       dailyVelocity,
       tierLabel,
       tierColor,
-      tierDescription };
+      tierDescription,
+    };
   }, [videoViews, channelMedian, daysSinceUpload]);
 
   return (
@@ -141,13 +183,13 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
               />
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-1">
+              <label htmlFor="outlier-views" className="block text-sm font-bold text-slate-800 mb-1">
                 Target Video Views
               </label>
               <Input
-                type="number"
-                min="0"
-                step="5000"
+                id="outlier-views"
+                type="text"
+                inputMode="decimal"
                 value={videoViews}
                 onChange={(e) => {
                   setVideoViews(e.target.value);
@@ -160,13 +202,13 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-1">
+              <label htmlFor="outlier-median" className="block text-sm font-bold text-slate-800 mb-1">
                 Channel Median View Count (Baseline)
               </label>
               <Input
-                type="number"
-                min="1"
-                step="1000"
+                id="outlier-median"
+                type="text"
+                inputMode="decimal"
                 value={channelMedian}
                 onChange={(e) => {
                   setChannelMedian(e.target.value);
@@ -181,13 +223,13 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-800 mb-1">
+              <label htmlFor="outlier-days" className="block text-sm font-bold text-slate-800 mb-1">
                 Days Since Upload
               </label>
               <Input
-                type="number"
-                min="1"
-                max="3650"
+                id="outlier-days"
+                type="text"
+                inputMode="decimal"
                 value={daysSinceUpload}
                 onChange={(e) => {
                   setDaysSinceUpload(e.target.value);
@@ -198,13 +240,19 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
               />
               <p className="text-xs text-slate-500 mt-1">Used to measure daily view velocity and momentum.</p>
             </div>
+
+            {!results.isValid && (
+              <p role="status" className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                Enter finite numbers: views &ge; 0, channel median &ge; 1, and days since upload &ge; 1.
+              </p>
+            )}
           </div>
 
           {/* Results Scorecard */}
           <div className="lg:col-span-6 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 rounded-2xl p-6 text-white shadow-lg flex flex-col justify-between space-y-6">
             <div>
               <div className="flex justify-between items-center">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
                   Viral Multiplier Score
                 </span>
                 <span className="text-xs font-semibold px-2 py-0.5 rounded bg-white/10 text-indigo-300">
@@ -214,7 +262,7 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
 
               <div className="mt-3 flex items-baseline gap-3">
                 <span className="text-5xl font-black text-rose-400">
-                  {results.multiplier}x
+                  {results.isValid ? `${results.multiplier}x` : "—"}
                 </span>
                 <span className="text-sm font-semibold text-slate-300">
                   vs channel baseline
@@ -224,7 +272,7 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
               {/* Status Badge */}
               <div className={`mt-4 p-3.5 rounded-xl border font-bold text-sm ${results.tierColor}`}>
                 {results.tierLabel}
-                <p className="text-xs font-normal mt-1 opacity-90 text-slate-200">
+                <p className="text-xs font-normal mt-1 text-slate-800">
                   {results.tierDescription}
                 </p>
               </div>
@@ -232,15 +280,23 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
               {/* Velocity & Metrics */}
               <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
                 <div className="bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-                  <span className="text-xs text-slate-500 block">Daily View Velocity</span>
+                  <span className="text-xs text-slate-300 block">Daily View Velocity</span>
                   <span className="font-bold text-white text-lg mt-0.5 block">
-                    ~{results.dailyVelocity.toLocaleString()} / day
+                    {results.isValid ? `~${results.dailyVelocity.toLocaleString()} / day` : "—"}
                   </span>
                 </div>
                 <div className="bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-                  <span className="text-xs text-slate-500 block">Baseline Multiple</span>
-                  <span className="font-bold text-emerald-300 text-lg mt-0.5 block">
-                    +{(parseFloat(results.multiplier) * 100 - 100).toFixed(0)}% Lift
+                  <span className="text-xs text-slate-300 block">Baseline Multiple</span>
+                  <span
+                    className={`font-bold text-lg mt-0.5 block ${
+                      !results.isValid
+                        ? "text-slate-200"
+                        : results.liftPercent < 0
+                          ? "text-rose-300"
+                          : "text-emerald-300"
+                    }`}
+                  >
+                    {results.liftLabel}
                   </span>
                 </div>
               </div>

@@ -6,11 +6,13 @@ import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import CopyButton from "@/components/ui/CopyButton";
+import ToolEmptyState from "@/components/ui/ToolEmptyState";
+import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
-import { FaMicrophone, FaPlay } from "react-icons/fa";
+import { FaMicrophone, FaPlay, FaSpinner } from "react-icons/fa";
 import { safeJSONParse } from "@/lib/utils";
 import { saveHistory } from "@/lib/history";
 
@@ -85,27 +87,64 @@ export default function IntroScriptGenerator() {
                 }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (data.error) {
-                setError(data.error);
+            if (!response.ok || !data || data.error) {
+                setError(
+                    data?.error ||
+                        (response.status === 503
+                            ? "AI generation is temporarily unavailable. Please try again shortly."
+                            : "Failed to generate script. Please try again.")
+                );
+                return;
+            }
+
+            let parsedCandidate: unknown = null;
+            let rawFallback = "";
+
+            if (typeof data.result === "string") {
+                parsedCandidate = safeJSONParse<unknown>(data.result, null);
+                if (!parsedCandidate || typeof parsedCandidate !== "object" || Array.isArray(parsedCandidate)) {
+                    rawFallback = data.result
+                        .replace(/```json\s*/gi, "")
+                        .replace(/```\s*/g, "")
+                        .trim();
+                }
+            } else if (data.result && typeof data.result === "object" && !Array.isArray(data.result)) {
+                parsedCandidate = data.result;
+            }
+
+            const obj =
+                parsedCandidate && typeof parsedCandidate === "object" && !Array.isArray(parsedCandidate)
+                    ? (parsedCandidate as Record<string, unknown>)
+                    : null;
+
+            const normalizedScript: ScriptResult | null =
+                obj && typeof obj.hook === "string" && obj.hook.trim().length > 0
+                    ? {
+                          hook: obj.hook.trim(),
+                          context: typeof obj.context === "string" ? obj.context.trim() : "",
+                          promise: typeof obj.promise === "string" ? obj.promise.trim() : "",
+                          transition: typeof obj.transition === "string" ? obj.transition.trim() : "",
+                      }
+                    : null;
+
+            if (!normalizedScript && !rawFallback) {
+                setError("Failed to generate script. Please try again.");
                 return;
             }
 
             increment("youtube-intro-script-generator");
 
-            // Try parsing JSON first
-            const parsed = safeJSONParse<ScriptResult | null>(data.result, null);
-            if (parsed && parsed.hook) {
-                setScriptData(parsed);
+            if (normalizedScript) {
+                setScriptData(normalizedScript);
             } else {
-                // Fallback text
-                setRawScript(data.result.replace(/```json\s*/gi, "").replace(/```\s*/g, ""));
+                setRawScript(rawFallback);
             }
 
             // Save to Cloud History
             try {
-                const historyContent = parsed && parsed.hook ? parsed : { script: data.result };
+                const historyContent = normalizedScript ? normalizedScript : { script: rawFallback };
                 await saveHistory('youtube-intro-script-generator', {
                     topic,
                     personality,
@@ -127,7 +166,9 @@ export default function IntroScriptGenerator() {
 
     const getFullText = () => {
         if (scriptData) {
-            return `${scriptData.hook}\n\n${scriptData.context}\n\n${scriptData.promise}\n\n${scriptData.transition}`;
+            return [scriptData.hook, scriptData.context, scriptData.promise, scriptData.transition]
+                .filter((part) => typeof part === "string" && part.trim().length > 0)
+                .join("\n\n");
         }
         return rawScript;
     };
@@ -150,7 +191,15 @@ export default function IntroScriptGenerator() {
                                 label="Video Topic"
                                 placeholder="e.g., How to grow a YouTube channel from 0 to 1000 subscribers"
                                 value={topic}
-                                onChange={(e) => setTopic(e.target.value)}
+                                onChange={(e) => {
+                                    setTopic(e.target.value);
+                                    if (error) setError("");
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" && !loading) {
+                                        void handleGenerate();
+                                    }
+                                }}
                                 className="text-lg"
                             />
                         </div>
@@ -182,10 +231,24 @@ export default function IntroScriptGenerator() {
 
                 </div>
 
-                {error && (
-                    <div className="bg-red-50 rounded-xl p-4 border border-red-200 text-red-600">
-                        {error}
+                {error && <ErrorNotice message={error} onRetry={() => setError("")} />}
+
+                {loading && (
+                    <div
+                        className="bg-slate-50 rounded-xl p-8 text-center animate-pulse"
+                        role="status"
+                        aria-live="polite"
+                    >
+                        <FaSpinner className="w-8 h-8 mx-auto text-purple-600 mb-3 animate-spin" />
+                        <p className="text-slate-600 font-medium">Writing your retention-focused intro script...</p>
                     </div>
+                )}
+
+                {!loading && !error && !scriptData && !rawScript && (
+                    <ToolEmptyState
+                        title="Your intro script will appear here"
+                        description="Enter your video topic and tone above to generate a Hook, Context, Promise, and Transition script."
+                    />
                 )}
 
                 {/* Results Section */}
@@ -200,34 +263,42 @@ export default function IntroScriptGenerator() {
 
                         {scriptData ? (
                             <div className="space-y-4">
-                                <ScriptSection
-                                    title="🎬 The Hook (0-3s)"
-                                    content={scriptData.hook}
-                                    tip="Purpose: Grab attention immediately. Stop the scroll."
-                                    color="text-emerald-700"
-                                    bgColor="bg-red-50"
-                                />
-                                <ScriptSection
-                                    title="📍 Context (3-8s)"
-                                    content={scriptData.context}
-                                    tip="Purpose: Show relevance. 'This is for you if...'"
-                                    color="text-blue-700"
-                                    bgColor="bg-blue-50"
-                                />
-                                <ScriptSection
-                                    title="✨ The Promise (8-15s)"
-                                    content={scriptData.promise}
-                                    tip="Purpose: High stakes. 'By the end, you will...'"
-                                    color="text-purple-700"
-                                    bgColor="bg-purple-50"
-                                />
-                                <ScriptSection
-                                    title="➡️ Transition (15s+)"
-                                    content={scriptData.transition}
-                                    tip="Purpose: Smooth handoff. 'Let's dive in.'"
-                                    color="text-green-700"
-                                    bgColor="bg-green-50"
-                                />
+                                {scriptData.hook && (
+                                    <ScriptSection
+                                        title="🎬 The Hook (0-3s)"
+                                        content={scriptData.hook}
+                                        tip="Purpose: Grab attention immediately. Stop the scroll."
+                                        color="text-rose-700"
+                                        bgColor="bg-rose-50"
+                                    />
+                                )}
+                                {scriptData.context && (
+                                    <ScriptSection
+                                        title="📍 Context (3-8s)"
+                                        content={scriptData.context}
+                                        tip="Purpose: Show relevance. 'This is for you if...'"
+                                        color="text-blue-700"
+                                        bgColor="bg-blue-50"
+                                    />
+                                )}
+                                {scriptData.promise && (
+                                    <ScriptSection
+                                        title="✨ The Promise (8-15s)"
+                                        content={scriptData.promise}
+                                        tip="Purpose: High stakes. 'By the end, you will...'"
+                                        color="text-purple-700"
+                                        bgColor="bg-purple-50"
+                                    />
+                                )}
+                                {scriptData.transition && (
+                                    <ScriptSection
+                                        title="➡️ Transition (15s+)"
+                                        content={scriptData.transition}
+                                        tip="Purpose: Smooth handoff. 'Let's dive in.'"
+                                        color="text-emerald-700"
+                                        bgColor="bg-emerald-50"
+                                    />
+                                )}
                             </div>
                         ) : (
                             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">

@@ -17,7 +17,7 @@ import {
   getStateTaxBySlug,
 } from "@/data/usStateCreatorTaxes";
 import { siteConfig } from "@/config/site";
-import { INDEX_US_STATE_TAX_PAGES } from "@/config/index-policy";
+import { isUsStateTaxIndexable } from "@/config/index-policy";
 import {
   absoluteUrl,
   combineSchemasToGraph,
@@ -60,6 +60,7 @@ export async function generateMetadata({
   }
 
   const { title, description } = buildStateCreatorTaxMetadata(state);
+  const indexable = isUsStateTaxIndexable(state.slug);
 
   return {
     title: { absolute: title },
@@ -93,16 +94,16 @@ export async function generateMetadata({
     },
     // Keep a self-canonical when noindexed so Google never sees conflicting
     // noindex + cross-page canonical signals on the parent hub.
-    alternates: INDEX_US_STATE_TAX_PAGES
+    alternates: indexable
       ? getUsOnlyAlternates(`/tools/creator-tax-calculator/${state.slug}`)
       : { canonical: absoluteUrl(`/tools/creator-tax-calculator/${state.slug}`) },
     robots: {
-      index: INDEX_US_STATE_TAX_PAGES,
+      index: indexable,
       follow: true,
       googleBot: {
-        index: INDEX_US_STATE_TAX_PAGES,
+        index: indexable,
         follow: true,
-        ...(INDEX_US_STATE_TAX_PAGES
+        ...(indexable
           ? {
               "max-image-preview": "large",
               "max-snippet": -1,

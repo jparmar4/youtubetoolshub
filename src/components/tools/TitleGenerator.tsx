@@ -9,6 +9,7 @@ import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import { useExport } from "@/hooks/useExport";
+import { generateCSV } from "@/lib/utils";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
@@ -174,47 +175,97 @@ export default function TitleGenerator() {
                 }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (data.error) {
-                setError(data.error);
+            if (!response.ok || !data || data.error) {
+                setError(
+                    (data && typeof data.error === "string" && data.error.trim()) ||
+                        (data && typeof data.message === "string" && data.message.trim()) ||
+                        `Failed to generate titles (${response.status}). Please try again.`,
+                );
                 return;
             }
 
-            let resultStr = data.result || "";
-            resultStr = resultStr.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
-
-            let parsedTitles: TitleResult[] = [];
+            let rawParsed: unknown = null;
 
             try {
-                // Parse structured JSON
-                const parsed = JSON.parse(resultStr);
-                // Handle both simple string array (backward compatibility) and new object array
-                if (Array.isArray(parsed)) {
-                    if (typeof parsed[0] === 'string') {
-                        parsedTitles = parsed.map((t: string) => ({
-                            title: t,
-                            score: 85, // Default score for old format
-                            method: "Classic",
-                            why: "Standard AI generation"
-                        }));
-                    } else {
-                        parsedTitles = parsed as TitleResult[];
+                if (Array.isArray(data.result)) {
+                    rawParsed = data.result;
+                } else if (typeof data.result === "string") {
+                    let resultStr = data.result.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
+                    if (resultStr) {
+                        try {
+                            rawParsed = JSON.parse(resultStr);
+                        } catch {
+                            const arrayMatch = resultStr.match(/\[[\s\S]*\]/);
+                            if (arrayMatch) {
+                                resultStr = arrayMatch[0];
+                                rawParsed = JSON.parse(resultStr);
+                            } else {
+                                throw new Error("Unparseable title result");
+                            }
+                        }
                     }
-                    setTitles(parsedTitles);
-
-                    // Success! Track usage and save history
-                    increment("youtube-title-generator");
-
-                    // Auto-save the first result or a summary to history
-                    if (parsedTitles.length > 0) {
-                        await saveHistory('youtube-title-generator', parsedTitles[0]);
-                    }
-                } else {
-                    setError("Invalid data format received.");
                 }
             } catch {
                 setError("Failed to parse results. Please try again.");
+                return;
+            }
+
+            if (!Array.isArray(rawParsed)) {
+                setError("Invalid data format received.");
+                return;
+            }
+
+            const parsedTitles: TitleResult[] = rawParsed
+                .map((entry): TitleResult | null => {
+                    if (typeof entry === "string") {
+                        const titleText = entry.trim();
+                        if (!titleText) return null;
+                        return {
+                            title: titleText,
+                            score: 85,
+                            method: "Classic",
+                            why: "Standard AI generation",
+                        };
+                    }
+                    if (entry && typeof entry === "object") {
+                        const obj = entry as Record<string, unknown>;
+                        const titleText = typeof obj.title === "string" ? obj.title.trim() : "";
+                        if (!titleText) return null;
+                        const numericScore = Number(obj.score);
+                        const score = Number.isFinite(numericScore)
+                            ? Math.max(0, Math.min(100, Math.round(numericScore)))
+                            : 85;
+                        const method =
+                            typeof obj.method === "string" && obj.method.trim()
+                                ? obj.method.trim()
+                                : "Classic";
+                        const why =
+                            typeof obj.why === "string" && obj.why.trim()
+                                ? obj.why.trim()
+                                : "Optimized for CTR";
+                        return { title: titleText, score, method, why };
+                    }
+                    return null;
+                })
+                .filter((item): item is TitleResult => item !== null);
+
+            if (parsedTitles.length === 0) {
+                setError("No valid titles were returned. Please try again.");
+                return;
+            }
+
+            setTitles(parsedTitles);
+
+            // Success! Track usage strictly after validated non-empty titles
+            increment("youtube-title-generator");
+
+            // Auto-save the first result to history without failing the UI on storage errors
+            try {
+                await saveHistory('youtube-title-generator', parsedTitles[0]);
+            } catch (historyErr) {
+                console.error("Failed to save to history:", historyErr);
             }
         } catch (err) {
             console.error("Generation error:", err);
@@ -227,9 +278,18 @@ export default function TitleGenerator() {
     const allTitlesText = titles.map(t => t.title).join("\n");
 
     const handleDownloadCSV = () => {
+        const csv = generateCSV(
+            titles.map((t) => ({
+                Title: t.title,
+                "Viral Score": t.score,
+                Strategy: t.method,
+                "Why It Works": t.why,
+            })),
+            ["Title", "Viral Score", "Strategy", "Why It Works"],
+        );
         downloadCsv(
             `youtube-titles-${topic.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "export"}.csv`,
-            [["Title", "Viral Score", "Strategy", "Why It Works"], ...titles.map(t => [t.title, String(t.score), t.method, t.why])],
+            csv,
         );
     };
 
@@ -258,7 +318,13 @@ export default function TitleGenerator() {
                 />
 
                 {/* Pro Input Section */}
-                <div className="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-200">
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleGenerate();
+                    }}
+                    className="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-200"
+                >
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         <div className="col-span-1 md:col-span-2">
                             {/* Quick Presets Pills */}
@@ -326,12 +392,12 @@ export default function TitleGenerator() {
                         </div>
                     </div>
 
-                    <Button onClick={handleGenerate} isLoading={loading} disabled={loading} className="w-full py-4 text-lg">
+                    <Button type="submit" isLoading={loading} disabled={loading} className="w-full py-4 text-lg">
                         <FaMagic className="mr-2" />
                         {loading ? "Analyzing Viral Patterns..." : "Generate Professional Titles"}
                     </Button>
 
-                </div>
+                </form>
 
                 {/* Error Display */}
                 {error && <ErrorNotice message={error} onRetry={() => setError("")} />}

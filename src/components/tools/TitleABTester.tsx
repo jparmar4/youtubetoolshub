@@ -57,31 +57,113 @@ const AB_TITLE_PRESETS = [
     },
 ];
 
-function normalizeMetrics(raw: unknown, fallbackScore: number): TitleMetrics {
-    const obj = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
-    const rating = obj.impulse_rating === "High" || obj.impulse_rating === "Medium" || obj.impulse_rating === "Low"
-        ? obj.impulse_rating
+function parseFiniteNumber(val: unknown): number | null {
+    if (typeof val === "number") {
+        return Number.isFinite(val) ? val : null;
+    }
+    if (typeof val === "string") {
+        const trimmed = val.trim();
+        if (!trimmed) return null;
+        const parsed = Number(trimmed);
+        return Number.isFinite(parsed) ? parsed : null;
+    }
+    return null;
+}
+
+function isValidMetricsInput(raw: unknown): raw is Record<string, unknown> {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+    const obj = raw as Record<string, unknown>;
+    const hasScore = parseFiniteNumber(obj.score) !== null;
+    const hasCtr = typeof obj.ctr_prediction === "string" && obj.ctr_prediction.trim().length > 0;
+    return hasScore || hasCtr;
+}
+
+function normalizeMetrics(raw: Record<string, unknown>, fallbackScore: number): TitleMetrics {
+    const rating = raw.impulse_rating === "High" || raw.impulse_rating === "Medium" || raw.impulse_rating === "Low"
+        ? raw.impulse_rating
         : "Medium";
+    const parsedScore = parseFiniteNumber(raw.score);
     return {
-        score: Number.isFinite(Number(obj.score)) ? Math.max(0, Math.min(100, Math.round(Number(obj.score)))) : fallbackScore,
-        ctr_prediction: typeof obj.ctr_prediction === "string" && obj.ctr_prediction.trim() ? obj.ctr_prediction : "6.4%",
+        score: parsedScore !== null ? Math.max(0, Math.min(100, Math.round(parsedScore))) : fallbackScore,
+        ctr_prediction: typeof raw.ctr_prediction === "string" && raw.ctr_prediction.trim() ? raw.ctr_prediction.trim() : "6.4%",
         impulse_rating: rating,
-        strengths: Array.isArray(obj.strengths) ? obj.strengths.filter((s): s is string => typeof s === "string") : [],
-        weaknesses: Array.isArray(obj.weaknesses) ? obj.weaknesses.filter((s): s is string => typeof s === "string") : [],
+        strengths: Array.isArray(raw.strengths) ? raw.strengths.filter((s): s is string => typeof s === "string") : [],
+        weaknesses: Array.isArray(raw.weaknesses) ? raw.weaknesses.filter((s): s is string => typeof s === "string") : [],
     };
 }
 
 function normalizeTitleAnalysis(raw: unknown): TitleAnalysis | null {
-    if (!raw || typeof raw !== "object") return null;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const obj = raw as Record<string, unknown>;
-    if (!obj.winner && !obj.titleA && !obj.titleB) return null;
+    if (obj.winner !== "A" && obj.winner !== "B") return null;
+    if (!isValidMetricsInput(obj.titleA) || !isValidMetricsInput(obj.titleB)) return null;
+
+    const parsedConfidence = parseFiniteNumber(obj.confidence);
     return {
-        winner: obj.winner === "B" ? "B" : "A",
-        confidence: Number.isFinite(Number(obj.confidence)) ? Math.max(50, Math.min(99, Math.round(Number(obj.confidence)))) : 76,
+        winner: obj.winner,
+        confidence: parsedConfidence !== null ? Math.max(50, Math.min(99, Math.round(parsedConfidence))) : 76,
         analysis: typeof obj.analysis === "string" && obj.analysis.trim() ? obj.analysis.trim() : "Comparison completed based on curiosity tension and click specificity.",
         titleA: normalizeMetrics(obj.titleA, 78),
         titleB: normalizeMetrics(obj.titleB, 74),
     };
+}
+
+function parseTitleAnalysisResponse(raw: unknown): TitleAnalysis | null {
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+        return normalizeTitleAnalysis(raw);
+    }
+    if (typeof raw !== "string") return null;
+
+    const direct = safeJSONParse<unknown>(raw, null);
+    const normalizedDirect = normalizeTitleAnalysis(direct);
+    if (normalizedDirect) return normalizedDirect;
+
+    const cleaned = raw
+        .replace(/```json\s*/gi, "")
+        .replace(/```\s*/g, "")
+        .trim();
+
+    for (let start = 0; start < cleaned.length; start++) {
+        if (cleaned[start] !== "{") continue;
+
+        let depth = 0;
+        let inString = false;
+        let escaped = false;
+
+        for (let i = start; i < cleaned.length; i++) {
+            const cur = cleaned[i];
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (cur === "\\") {
+                    escaped = true;
+                } else if (cur === '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            if (cur === '"') {
+                inString = true;
+            } else if (cur === "{") {
+                depth++;
+            } else if (cur === "}") {
+                depth--;
+                if (depth < 0) break;
+                if (depth === 0) {
+                    try {
+                        const candidate: unknown = JSON.parse(cleaned.slice(start, i + 1));
+                        const normalized = normalizeTitleAnalysis(candidate);
+                        if (normalized) return normalized;
+                    } catch {
+                        // Continue scanning later candidates
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    return null;
 }
 
 export default function TitleABTester() {
@@ -120,15 +202,14 @@ export default function TitleABTester() {
                 }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (!response.ok || data.error) {
-                setError(data.error || "Failed to analyze titles. Please try again.");
+            if (!response.ok || !data || data.error) {
+                setError(data?.error || "Failed to analyze titles. Please try again.");
                 return;
             }
 
-            const parsedRaw = safeJSONParse<unknown>(data.result, null);
-            const parsed = normalizeTitleAnalysis(parsedRaw);
+            const parsed = parseTitleAnalysisResponse(data.result);
             if (!parsed) {
                 setError("AI returned an unexpected comparison format. Please try again.");
                 return;
@@ -168,7 +249,13 @@ export default function TitleABTester() {
                 <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
                 {/* Input Section */}
-                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleAnalyze();
+                    }}
+                    className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6"
+                >
                     <PresetPills
                         label="Load sample A/B test pair"
                         options={AB_TITLE_PRESETS.map((p, idx) => ({
@@ -216,10 +303,10 @@ export default function TitleABTester() {
                         />
                     </div>
 
-                    <Button onClick={() => void handleAnalyze()} isLoading={loading} className="w-full text-lg py-4">
+                    <Button type="submit" isLoading={loading} className="w-full text-lg py-4">
                         {loading ? "Running Click Simulation..." : "Run 1,000-Impression Simulation"}
                     </Button>
-                </div>
+                </form>
 
                 {error && (
                     <ErrorNotice message={error} onRetry={() => void handleAnalyze()} />

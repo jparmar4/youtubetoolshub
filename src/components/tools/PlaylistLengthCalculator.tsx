@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
+import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { FaSpinner, FaListUl, FaPlayCircle, FaForward } from "react-icons/fa";
 
@@ -15,13 +16,72 @@ import YouTubeApiAttribution from "@/components/ui/YouTubeApiAttribution";
 interface PlaylistResult {
     playlistInfo: {
         title: string;
-        thumbnail: string;
-        channelTitle: string;
+        thumbnail?: string;
+        channelTitle?: string;
     };
     videoCount: number;
     totalSeconds: number;
     averageSeconds: number;
 }
+
+const ALLOWED_IMAGE_HOSTS = new Set([
+    "i.ytimg.com",
+    "img.youtube.com",
+    "yt3.ggpht.com",
+    "yt3.googleusercontent.com",
+    "lh3.googleusercontent.com",
+    "placehold.co",
+]);
+
+function isAllowedThumbUrl(url?: string | null): url is string {
+    if (!url || typeof url !== "string" || !url.trim()) return false;
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === "https:" && ALLOWED_IMAGE_HOSTS.has(parsed.hostname.toLowerCase());
+    } catch {
+        return false;
+    }
+}
+
+function normalizePlaylistQuery(raw: string): string {
+    const trimmed = raw.trim();
+    if (!trimmed) return "";
+    if (!/^https?:\/\//i.test(trimmed) && /^(?:www\.|m\.)?youtube\.com\//i.test(trimmed)) {
+        return `https://${trimmed}`;
+    }
+    return trimmed;
+}
+
+const SPEED_OPTIONS = [
+    {
+        speed: 1.25,
+        label: "1.25x Speed",
+        cardClass: "bg-blue-50 border-blue-100",
+        titleClass: "text-blue-700",
+        subClass: "text-blue-700",
+    },
+    {
+        speed: 1.5,
+        label: "1.50x Speed",
+        cardClass: "bg-purple-50 border-purple-100",
+        titleClass: "text-purple-700",
+        subClass: "text-purple-700",
+    },
+    {
+        speed: 1.75,
+        label: "1.75x Speed",
+        cardClass: "bg-amber-50 border-amber-100",
+        titleClass: "text-amber-800",
+        subClass: "text-amber-800",
+    },
+    {
+        speed: 2,
+        label: "2.00x Speed",
+        cardClass: "bg-green-50 border-green-100",
+        titleClass: "text-green-700",
+        subClass: "text-green-700",
+    },
+] as const;
 
 const PLAYLIST_PRESETS = [
     { label: "⚛️ Net Ninja React", url: "https://www.youtube.com/playlist?list=PL4cUxeGkcC9gZD-Tvwfod2gaISzfRiP9d" },
@@ -35,11 +95,13 @@ export default function PlaylistLengthCalculator() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [activePreset, setActivePreset] = useState<string | null>(null);
+    const [thumbError, setThumbError] = useState(false);
 
     const handleCalculate = async (overrideQuery?: string) => {
-        const target = (overrideQuery ?? query).trim();
+        const target = normalizePlaylistQuery(overrideQuery ?? query);
         setError("");
         setResult(null);
+        setThumbError(false);
 
         if (!target) {
             setError("Please enter a playlist URL");
@@ -57,22 +119,55 @@ export default function PlaylistLengthCalculator() {
                 body: JSON.stringify({ query: target }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (!response.ok) {
-                setError(data.error || "Failed to calculate playlist length");
+            if (!response.ok || !data || data.error) {
+                setError(
+                    data?.error ||
+                        (response.status === 503
+                            ? "Playlist lookup is temporarily unavailable. Please try again later."
+                            : "Failed to calculate playlist length")
+                );
                 return;
             }
 
-            setResult(data);
+            if (!data.playlistInfo || !Number.isFinite(Number(data.totalSeconds))) {
+                setError("Unexpected response from playlist service. Please try again.");
+                return;
+            }
+
+            const normalized: PlaylistResult = {
+                playlistInfo: {
+                    title:
+                        typeof data.playlistInfo.title === "string" && data.playlistInfo.title.trim()
+                            ? data.playlistInfo.title.trim()
+                            : "YouTube Playlist",
+                    thumbnail:
+                        typeof data.playlistInfo.thumbnail === "string"
+                            ? data.playlistInfo.thumbnail
+                            : undefined,
+                    channelTitle:
+                        typeof data.playlistInfo.channelTitle === "string" &&
+                        data.playlistInfo.channelTitle.trim()
+                            ? data.playlistInfo.channelTitle.trim()
+                            : "YouTube Creator",
+                },
+                videoCount: Number.isFinite(Number(data.videoCount)) ? Number(data.videoCount) : 0,
+                totalSeconds: Math.max(0, Math.round(Number(data.totalSeconds))),
+                averageSeconds: Number.isFinite(Number(data.averageSeconds))
+                    ? Math.max(0, Math.round(Number(data.averageSeconds)))
+                    : 0,
+            };
+
+            setResult(normalized);
 
             // Save to Cloud History
             try {
                 await saveHistory('youtube-playlist-length-calculator', {
                     query: target,
-                    playlistTitle: data.playlistInfo.title,
-                    videoCount: data.videoCount,
-                    totalSeconds: data.totalSeconds
+                    playlistTitle: normalized.playlistInfo.title,
+                    videoCount: normalized.videoCount,
+                    totalSeconds: normalized.totalSeconds
                 });
             } catch (error) {
                 console.error("Failed to save to cloud history:", error);
@@ -86,10 +181,12 @@ export default function PlaylistLengthCalculator() {
     };
 
     const formatFullDuration = (seconds: number) => {
-        const days = Math.floor(seconds / (3600 * 24));
-        const hours = Math.floor((seconds % (3600 * 24)) / 3600);
-        const minutes = Math.floor((seconds % 3600) / 60);
-        const secs = seconds % 60;
+        if (!Number.isFinite(seconds) || seconds <= 0) return "0 seconds";
+        const whole = Math.floor(seconds);
+        const days = Math.floor(whole / (3600 * 24));
+        const hours = Math.floor((whole % (3600 * 24)) / 3600);
+        const minutes = Math.floor((whole % 3600) / 60);
+        const secs = whole % 60;
 
         const parts = [];
         if (days > 0) parts.push(`${days} days`);
@@ -103,9 +200,11 @@ export default function PlaylistLengthCalculator() {
 
     // Helper to format concise time for speed cards
     const formatConcise = (seconds: number) => {
-        const h = Math.floor(seconds / 3600);
-        const m = Math.floor((seconds % 3600) / 60);
-        const s = Math.floor(seconds % 60); // Ensure integer
+        if (!Number.isFinite(seconds) || seconds <= 0) return "0m 0s";
+        const whole = Math.floor(seconds);
+        const h = Math.floor(whole / 3600);
+        const m = Math.floor((whole % 3600) / 60);
+        const s = whole % 60;
 
         if (h > 0) return `${h}h ${m}m ${s}s`;
         return `${m}m ${s}s`;
@@ -145,6 +244,12 @@ export default function PlaylistLengthCalculator() {
                                 onChange={(e) => {
                                     setQuery(e.target.value);
                                     setActivePreset(null);
+                                    if (error) setError("");
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" && !loading) {
+                                        void handleCalculate();
+                                    }
                                 }}
                                 error={error}
                             />
@@ -167,12 +272,14 @@ export default function PlaylistLengthCalculator() {
                     </div>
                 </div>
 
+                {error && <ErrorNotice message={error} onRetry={() => void handleCalculate()} />}
+
                 {/* Empty state before first run */}
                 {!loading && !error && !result && (
                     <ToolEmptyState
                         icon={<FaListUl aria-hidden="true" className="text-xl" />}
                         title="Playlist duration will appear here"
-                        description="Paste a YouTube playlist URL above to see its total length, average video length, and watch time at 1.25x, 1.5x, and 2x speeds."
+                        description="Paste a YouTube playlist URL above to see its total length, average video length, and watch time at 1.25x, 1.5x, 1.75x, and 2x speeds."
                     />
                 )}
 
@@ -184,13 +291,14 @@ export default function PlaylistLengthCalculator() {
                             <div className="flex gap-4 items-center">
                                 <div className="relative w-24 h-16 sm:w-32 sm:h-20 shrink-0 rounded-lg overflow-hidden bg-slate-200">
                                     {
-                                        result.playlistInfo.thumbnail ? (
+                                        isAllowedThumbUrl(result.playlistInfo.thumbnail) && !thumbError ? (
                                             <Image
                                                 src={result.playlistInfo.thumbnail}
                                                 alt={`${result.playlistInfo.title} YouTube playlist thumbnail preview`}
                                                 fill
                                                 sizes="(max-width: 640px) 96px, 128px"
                                                 className="object-cover"
+                                                onError={() => setThumbError(true)}
                                             />
                                         ) : (
                                             <div className="w-full h-full flex items-center justify-center text-slate-400">
@@ -203,68 +311,45 @@ export default function PlaylistLengthCalculator() {
                                     <h2 className="text-lg font-bold text-slate-900 line-clamp-1">
                                         {result.playlistInfo.title}
                                     </h2>
-                                    <div className="text-sm text-slate-500">
-                                        by {result.playlistInfo.channelTitle} • {result.videoCount} videos
+                                    <div className="text-sm text-slate-600">
+                                        by {result.playlistInfo.channelTitle || "YouTube Creator"} • {result.videoCount} videos
                                     </div>
                                 </div>
                             </div>
                         </div>
 
                         {/* Main Result */}
-                        <div className="bg-gradient-to-br from-emerald-600 to-emerald-700 rounded-2xl p-8 text-center text-white shadow-lg shadow-emerald-500/20">
-                            <div className="text-red-100 mb-2 font-medium">Total Duration</div>
+                        <div className="bg-gradient-to-br from-emerald-700 to-emerald-800 rounded-2xl p-8 text-center text-white shadow-lg shadow-emerald-500/20">
+                            <div className="text-emerald-50 mb-2 font-medium">Total Duration</div>
                             <div className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 tracking-tight">
                                 {formatFullDuration(result.totalSeconds)}
                             </div>
                             <div className="inline-flex items-center gap-2 bg-white/20 px-4 py-1.5 rounded-full text-sm backdrop-blur-sm">
-                                <span className="opacity-80">Average video length:</span>
+                                <span className="text-white/95">Average video length:</span>
                                 <span className="font-bold">{formatFullDuration(result.averageSeconds)}</span>
                             </div>
                         </div>
 
                         {/* Speed Grid */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            {/* 1.25x */}
-                            <div className="bg-blue-50 border border-blue-100 rounded-xl p-5">
-                                <div className="flex items-center gap-2 mb-2 text-blue-600">
-                                    <FaForward className="w-4 h-4" />
-                                    <span className="font-bold">1.25x Speed</span>
-                                </div>
-                                <div className="text-xl font-bold text-slate-900">
-                                    {formatFullDuration(Math.round(result.totalSeconds / 1.25))}
-                                </div>
-                                <div className="text-xs text-blue-500 mt-1">
-                                    Save {formatConcise(result.totalSeconds - (result.totalSeconds / 1.25))}
-                                </div>
-                            </div>
-
-                            {/* 1.5x */}
-                            <div className="bg-purple-50 border border-purple-100 rounded-xl p-5">
-                                <div className="flex items-center gap-2 mb-2 text-purple-600">
-                                    <FaForward className="w-4 h-4" />
-                                    <span className="font-bold">1.50x Speed</span>
-                                </div>
-                                <div className="text-xl font-bold text-slate-900">
-                                    {formatFullDuration(Math.round(result.totalSeconds / 1.5))}
-                                </div>
-                                <div className="text-xs text-purple-500 mt-1">
-                                    Save {formatConcise(result.totalSeconds - (result.totalSeconds / 1.5))}
-                                </div>
-                            </div>
-
-                            {/* 2.0x */}
-                            <div className="bg-green-50 border border-green-100 rounded-xl p-5">
-                                <div className="flex items-center gap-2 mb-2 text-green-600">
-                                    <FaForward className="w-4 h-4" />
-                                    <span className="font-bold">2.00x Speed</span>
-                                </div>
-                                <div className="text-xl font-bold text-slate-900">
-                                    {formatFullDuration(Math.round(result.totalSeconds / 2))}
-                                </div>
-                                <div className="text-xs text-green-500 mt-1">
-                                    Save {formatConcise(result.totalSeconds - (result.totalSeconds / 2))}
-                                </div>
-                            </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            {SPEED_OPTIONS.map((item) => {
+                                const speedSeconds = Math.round(result.totalSeconds / item.speed);
+                                const savedSeconds = Math.max(0, result.totalSeconds - speedSeconds);
+                                return (
+                                    <div key={item.speed} className={`border rounded-xl p-5 ${item.cardClass}`}>
+                                        <div className={`flex items-center gap-2 mb-2 ${item.titleClass}`}>
+                                            <FaForward className="w-4 h-4" />
+                                            <span className="font-bold">{item.label}</span>
+                                        </div>
+                                        <div className="text-xl font-bold text-slate-900">
+                                            {formatFullDuration(speedSeconds)}
+                                        </div>
+                                        <div className={`text-xs mt-1 font-medium ${item.subClass}`}>
+                                            Save {formatConcise(savedSeconds)}
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
                 )}

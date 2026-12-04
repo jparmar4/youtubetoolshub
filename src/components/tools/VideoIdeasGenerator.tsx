@@ -14,7 +14,6 @@ import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
 import { FaMagic, FaStar, FaRegStar, FaLightbulb, FaChartLine, FaImage, FaTrophy, FaLayerGroup } from "react-icons/fa";
-import { saveItem } from "@/lib/dashboard";
 import { saveHistory } from "@/lib/history";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -55,6 +54,63 @@ interface VideoIdea {
     difficulty: string;
     angle: string;
     thumbnail_concept: string;
+}
+
+function extractJsonArray(text: string): unknown[] | null {
+    try {
+        const direct: unknown = JSON.parse(text);
+        return Array.isArray(direct) ? direct : null;
+    } catch {
+        // Fallback: scan balanced JSON array blocks (skipping prose brackets like "[1]")
+    }
+
+    for (let start = 0; start < text.length; start++) {
+        if (text[start] !== "[") continue;
+
+        const stack: string[] = [];
+        let inString = false;
+        let escaped = false;
+
+        for (let i = start; i < text.length; i++) {
+            const cur = text[i];
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (cur === "\\") {
+                    escaped = true;
+                } else if (cur === '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            if (cur === '"') {
+                inString = true;
+            } else if (cur === "{" || cur === "[") {
+                stack.push(cur === "{" ? "}" : "]");
+            } else if (cur === "}" || cur === "]") {
+                const expected = stack.pop();
+                if (cur !== expected) {
+                    break;
+                }
+                if (stack.length === 0) {
+                    try {
+                        const candidate: unknown = JSON.parse(text.slice(start, i + 1));
+                        if (
+                            Array.isArray(candidate) &&
+                            candidate.some((item) => typeof item === "object" && item !== null && !Array.isArray(item))
+                        ) {
+                            return candidate;
+                        }
+                    } catch {
+                        // Continue scanning later candidates
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    return null;
 }
 
 function VideoIdeasSearchSync({
@@ -99,29 +155,20 @@ export default function VideoIdeasGenerator() {
     const { pack, saveIdea } = useVideoPack();
 
     const handleSave = async (idea: VideoIdea) => {
-        // Save to local dashboard (legacy/offline support)
-        saveItem({
-            type: 'idea',
-            toolSlug: 'youtube-video-ideas-generator',
-            content: { title: idea.title, concept: idea.concept }
-        });
-
-        // Save to Cloud History
+        // Save to Cloud History (falls back to localStorage for guests)
         try {
-            await saveHistory('youtube-video-ideas-generator', {
+            await saveHistory("youtube-video-ideas-generator", {
                 title: idea.title,
                 concept: idea.concept,
                 score: idea.score,
                 difficulty: idea.difficulty,
                 angle: idea.angle,
-                thumbnail_concept: idea.thumbnail_concept
+                thumbnail_concept: idea.thumbnail_concept,
             });
-        } catch (error) {
-            console.error("Failed to save to cloud history:", error);
-            // Optionally show a toast or notification
+            setSavedSet((prev) => new Set(prev).add(idea.title));
+        } catch (histError) {
+            console.error("Failed to save to cloud history:", histError);
         }
-
-        setSavedSet(prev => new Set(prev).add(idea.title));
     };
 
     const handleGenerate = async () => {
@@ -138,87 +185,100 @@ export default function VideoIdeasGenerator() {
         setLoading(true);
         setIdeas([]);
 
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
         try {
+            const controller = new AbortController();
+            timeoutId = setTimeout(() => controller.abort(), 45000);
+
             const response = await fetch("/api/generate", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     tool: "video-ideas",
-                    niche,
+                    niche: niche.trim(),
                     level: levelOptions.find(l => l.value === level)?.label,
                     channelSize: channelSizeOptions.find(c => c.value === channelSize)?.label,
                     contentGoal: goalOptions.find(g => g.value === contentGoal)?.label,
                 }),
+                signal: controller.signal,
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
-            if (data.error) {
-                setError(data.error);
+            if (!response.ok || !data || data.error) {
+                setError(data?.error || "Failed to generate ideas. Please try again.");
                 return;
             }
 
-            let resultStr = data.result || "";
+            const rawResult = typeof data.result === "string"
+                ? data.result
+                : Array.isArray(data.result)
+                    ? JSON.stringify(data.result)
+                    : "";
+            const cleaned = rawResult.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
 
-            // Robust JSON extraction
-            const jsonMatch = resultStr.match(/\[[\s\S]*\]/);
-            if (jsonMatch) {
-                resultStr = jsonMatch[0];
-            } else {
-                // Fallback for cleaning markdown if regex fails (though regex is reliable for arrays)
-                resultStr = resultStr.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
+            const parsed = extractJsonArray(cleaned);
+            if (!parsed) {
+                console.error("JSON Parse Error: could not extract ideas array from result:", cleaned);
+                setError("Failed to process AI response. Please try again.");
+                return;
             }
 
+            const normalized: VideoIdea[] = parsed
+                .map((item: unknown) => {
+                    const obj = typeof item === "object" && item !== null ? (item as Record<string, unknown>) : {};
+                    const title = typeof obj.title === "string" ? obj.title.trim() : "";
+                    const concept = typeof obj.concept === "string" ? obj.concept.trim() : "";
+                    const rawScore = Number(obj.score);
+                    const score = Number.isFinite(rawScore)
+                        ? Math.min(100, Math.max(0, Math.round(rawScore)))
+                        : 80;
+                    return {
+                        title,
+                        concept,
+                        score,
+                        difficulty: typeof obj.difficulty === "string" && obj.difficulty.trim() ? obj.difficulty.trim() : "Medium",
+                        angle: typeof obj.angle === "string" && obj.angle.trim() ? obj.angle.trim() : "Strategic",
+                        thumbnail_concept: typeof obj.thumbnail_concept === "string" && obj.thumbnail_concept.trim()
+                            ? obj.thumbnail_concept.trim()
+                            : "Descriptive visual relating to title.",
+                    };
+                })
+                .filter((idea) => idea.title.length > 0 && idea.concept.length > 0);
+
+            if (normalized.length === 0) {
+                setError("AI did not return any valid video ideas. Please try again.");
+                return;
+            }
+
+            setIdeas(normalized);
+            // Increment strictly AFTER verified non-empty parsing
+            increment("youtube-video-ideas-generator");
+
+            // Auto-save the first result or summary to history
             try {
-                const parsed = JSON.parse(resultStr);
-
-                // Handle backward compatibility or new format
-                if (Array.isArray(parsed)) {
-                    // Normalize data structure if needed
-                    const normalized: VideoIdea[] = parsed.map((item: unknown) => {
-                        const obj = typeof item === "object" && item !== null ? item as Record<string, unknown> : {};
-                        return {
-                            title: typeof obj.title === "string" ? obj.title : "",
-                            concept: typeof obj.concept === "string" ? obj.concept : "",
-                            score: typeof obj.score === "number" ? obj.score : 80,
-                            difficulty: typeof obj.difficulty === "string" ? obj.difficulty : "Medium",
-                            angle: typeof obj.angle === "string" ? obj.angle : "Strategic",
-                            thumbnail_concept: typeof obj.thumbnail_concept === "string" ? obj.thumbnail_concept : "Descriptive visual relating to title."
-                        };
-                    });
-
-                    setIdeas(normalized);
-                    increment("youtube-video-ideas-generator"); // Only increment after success
-
-                    // Auto-save the first result or summary to history
-                    if (normalized.length > 0) {
-                        try {
-                            // Saving the simplified first idea as a history marker
-                            await saveHistory('youtube-video-ideas-generator', {
-                                title: normalized[0].title,
-                                concept: normalized[0].concept,
-                                score: normalized[0].score,
-                                difficulty: normalized[0].difficulty,
-                                angle: normalized[0].angle,
-                                thumbnail_concept: normalized[0].thumbnail_concept
-                            });
-                        } catch (histErr) {
-                            console.error("Failed to auto-save history:", histErr);
-                        }
-                    }
-                } else {
-                    console.error("Parsed data is not an array:", parsed);
-                    setError("AI returned an unexpected format. Please try again.");
-                }
-            } catch (parseErr) {
-                console.error("JSON Parse Error:", parseErr, "Result string:", resultStr);
-                setError("Failed to process AI response. Please try again.");
+                await saveHistory("youtube-video-ideas-generator", {
+                    title: normalized[0].title,
+                    concept: normalized[0].concept,
+                    score: normalized[0].score,
+                    difficulty: normalized[0].difficulty,
+                    angle: normalized[0].angle,
+                    thumbnail_concept: normalized[0].thumbnail_concept,
+                });
+            } catch (histErr) {
+                console.error("Failed to auto-save history:", histErr);
             }
 
         } catch (err) {
             console.error("Generation error:", err);
-            setError("Failed to generate ideas. Please try again.");
+            setError(
+                err instanceof Error && err.name === "AbortError"
+                    ? "Request timed out. Please try again."
+                    : "Failed to generate ideas. Please try again."
+            );
         } finally {
+            if (timeoutId) clearTimeout(timeoutId);
             setLoading(false);
         }
     };
@@ -239,7 +299,13 @@ export default function VideoIdeasGenerator() {
                 <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
                 {/* Pro Input Section */}
-                <div className="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-200">
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleGenerate();
+                    }}
+                    className="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-200"
+                >
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         <div className="col-span-1 md:col-span-2">
                             {/* Quick Presets Pills */}
@@ -301,14 +367,14 @@ export default function VideoIdeasGenerator() {
                         </div>
                     </div>
 
-                    <Button onClick={handleGenerate} isLoading={loading} disabled={loading} className="w-full py-4 text-lg">
+                    <Button type="submit" isLoading={loading} disabled={loading} className="w-full py-4 text-lg">
                         <FaMagic className="mr-2" />
                         {loading ? "Strategizing Concepts..." : "Generate Strategic Ideas"}
                     </Button>
 
-                </div>
+                </form>
 
-                {error && <ErrorNotice message={error} onRetry={() => setError("")} />}
+                {error && <ErrorNotice message={error} onRetry={() => void handleGenerate()} />}
 
                 {loading && (
                     <div className="py-12 text-center space-y-4" role="status" aria-live="polite">
