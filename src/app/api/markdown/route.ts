@@ -8,6 +8,7 @@ import { getAuthorPageUrl, resolveAuthor } from "@/config/blog/authors";
 import { getCategoryBySlug, getPostsForCategory } from "@/config/blog/categories";
 import { glossaryTerms } from "@/config/glossary";
 import {
+  IRS_2026_CONSTANTS,
   US_STATE_CREATOR_TAXES,
   getStateTaxBySlug,
   calculateCreatorStateTaxSummary,
@@ -983,6 +984,47 @@ ${alt.faqs.map((f) => `### ${f.question}\n${f.answer}`).join("\n\n")}
 `;
 }
 
+function buildMethodologyMarkdown(): string {
+  const baseUrl = siteConfig.url;
+  const tier1Count = countryCPMData.filter((c) =>
+    TIERS.TIER1.countries.includes(c.code),
+  ).length;
+  const tier2Count = countryCPMData.filter((c) =>
+    TIERS.TIER2.countries.includes(c.code),
+  ).length;
+  const tier3Count = countryCPMData.length - tier1Count - tier2Count;
+
+  return `---
+title: "Data Methodology & Tax Formula Documentation | YouTube Tools Hub"
+url: "${baseUrl}/methodology"
+last_reviewed: "${DATA_LAST_REVIEWED}"
+markets_covered: ${countryCPMData.length}
+us_jurisdictions: ${US_STATE_CREATOR_TAXES.length}
+content_signal: "search=yes, ai-input=yes, ai-train=yes"
+---
+
+# Data Methodology, CPM Benchmarks & Tax Formulas
+
+> How ${siteConfig.name} compiles ${countryCPMData.length}-country CPM/RPM benchmarks (${tier1Count} Tier-1, ${tier2Count} Tier-2, ${tier3Count} Tier-3), YouTube Shorts revenue splits, and 2026 IRS & international creator tax formulas across ${tools.length} free tools.
+
+## 1. Watch Page vs. YouTube Shorts Revenue Splits
+- **Watch Page Long-Form Ads**: 55% Creator share / 45% YouTube share; RPM incorporates monetized playback rate (~40%–70% of views).
+- **YouTube Shorts Feed Ads**: Pooled into the Creator Pool; music publishing deducts 50% (1 track) or 66.7% (2+ tracks) before creators receive 45% of their allocated pool share.
+
+## 2. 2026 IRS & State Tax Constants
+- **Self-Employment Tax**: 15.3% (12.4% OASDI on 92.35% of net profit up to $${IRS_2026_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} wage cap + uncapped 2.9% Medicare)
+- **Single Standard Deduction**: $${IRS_2026_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")}
+- **QBI Deduction**: 20% Section 199A pass-through deduction
+- **US State Coverage**: ${US_STATE_CREATOR_TAXES.length} jurisdictions (50 states + D.C.)
+
+## Primary Documentation
+- [Methodology Page](${baseUrl}/methodology)
+- [${countryCPMData.length}-Country CPM Rates Dataset](${baseUrl}/resources/youtube-cpm-rates)
+- [2026–2027 CPM & RPM Benchmark Report](${baseUrl}/research/youtube-cpm-rpm-report-2026)
+- [US State Creator Tax Directory](${baseUrl}/tools/creator-tax-calculator)
+`;
+}
+
 function buildNotFoundMarkdown(pathname: string): string {
   const baseUrl = siteConfig.url;
   // Strip markdown/backtick metacharacters — the raw path is attacker-controlled
@@ -1077,6 +1119,8 @@ export async function GET(request: NextRequest) {
     markdown = buildFaqMarkdown();
   } else if (normalizedPath === "/about") {
     markdown = buildAboutMarkdown();
+  } else if (normalizedPath === "/methodology") {
+    markdown = buildMethodologyMarkdown();
   } else if (normalizedPath === "/pricing") {
     markdown = buildPricingMarkdown();
   } else if (normalizedPath === "/contact") {
@@ -1117,6 +1161,10 @@ export async function GET(request: NextRequest) {
       ].join(", "),
       "Cache-Control":
         "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
+      "CDN-Cache-Control":
+        "public, max-age=7200, stale-while-revalidate=43200, stale-if-error=86400",
+      "Cloudflare-CDN-Cache-Control":
+        "public, max-age=7200, stale-while-revalidate=43200, stale-if-error=86400",
       "X-Robots-Tag": "noindex, follow",
       "Access-Control-Allow-Origin": "*",
     },

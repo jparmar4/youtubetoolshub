@@ -73,6 +73,48 @@ const nextConfig = {
   // Headers for caching, security, SEO, and AI crawler optimization
   async headers() {
     const isDev = process.env.NODE_ENV !== "production";
+    const createCdnCacheHeaders = (edgeSeconds, swrSeconds = 86400, sieSeconds = 86400) => [
+      {
+        key: "Cache-Control",
+        value: `public, s-maxage=${edgeSeconds}, stale-while-revalidate=${swrSeconds}`,
+      },
+      {
+        key: "CDN-Cache-Control",
+        value: `public, max-age=${edgeSeconds}, stale-while-revalidate=${swrSeconds}, stale-if-error=${sieSeconds}`,
+      },
+      {
+        key: "Cloudflare-CDN-Cache-Control",
+        value: `public, max-age=${edgeSeconds}, stale-while-revalidate=${swrSeconds}, stale-if-error=${sieSeconds}`,
+      },
+    ];
+    const noStoreHeaders = [
+      {
+        key: "Cache-Control",
+        value: "private, no-store, no-cache, must-revalidate",
+      },
+      {
+        key: "CDN-Cache-Control",
+        value: "no-store",
+      },
+      {
+        key: "Cloudflare-CDN-Cache-Control",
+        value: "no-store",
+      },
+    ];
+    const imageRouteCacheHeaders = [
+      {
+        key: "Cache-Control",
+        value: "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
+      },
+      {
+        key: "CDN-Cache-Control",
+        value: "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800",
+      },
+      {
+        key: "Cloudflare-CDN-Cache-Control",
+        value: "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800",
+      },
+    ];
     return [
       // ─── Content-hashed Next static assets: aggressive immutable caching (prod only) ───
       // Scope immutable 1yr to /_next/static in production only — in `next dev`,
@@ -87,6 +129,10 @@ const nextConfig = {
                   value: "public, max-age=31536000, immutable",
                 },
                 {
+                  key: "Cloudflare-CDN-Cache-Control",
+                  value: "public, max-age=31536000, immutable",
+                },
+                {
                   key: "Access-Control-Allow-Origin",
                   value: "*",
                 },
@@ -94,13 +140,21 @@ const nextConfig = {
             },
           ]
         : []),
-      // Fonts & other public static files: short TTL so updates roll out
+      // Fonts & other public static files: 24h TTL + 7d edge SWR/SIE for global Tier-1 POPs
       {
         source: "/:path*.(svg|jpg|jpeg|png|webp|avif|ico|woff|woff2|ttf|eot)",
         headers: [
           {
             key: "Cache-Control",
             value: "public, max-age=86400, must-revalidate",
+          },
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800",
           },
           {
             key: "Access-Control-Allow-Origin",
@@ -587,32 +641,123 @@ const nextConfig = {
         ],
       },
 
-      // ─── Tool pages: moderate caching for fresh content + good perf ───
+      // ─── Public Discovery & Social/Discover Image APIs ───
+      {
+        source: "/api/discover-image",
+        headers: [
+          ...imageRouteCacheHeaders,
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, follow",
+          },
+          {
+            key: "Access-Control-Allow-Origin",
+            value: "*",
+          },
+        ],
+      },
+      {
+        source: "/api/tools/:slug",
+        headers: [
+          {
+            key: "Cache-Control",
+            value:
+              "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
+          },
+          {
+            key: "CDN-Cache-Control",
+            value:
+              "public, max-age=7200, stale-while-revalidate=43200, stale-if-error=86400",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value:
+              "public, max-age=7200, stale-while-revalidate=43200, stale-if-error=86400",
+          },
+          {
+            key: "Access-Control-Allow-Origin",
+            value: "*",
+          },
+        ],
+      },
+      // ─── Private / Auth / Billing / Mutation routes: never edge-cache at CDN ───
+      ...[
+        "/dashboard/:path*",
+        "/history/:path*",
+        "/upgrade/:path*",
+        "/sign-in/:path*",
+        "/auth/:path*",
+        "/search/:path*",
+        "/api/auth/:path*",
+        "/api/webhooks/:path*",
+        "/api/usage",
+        "/api/subscription",
+        "/api/create-order",
+        "/api/create-subscription",
+        "/api/verify-payment",
+        "/api/history/:path*",
+        "/api/generate",
+        "/api/generate-image",
+        "/api/thumbnail-critique",
+        "/api/download-image",
+        "/api/contact",
+        "/api/newsletter",
+        "/api/indexnow",
+        "/api/csp-report",
+        "/api/health",
+      ].map((source) => ({
+        source,
+        headers: noStoreHeaders,
+      })),
+
+      // ─── Embeddable calculator widgets: global edge cache + SWR ───
+      {
+        source: "/embed/tools/:path*",
+        headers: createCdnCacheHeaders(3600),
+      },
+
+      // ─── Tool pages: moderate CDN edge caching + 24h SWR / SIE ───
       {
         source: "/tools/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, s-maxage=3600, stale-while-revalidate=86400",
-          },
-        ],
+        headers: createCdnCacheHeaders(3600),
       },
 
-      // ─── Blog pages: cache with daily revalidation ───
-      {
-        source: "/blog/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, s-maxage=7200, stale-while-revalidate=86400",
-          },
-        ],
-      },
+      // ─── Editorial, research, CPM & tax resource pages: 2h CDN edge + 24h SWR / SIE ───
+      ...[
+        "/blog/:path*",
+        "/resources/:path*",
+        "/research/:path*",
+        "/methodology",
+        "/alternatives/:path*",
+        "/pricing",
+        "/faq",
+        "/about",
+        "/contact",
+        "/privacy-policy",
+        "/terms-of-use",
+        "/refund-policy",
+        "/disclaimer",
+      ].map((source) => ({
+        source,
+        headers: createCdnCacheHeaders(7200),
+      })),
 
-      // ─── Homepage RFC 8288 Link header & Content Negotiation (Agent Discovery) ───
+      // ─── Dynamic OG / Twitter / Pinterest metadata image routes (extensionless) ───
+      // Placed AFTER /tools/* and /blog/* so last-match-wins preserves 24h image TTL.
+      ...[
+        "/:path*/opengraph-image",
+        "/:path*/twitter-image",
+        "/:path*/pinterest-image",
+      ].map((source) => ({
+        source,
+        headers: imageRouteCacheHeaders,
+      })),
+
+      // ─── Homepage RFC 8288 Link header, CDN edge cache & Content Negotiation ───
       {
         source: "/",
         headers: [
+          ...createCdnCacheHeaders(3600),
           {
             key: "Link",
             value: [
@@ -663,7 +808,7 @@ const nextConfig = {
           destination: "/api/markdown?path=/",
         },
         {
-          source: "/:path((?!api/|_next/|\\.well-known/|pricing\\.md$).*)",
+          source: "/:path((?!api/|_next/|\\.well-known/|pricing\\.md$|embed/|dashboard|history|sign-in|upgrade|auth/|search|cdn-cgi/).*)",
           has: [
             {
               type: "header",

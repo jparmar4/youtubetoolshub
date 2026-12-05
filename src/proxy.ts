@@ -268,14 +268,17 @@ export default async function middleware(request: NextRequest) {
   const isApiPath = pathname.startsWith("/api");
   const isWebhookPath = pathname.startsWith("/api/webhooks/");
   const isStaticAssetPath = /\.(?:webp|png|jpe?g|gif|svg|ico|avif|woff2?|ttf|eot|css|js|map|xml|txt|json|webmanifest)$/i.test(pathname);
+  const isGeneratedImagePath = /\/(?:opengraph-image|twitter-image|pinterest-image|icon|apple-icon)(?:\/.*)?$/i.test(pathname);
   const isMutation = !["GET", "HEAD", "OPTIONS"].includes(request.method);
   const isPublicDiscoveryApi =
     !isMutation &&
     (pathname === "/api/markdown" ||
       pathname === "/api/ai-context" ||
       pathname === "/api/tools" ||
+      pathname.startsWith("/api/tools/") ||
       pathname === "/api/faqs" ||
       pathname === "/api/mcp" ||
+      pathname === "/api/discover-image" ||
       pathname === "/api/health");
   const isPublicDiscoveryFile =
     !isMutation &&
@@ -317,9 +320,10 @@ export default async function middleware(request: NextRequest) {
 
   // 1b. Empty user agents are almost always scripted — allow only a trickle,
   // then still continue through canonical & locale redirects below.
-  // Skip internal image-optimizer & static binary fetches so pages with many
-  // icons (e.g. /tools directory) never self-throttle on loopback.
-  if (!skipMitigation && !isStaticAssetPath && !isPublicDiscoveryApi && !userAgent) {
+  // Skip internal image-optimizer, generated metadata images & static binary
+  // fetches so pages with many icons or Discover/OG cards never self-throttle.
+  const skipRateLimitAsset = isStaticAssetPath || isGeneratedImagePath;
+  if (!skipMitigation && !skipRateLimitAsset && !isPublicDiscoveryApi && !userAgent) {
     if (!rateLimit(`empty-ua:${getClientIp(request)}`, 20)) {
       return new NextResponse("Too Many Requests", {
         status: 429,
@@ -328,7 +332,7 @@ export default async function middleware(request: NextRequest) {
     }
   } else if (
     !skipMitigation &&
-    !isStaticAssetPath &&
+    !skipRateLimitAsset &&
     (!isSearchBot(userAgent) || (isApiPath && !isPublicDiscoveryApi))
   ) {
     const ip = getClientIp(request);
@@ -414,6 +418,7 @@ export default async function middleware(request: NextRequest) {
       pathname.startsWith("/research") ||
       pathname.startsWith("/alternatives") ||
       pathname === "/pricing" ||
+      pathname === "/methodology" ||
       pathname === "/contact" ||
       pathname === "/faq" ||
       pathname === "/about")
