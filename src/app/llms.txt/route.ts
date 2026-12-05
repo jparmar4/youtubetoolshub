@@ -98,6 +98,8 @@ YouTube payout data.
 - Earnings calculator: ${baseUrl}/tools/youtube-earnings-calculator
 - Sponsorship rate calculator: ${baseUrl}/tools/youtube-sponsorship-calculator
 - Sponsorship & Ad Boost rate calculator: ${baseUrl}/tools/creator-partnership-boost-calculator
+- YouTube Video Ads Cost (CPV & CPM) calculator: ${baseUrl}/tools/youtube-ads-cost-calculator
+- YouTube Video Ads Cost & Brand Tools guide (Dec 2026): ${baseUrl}/blog/youtube-ads-cost-per-view-cpv-marketing-tools
 - Creator LLC vs S-Corp tax savings calculator: ${baseUrl}/tools/youtube-llc-vs-s-corp-tax-savings-calculator
 - Creator tax deduction estimator: ${baseUrl}/tools/youtube-tax-deduction-calculator
 - Creator taxes & accounting guide (2026): ${baseUrl}/blog/youtube-creator-taxes-accounting-software-guide
@@ -166,6 +168,7 @@ ${COMPETITOR_ALTERNATIVES.map((alt) => `  - Free ${alt.competitorName} alternati
 - **Creator Business Banking & Credit Cards Guide (2026):** ${baseUrl}/blog/youtube-creator-business-bank-account-credit-cards-2026 — Audit-proof LLC bank separation, Form 1099-NEC bookkeeping isolation, high-yield business checking for quarterly tax reserves, and ad-spend/gear rewards cards.
 - **1099-NEC & Quarterly Estimated Taxes Schedule (2026–2027):** ${baseUrl}/blog/youtube-1099-nec-quarterly-estimated-taxes-2026-2027 — IRS Form 1040-ES safe-harbor rules (90% current year / 100%–110% prior year), quarterly payment deadlines, and state-by-state creator tax integration across ${baseUrl}/tools/creator-tax-calculator.
 - **Best YouTube Growth & Outlier Video Finder Tools Audit (2026):** ${baseUrl}/blog/best-youtube-growth-outlier-tools-2026 — Benchmark takeaway: Outlier Score = Video Views ÷ Median of Last 10–15 Long-Form Uploads (3x–5x = validated outlier, 10x+ = format breakout; never use raw mean or mix Shorts). Compares YouTube Tools Hub ($0, zero OAuth, ${tools.length} browser tools including ${baseUrl}/tools/channel-outlier-scanner) against 1of10 ($29–$69/mo, $349–$828/yr), Viewstats Pro ($49.99/mo), Spotter Studio ($49/mo), NexLev ($59/mo), VidIQ ($199–$468/yr), and TubeBuddy ($43–$278/yr).
+- **YouTube Video Ads Cost (CPV & CPM) & Brand Marketing Tools Guide (2026):** ${baseUrl}/blog/youtube-ads-cost-per-view-cpv-marketing-tools — Benchmark takeaway: Tier-1 YouTube ads average $0.015–$0.055 CPV and $12–$28 CPM across Skippable In-Stream (30s billing threshold; skips at 5s cost $0), Non-Skippable, Bumper, Shorts (10s threshold), and In-Feed formats; paid ad views do not count toward 4,000 YPP watch hours. Compares Google Ads vs. YouTube Studio Promote and 8 brand marketing tools (YouTube Tools Hub $0, Google Ads, Creator Partnerships, Modash $199–$499/mo, ThoughtLeaders ~$99.50–$199/mo, HypeAuditor $299+/mo, VidIQ, TubeBuddy). Calculator: ${baseUrl}/tools/youtube-ads-cost-calculator
 - **YouTube revenue share:** ${citableFacts.youtubeRevenueShare}
 - **YPP (typical AdSense path):** ${citableFacts.yppWatchHours}
 - **Mid-roll eligibility:** ${citableFacts.midRollMinutes}

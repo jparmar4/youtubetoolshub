@@ -161,6 +161,17 @@ export const topicClusters: TopicCluster[] = [
         ],
       },
       {
+        path: "/blog/youtube-ads-cost-per-view-cpv-marketing-tools",
+        title: "YouTube Video Ads Cost in 2026 (CPV, CPM & Brand Tools)",
+        anchors: [
+          "youtube ads cost per view 2026",
+          "how much do youtube ads cost",
+          "youtube promote vs google ads cpv",
+          "youtube marketing tools for brands",
+          "youtube video ads cost 2026",
+        ],
+      },
+      {
         path: "/tools/youtube-adsense-fee-calculator",
         title: "YouTube AdSense Wire Fee & Net Payout Calculator",
         anchors: [

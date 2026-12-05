@@ -117,6 +117,14 @@ const assets = [
     "Channel @Handle Outlier Scanner",
     "https://www.youtubetoolshub.com/tools/channel-outlier-scanner",
   ],
+  [
+    "YouTube Ads Cost Study (2026)",
+    "https://www.youtubetoolshub.com/blog/youtube-ads-cost-per-view-cpv-marketing-tools",
+  ],
+  [
+    "YouTube Ads Cost Calculator",
+    "https://www.youtubetoolshub.com/tools/youtube-ads-cost-calculator",
+  ],
 ];
 dash.getCell("A21").value = "Asset";
 dash.getCell("B21").value = "URL";
@@ -130,8 +138,8 @@ assets.forEach((row, i) => {
   dash.getCell(22 + i, 2).font = blueFont;
 });
 
-dash.getCell("A31").value = "Templates A–F → docs/BACKLINK-OUTREACH.md";
-dash.getCell("A31").font = { name: "Arial", bold: true, size: 12 };
+dash.getCell("A34").value = "Templates A–F & Campaign Templates → docs/BACKLINK-OUTREACH.md";
+dash.getCell("A34").font = { name: "Arial", bold: true, size: 12 };
 [
   "A Resource page",
   "B Listicle",
@@ -140,8 +148,8 @@ dash.getCell("A31").font = { name: "Arial", bold: true, size: 12 };
   "E Creator swap",
   "F Broken link",
 ].forEach((t, i) => {
-  dash.getCell(32 + i, 1).value = t;
-  dash.getCell(32 + i, 1).font = { name: "Arial", size: 10 };
+  dash.getCell(35 + i, 1).value = t;
+  dash.getCell(35 + i, 1).font = { name: "Arial", size: 10 };
 });
 dash.getColumn(1).width = 38;
 dash.getColumn(2).width = 74;
@@ -244,6 +252,22 @@ const samples = [
     "",
     "",
     "1of10 / Viewstats / growth tool roundups (Template OUT)",
+  ],
+  [
+    today,
+    "",
+    "",
+    "",
+    "",
+    "A",
+    "YouTube Ads Cost Study (2026)",
+    "youtube ads cost per view 2026",
+    "To Send",
+    "",
+    "",
+    "",
+    "",
+    "PPC agencies / YouTube Ads cost guides / B2B SaaS blogs (Template ADS)",
   ],
 ];
 samples.forEach((row, ri) => {

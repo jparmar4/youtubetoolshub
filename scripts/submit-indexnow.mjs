@@ -130,6 +130,7 @@ const PRIORITY_PATHS = [
   "/blog/youtube-1099-nec-quarterly-estimated-taxes-2026-2027",
   "/blog/best-ai-video-dubbing-translator-tools-youtube-2026",
   "/blog/best-youtube-growth-outlier-tools-2026",
+  "/blog/youtube-ads-cost-per-view-cpv-marketing-tools",
   "/blog/youtube-money-per-subscriber-2026",
   "/blog/best-video-editing-laptops-2026",
   "/blog/youtube-memberships-pricing-setup-guide",

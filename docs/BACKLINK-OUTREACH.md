@@ -24,6 +24,9 @@
 | LLC vs S-Corp tax savings calculator | `/tools/youtube-llc-vs-s-corp-tax-savings-calculator` | Form 2553 FICA savings & state franchise fee comparator |
 | **YouTube outlier & growth tools audit (Nov 28, 2026)** | `/blog/best-youtube-growth-outlier-tools-2026` | 8-tool pricing & feature audit (1of10, Viewstats, Spotter Studio, NexLev, VidIQ, TubeBuddy vs $0 browser stack) + Outlier Multiplier Scale |
 | Free Channel @Handle Outlier Scanner | `/tools/channel-outlier-scanner` | Instant browser @handle outlier multiplier scanner (zero signup, zero OAuth) |
+| **YouTube video ads cost & brand tools study (Dec 5, 2026)** | `/blog/youtube-ads-cost-per-view-cpv-marketing-tools` | 2026 CPV & CPM benchmarks across 5 ad formats, YouTube Promote vs. Google Ads breakdown, Creator RPM vs. CPV gap, and 8 brand marketing tools audited |
+| Free YouTube Ads Cost Calculator (CPV & CPM) | `/tools/youtube-ads-cost-calculator` | Interactive campaign budget, view reach, and click estimator across 5 ad formats and 7 global country tiers |
+| Sponsorship & Creator Partnership Ad Boost Calculator | `/tools/creator-partnership-boost-calculator` | Two-part brand deal + 30/60/90-day paid whitelisting quote calculator |
 
 **Outreach tracker (spreadsheet):**  
 `outputs/youtubetoolshub_backlink_outreach_tracker.xlsx`  
@@ -58,6 +61,43 @@ Tracker: `outputs/outreach-batch-2026-08-15.csv`
 | Sun | Track replies, ship promised assets | — |
 
 **Goal:** 8–20 quality referring domains / month for 3 months beats 200 spammy links.
+
+---
+
+## Template ADS — YouTube Video Ads Cost (CPV & CPM) & Brand Marketing Tools (Dec 5, 2026)
+
+**Subject:** Free 2026 YouTube CPV/CPM calculator & Promote vs. Google Ads data for your [YouTube Ads / PPC] guide
+
+```
+Hi [Name],
+
+I read your article “[Article Title]” covering [YouTube video ads / Google Ads CPV / influencer marketing budgets].
+
+We just published an updated December 2026 YouTube ads cost benchmark study alongside a free no-signup budget calculator—comparing all five YouTube ad formats ($0.015–$0.055 Tier-1 Skippable CPV and 30s billing thresholds vs. Shorts 10s triggers), why YouTube Studio Promote spends differently from full Google Ads campaigns, and published 2026 pricing for 8 brand marketing tools (Modash, ThoughtLeaders, HypeAuditor, VidIQ, TubeBuddy, Creator Partnerships & free utilities):
+
+2026 Study: https://www.youtubetoolshub.com/blog/youtube-ads-cost-per-view-cpv-marketing-tools
+Free CPV & CPM Calculator: https://www.youtubetoolshub.com/tools/youtube-ads-cost-calculator
+Ad Boost Whitelisting Calculator: https://www.youtubetoolshub.com/tools/creator-partnership-boost-calculator
+
+Readers can forecast views, impressions, and expected clicks for $250–$5,000+ campaigns right in the browser with no login or email wall. There is also a copy-paste HTML embed card on https://www.youtubetoolshub.com/resources/link-to-us if helpful for your resource section.
+
+Best,
+Jitu
+Founder, YouTube Tools Hub
+support@youtubetoolshub.com
+```
+
+**Pin / social asset:**
+`https://www.youtubetoolshub.com/images/blog/youtube-ads-cost-per-view-cpv-marketing-tools-pinterest.webp`
+(1000×1500 2:3 portrait photo, zero watermark — link pin to the blog URL above)
+
+**Suggested anchors (rotate naturally):**
+`youtube ads cost per view 2026` · `how much do youtube ads cost` · `free YouTube ads cost calculator` · `youtube promote vs google ads` · `youtube marketing tools for brands`
+
+**Google Discover & Community Backlink Seeding (Value-First, Zero Spam):**
+- **Reddit (`r/PPC`, `r/youtube`, `r/NewTubers`):** Share the *$300 Promote vs. Google Ads breakdown* and the *5 Google Ads defaults that double CPV* (Google Video Partners, un-excluded Connected TV, missing frequency caps, and the 4,000 watch hours exclusion) directly as native text; disclose at the end (*"Disclosure: I run YouTube Tools Hub—built a free no-login CPV/CPM calculator here if you want to sanity-check test budgets before launching"*).
+- **LinkedIn / X thread angle:** Contrast advertiser **CPM ($12–$28 Tier-1)** vs. creator **RPM ($4–$15)** using the 55%/45% split + non-monetized views math, linking the free calculator as a resource for agency media planners.
+- **Directory backlink targets (high-DR dofollow/entity consensus):** Submit `/tools/youtube-ads-cost-calculator` and `/tools/creator-partnership-boost-calculator` on **AlternativeTo** (tag alongside Modash, VidIQ, TubeBuddy), **SaaSHub**, **Toolify.ai**, and PPC agency tool directories.
 
 ---
 

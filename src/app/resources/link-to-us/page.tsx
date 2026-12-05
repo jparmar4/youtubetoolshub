@@ -136,6 +136,19 @@ const EMBED_SNIPPETS = [
 </div>`,
   },
   {
+    id: "ads-cost-calculator-card",
+    label: "YouTube Ads Cost & CPV Calculator Card (2026)",
+    description:
+      "Pure HTML card for digital marketing agencies, PPC newsletters, and YouTube advertising cost guides.",
+    code: `<div style="max-width:440px;border:2px solid #4f46e5;border-radius:16px;padding:20px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(145deg,#eef2ff,#ffffff);box-shadow:0 8px 24px rgba(79,70,229,.12)">
+  <div style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4338ca;margin-bottom:8px">Free PPC &amp; Media Tool · 2026</div>
+  <div style="font-size:20px;font-weight:800;color:#1e1b4b;margin:0 0 8px;line-height:1.25">YouTube Video Ads Cost Calculator (CPV &amp; CPM)</div>
+  <p style="margin:0 0 12px;color:#374151;font-size:14px;line-height:1.5">Forecast YouTube campaign budgets, <strong>CPV ($0.015–$0.055)</strong>, CPM, impressions, and clicks across 5 ad formats and 7 global regions.</p>
+  <a href="https://www.youtubetoolshub.com/tools/youtube-ads-cost-calculator" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:700">Estimate Ad Budget Free →</a>
+  <div style="margin-top:12px;font-size:11px;color:#6b7280">Benchmark guide: <a href="https://www.youtubetoolshub.com/blog/youtube-ads-cost-per-view-cpv-marketing-tools" target="_blank" rel="noopener noreferrer" style="color:#4338ca;font-weight:600">2026 YouTube Video Ads Cost &amp; Brand Tools Study</a></div>
+</div>`,
+  },
+  {
     id: "markdown",
     label: "Markdown (for GitHub, Notion, blogs)",
     description: "Copy into Markdown posts or README resource lists.",
@@ -448,6 +461,16 @@ export default function LinkToUsPage() {
 
             <h3>Our Most Popular Tools for Backlinks</h3>
             <ul>
+              <li>
+                <Link href="/tools/youtube-ads-cost-calculator">
+                  YouTube Video Ads Cost Calculator (CPV &amp; CPM)
+                </Link>{" "}
+                — Model YouTube campaign budgets, views, impressions, and clicks across 5 ad formats and 7 regions (paired with our{" "}
+                <Link href="/blog/youtube-ads-cost-per-view-cpv-marketing-tools">
+                  2026 YouTube Video Ads Cost &amp; Brand Tools Study
+                </Link>
+                )
+              </li>
               <li>
                 <Link href="/tools/channel-outlier-scanner">
                   Channel @Handle Outlier &amp; Viral Multiplier Scanner

@@ -445,7 +445,14 @@ export default function YouTubeCPMRatesPage() {
                             <div className="text-slate-600 mt-2 text-xs">Example: $14.50 CPM × 55% share × 80% fill = ~$6.38 RPM</div>
                         </div>
                         <p className="text-slate-600 mt-4 leading-relaxed">
-                            Not every view generates an ad impression (ad fill rate is typically 60–85%). That&apos;s why your RPM is always lower than your CPM. The data tables below show both figures for accurate income planning.
+                            Not every view generates an ad impression (ad fill rate is typically 60–85%). That&apos;s why your RPM is always lower than your CPM. The data tables below show both figures for accurate income planning. Looking at the advertiser side of the auction? Read our{" "}
+                            <Link href="/blog/youtube-ads-cost-per-view-cpv-marketing-tools" className="text-purple-700 font-semibold hover:underline">
+                                2026 YouTube Video Ads Cost (CPV &amp; CPM) Guide
+                            </Link>{" "}
+                            or model media budgets with the{" "}
+                            <Link href="/tools/youtube-ads-cost-calculator" className="text-purple-700 font-semibold hover:underline">
+                                YouTube Ads Cost Calculator
+                            </Link>.
                         </p>
                     </section>
 
