@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
 import {
   FaSearch,
   FaArrowRight,
@@ -28,8 +27,6 @@ const MOBILE_CATEGORY_HUBS = [
   { href: "/tools/utility-tools", label: "Utilities", icon: FaTools, color: "text-amber-600 bg-amber-50 border-amber-200" },
 ];
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-
 interface MobileDrawerProps {
   open: boolean;
   onClose: () => void;
@@ -54,30 +51,29 @@ export default function MobileDrawer({ open, onClose }: MobileDrawerProps) {
   }, [open]);
 
   return (
-    <AnimatePresence>
-      {open && (
-        <div key="mobile-drawer" className="fixed inset-0 z-[70] lg:hidden">
-          <motion.div
-            aria-hidden="true"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: EASE }}
-            onClick={onClose}
-            className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]"
-          />
-          <motion.div
-            id="mobile-nav-drawer"
-            ref={drawerRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Site menu"
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "tween", duration: 0.3, ease: EASE }}
-            className="absolute inset-y-0 right-0 w-[86%] max-w-sm bg-white shadow-2xl border-l border-slate-200/80 overflow-y-auto"
-          >
+    <div
+      aria-hidden={!open}
+      className={`fixed inset-0 z-[70] lg:hidden transition-[visibility] duration-300 ${
+        open ? "visible pointer-events-auto" : "invisible pointer-events-none"
+      }`}
+    >
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className={`absolute inset-0 bg-slate-950/45 backdrop-blur-[2px] transition-opacity duration-200 ${
+          open ? "opacity-100" : "opacity-0"
+        }`}
+      />
+      <div
+        id="mobile-nav-drawer"
+        ref={drawerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Site menu"
+        className={`absolute inset-y-0 right-0 w-[86%] max-w-sm bg-white shadow-2xl border-l border-slate-200/80 overflow-y-auto transition-transform duration-300 ease-out ${
+          open ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
             {/* Drawer header */}
             <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
               <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900">
@@ -160,6 +156,17 @@ export default function MobileDrawer({ open, onClose }: MobileDrawerProps) {
                   </Link>
 
                   <Link
+                    href="/tools/analytics-tools"
+                    onClick={onClose}
+                    className="px-3.5 py-2.5 rounded-xl text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 font-semibold transition-colors flex items-center justify-between text-sm"
+                  >
+                    <span>Creator Finance &amp; Tax Suite</span>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
+                      High-CPC
+                    </span>
+                  </Link>
+
+                  <Link
                     href="/tools/youtube-thumbnail-downloader"
                     onClick={onClose}
                     className="px-3.5 py-2.5 rounded-xl text-slate-800 hover:bg-purple-50 hover:text-purple-700 font-semibold transition-colors flex items-center justify-between text-sm"
@@ -218,10 +225,8 @@ export default function MobileDrawer({ open, onClose }: MobileDrawerProps) {
                 </div>
               </div>
             </div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+      </div>
+    </div>
   );
 }
 

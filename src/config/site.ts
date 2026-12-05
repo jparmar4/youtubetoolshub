@@ -36,20 +36,54 @@ export const siteConfig = {
 
   // Brand colors are tokenized in src/app/globals.css (--primary, --gradient-brand, …)
 
-  // Navigation
+  // Navigation (5 clean primary destinations)
   nav: [
     { name: "Tools", href: "/tools" },
-    { name: "Pricing", href: "/pricing" },
-    { name: "Thumbnail", href: "/tools/youtube-thumbnail-downloader" },
-    { name: "Earnings", href: "/tools/youtube-earnings-calculator" },
-    { name: "Blog", href: "/blog" },
+    { name: "Creator Finance", href: "/tools/analytics-tools" },
     { name: "CPM Rates", href: "/resources/youtube-cpm-rates" },
+    { name: "Blog", href: "/blog" },
+    { name: "Pricing", href: "/pricing" },
+  ],
+
+  // High-CPC Creator Finance shortcuts for navigation & homepage link equity
+  creatorFinance: [
+    {
+      name: "YouTube Earnings & RPM",
+      shortNote: "52-country AdSense math",
+      badge: "RPM",
+      href: "/tools/youtube-earnings-calculator",
+    },
+    {
+      name: "LLC vs. S-Corp Tax Savings",
+      shortNote: "15.3% SE tax & Form 2553",
+      badge: "S-CORP",
+      href: "/tools/youtube-llc-vs-s-corp-tax-savings-calculator",
+    },
+    {
+      name: "Creator Tax Write-Offs",
+      shortNote: "US, UK, CA & AU deductions",
+      badge: "TAX",
+      href: "/tools/youtube-tax-deduction-calculator",
+    },
+    {
+      name: "Brand Sponsorship Rates",
+      shortNote: "Mid-roll pricing & pitch kit",
+      badge: "B2B",
+      href: "/tools/youtube-sponsorship-calculator",
+    },
+    {
+      name: "Channel Exit Valuation",
+      shortNote: "24x–45x monthly net multiples",
+      badge: "EXIT",
+      href: "/tools/youtube-channel-valuation-calculator",
+    },
   ],
 
   // Footer Links
   footerLinks: {
     legal: [
       { name: "About Us", href: "/about" },
+      { name: "Data Methodology", href: "/methodology" },
       { name: "Privacy Policy", href: "/privacy-policy" },
       { name: "Terms of Use", href: "/terms-of-use" },
       { name: "Refund Policy", href: "/refund-policy" },

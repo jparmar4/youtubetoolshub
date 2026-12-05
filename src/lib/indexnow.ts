@@ -1,11 +1,49 @@
 import { siteConfig } from "@/config/site";
 
+export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
+
+export const INDEXNOW_PRIORITY_PATHS = [
+  "/",
+  "/tools",
+  "/blog",
+  "/faq",
+  "/about",
+  "/methodology",
+  "/pricing",
+  // Core High-CPC Finance & Creator Calculators
+  "/tools/youtube-earnings-calculator",
+  "/tools/youtube-sponsorship-calculator",
+  "/tools/youtube-channel-valuation-calculator",
+  "/tools/youtube-llc-vs-s-corp-tax-savings-calculator",
+  "/tools/youtube-tax-deduction-calculator",
+  "/tools/youtube-shorts-vs-long-form-calculator",
+  "/tools/youtube-ads-cost-calculator",
+  "/tools/youtube-adsense-fee-calculator",
+  "/tools/creator-partnership-boost-calculator",
+  "/tools/creator-tax-calculator",
+  // Research & E-E-A-T Hubs
+  "/research/youtube-cpm-rpm-report-2026",
+  "/resources/youtube-cpm-rates",
+  "/resources/youtube-monetization-guide",
+  "/resources/youtube-algorithm-guide",
+  "/resources/youtube-creator-statistics",
+  "/resources/link-to-us",
+] as const;
+
 interface IndexNowParams {
     urls: string[];
 }
 
+/** Returns canonical priority URLs from src/lib/indexnow.ts */
+export function getIndexNowPriorityUrls(): string[] {
+    const baseUrl = siteConfig.seo.indexNow.url.replace(/\/$/, "");
+    return INDEXNOW_PRIORITY_PATHS.map((path) =>
+        path === "/" ? baseUrl : `${baseUrl}${path}`,
+    );
+}
+
 /**
- * Submit URLs to IndexNow (Bing, Yandex, etc.)
+ * Submit URLs to IndexNow (Bing, Yandex, DuckDuckGo, AI search engines)
  * @see https://www.indexnow.org/documentation
  */
 export async function submitToIndexNow({ urls }: IndexNowParams): Promise<{ success: boolean; message: string }> {
@@ -17,7 +55,7 @@ export async function submitToIndexNow({ urls }: IndexNowParams): Promise<{ succ
     }
 
     try {
-        const response = await fetch("https://api.indexnow.org/indexnow", {
+        const response = await fetch(INDEXNOW_ENDPOINT, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json; charset=utf-8",

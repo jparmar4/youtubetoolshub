@@ -91,8 +91,9 @@ const initializedAds = new Set<string>();
 // ─── Script Detection ────────────────────────────────────────────────────────
 
 /**
- * Check if the AdSense script is loaded and ready.
- * The script is loaded in layout.tsx with Google's native async tag.
+ * Check if the AdSense queue/script is available.
+ * layout.tsx pre-initializes window.adsbygoogle before hydration, and
+ * ConsentAnalytics loads adsbygoogle.js via next/script (afterInteractive).
  *
  * Note: `window.adsbygoogle = window.adsbygoogle || []` may exist before the
  * script finishes downloading; pushes still queue correctly in that case.

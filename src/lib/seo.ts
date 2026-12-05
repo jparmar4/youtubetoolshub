@@ -433,17 +433,33 @@ export function getDatasetSchema(options?: {
   description?: string;
   url?: string;
   dateModified?: string;
+  temporalCoverage?: string;
+  variableMeasured?: string[];
+  spatialCoverage?: string | Record<string, unknown>;
 }) {
+  const canonicalUrl = options?.url ?? `${siteConfig.url}/resources/youtube-cpm-rates`;
+
   return {
     "@context": "https://schema.org",
     "@type": "Dataset",
+    "@id": `${canonicalUrl}#dataset`,
     name: options?.name ?? "YouTube CPM and RPM Rates by Country (2026)",
     description:
       options?.description ??
       "YouTube CPM and RPM rate dataset across 50+ countries, covering Tier-1 averages, niche ranges, and creator revenue benchmarks.",
-    url: options?.url ?? `${siteConfig.url}/resources/youtube-cpm-rates`,
-    creator: { "@id": `${siteConfig.url}/#organization` },
-    publisher: { "@id": `${siteConfig.url}/#organization` },
+    url: canonicalUrl,
+    creator: {
+      "@type": "Organization",
+      "@id": `${siteConfig.url}/#organization`,
+      name: siteConfig.name,
+      url: siteConfig.url,
+    },
+    publisher: {
+      "@type": "Organization",
+      "@id": `${siteConfig.url}/#organization`,
+      name: siteConfig.name,
+      url: siteConfig.url,
+    },
     datePublished: "2025-01-01",
     // Track the CPM dataset refresh cycle, not a hardcoded past date.
     dateModified: options?.dateModified ?? DATA_LAST_REVIEWED,
@@ -462,16 +478,22 @@ export function getDatasetSchema(options?: {
         contentUrl: `${siteConfig.url}/tools/youtube-earnings-calculator`,
       },
     ],
-    temporalCoverage: "2025-01-01/2026-12-31",
-    spatialCoverage: "Global",
+    temporalCoverage: options?.temporalCoverage ?? "2026-01-01/2027-12-31",
+    spatialCoverage: options?.spatialCoverage ?? { "@type": "Place", name: "Global" },
     keywords: [
       "YouTube CPM",
       "YouTube RPM",
       "YouTube AdSense rates",
       "YouTube monetization",
       "CPM by country",
+      "AdSense tax withholding",
     ],
-    variableMeasured: ["CPM (USD)", "RPM (USD)", "Country ISO"],
+    variableMeasured: options?.variableMeasured ?? [
+      "CPM (USD)",
+      "RPM (USD)",
+      "Tax Withholding",
+      "Country ISO",
+    ],
     about: [
       { "@type": "Thing", name: "YouTube Monetization" },
       { "@type": "Thing", name: "AdSense Revenue" },

@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
-import { FaLayerGroup } from "react-icons/fa";
+import Link from "next/link";
+import { FaCode, FaLayerGroup } from "react-icons/fa";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import FaqAccordion from "@/components/ui/FaqAccordion";
 import HighRpmSidebar from "@/components/tools/HighRpmSidebar";
@@ -37,6 +38,8 @@ export interface ToolShellProps {
   subtitle: ReactNode;
   /** Optional right-hand header controls (<ToolFavoriteButton />, trackers) */
   headerRight?: ReactNode;
+  /** Optional DirectAnswerBox rendered directly beneath the H1 header block */
+  directAnswer?: ReactNode;
   /** Optional footer strip inside hero <header> (e.g. trust pills) */
   headerFooter?: ReactNode;
   /** Interactive studio chrome bar title */
@@ -61,6 +64,8 @@ export interface ToolShellProps {
   afterFaqSlot?: ReactNode;
   /** Active tool slug excluded from Related High-RPM Tools sidebar */
   sidebarSlug?: string;
+  /** Optional explicit tool slug for the "Embed this calculator" link (defaults to sidebarSlug) */
+  toolSlug?: string;
   /** Optional custom US State Tax sidebar CTA href */
   stateTaxHref?: string;
   /** Optional custom US State Tax sidebar CTA label */
@@ -85,6 +90,7 @@ export default function ToolShell({
   title,
   subtitle,
   headerRight,
+  directAnswer,
   headerFooter,
   consoleTitle,
   consoleIcon,
@@ -97,10 +103,12 @@ export default function ToolShell({
   faqs,
   afterFaqSlot,
   sidebarSlug,
+  toolSlug,
   stateTaxHref,
   stateTaxLabel,
   showMultiplex = true,
 }: ToolShellProps) {
+  const embedSlug = toolSlug ?? sidebarSlug;
   return (
     <>
       {geoAeo}
@@ -153,6 +161,7 @@ export default function ToolShell({
                       <div className="shrink-0 sm:pt-1">{headerRight}</div>
                     )}
                   </div>
+                  {directAnswer}
                   {headerFooter}
                 </header>
 
@@ -183,6 +192,18 @@ export default function ToolShell({
                       {workspace}
                     </ToolContextProvider>
                   </div>
+                  {embedSlug && (
+                    <div className="px-4 sm:px-6 py-2.5 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                      <span>Want this live widget on your blog or resource page?</span>
+                      <Link
+                        href={`/resources/link-to-us?tool=${encodeURIComponent(embedSlug)}`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:border-purple-300 hover:text-purple-700 hover:bg-purple-50/60 transition-colors shadow-2xs"
+                      >
+                        <FaCode className="w-3 h-3 text-purple-600" aria-hidden="true" />
+                        <span>Embed this calculator</span>
+                      </Link>
+                    </div>
+                  )}
                 </div>
 
                 {/* High-Viewability Post-Result Display Slot (min-h-[280px] zero-CLS) */}

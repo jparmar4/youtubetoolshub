@@ -7,6 +7,7 @@ import {
   FaBrain,
   FaMagic,
   FaChartPie,
+  FaDollarSign,
 } from "react-icons/fa";
 import { ToolCard, BlogCard } from "@/components/ui/Card";
 import FaqAccordion from "@/components/ui/FaqAccordion";
@@ -251,6 +252,76 @@ export default function Home() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Compact High-CPC Creator Finance Strip near top of page */}
+      <section
+        aria-labelledby="home-creator-finance-heading"
+        className="py-7 bg-white border-y border-emerald-100/90"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 shrink-0">
+                <FaDollarSign className="w-4 h-4" aria-hidden="true" />
+              </span>
+              <div>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 block">
+                  High-CPC Tier-1 Suite
+                </span>
+                <h2
+                  id="home-creator-finance-heading"
+                  className="text-lg sm:text-xl font-black text-slate-900 font-outfit leading-tight"
+                >
+                  Creator Finance
+                </h2>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
+              <Link
+                href="/tools/creator-tax-calculator"
+                className="text-blue-700 hover:underline"
+              >
+                50-State US Tax Guide →
+              </Link>
+              <Link
+                href="/tools/analytics-tools"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 transition-colors"
+              >
+                <span>All Creator Finance Tools</span>
+                <FaArrowRight className="w-2.5 h-2.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {siteConfig.creatorFinance.map((tool) => (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                className="group flex flex-col justify-between gap-2 rounded-2xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-emerald-400 hover:shadow-sm p-3.5 transition-all"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black tracking-wider">
+                    {tool.badge}
+                  </span>
+                  <FaArrowRight
+                    className="w-3 h-3 text-slate-400 group-hover:text-emerald-700 group-hover:translate-x-0.5 transition-all shrink-0"
+                    aria-hidden="true"
+                  />
+                </div>
+                <div>
+                  <span className="block text-sm font-extrabold text-slate-900 group-hover:text-emerald-800 leading-snug">
+                    {tool.name}
+                  </span>
+                  <span className="block text-xs text-slate-600 mt-0.5 truncate">
+                    {tool.shortNote}
+                  </span>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
       </section>

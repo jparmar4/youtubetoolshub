@@ -1,21 +1,31 @@
 /**
- * IndexNow submitter for Bing / Yandex / compatible engines.
+ * IndexNow submitter for Bing, DuckDuckGo, Yandex, and AI search crawlers.
+ *
+ * Reads priority paths from src/lib/indexnow.ts and newest/updated URLs from the
+ * built sitemap (.next/server/app/sitemap.xml.body) or live sitemap.xml, then
+ * submits batches to https://api.indexnow.org/indexnow.
  *
  * Usage:
- *   node scripts/submit-indexnow.mjs              # full sitemap (batched)
- *   node scripts/submit-indexnow.mjs --priority   # money pages first
+ *   node scripts/submit-indexnow.mjs              # newest + priority sitemap (batched)
+ *   node scripts/submit-indexnow.mjs --priority   # money & research pages first
+ *   node scripts/submit-indexnow.mjs --recent 14  # URLs modified within last 14 days + priority
  *   node scripts/submit-indexnow.mjs --limit 50   # cap URL count
+ *   node scripts/submit-indexnow.mjs --dry-run    # preview URLs without sending POST
  *
  * After deploy: npm run seo:indexnow
  */
 
-import https from "https";
-import http from "http";
+import fs from "node:fs";
+import path from "node:path";
+import https from "node:https";
+import http from "node:http";
 
 const SITE_URL = "https://www.youtubetoolshub.com";
 const API_KEY = "01d46652569c40eaa19149073834de57";
 const KEY_LOCATION = `${SITE_URL}/${API_KEY}.txt`;
 const SITEMAP_URL = `${SITE_URL}/sitemap.xml`;
+const LOCAL_SITEMAP_PATH = path.resolve(".next", "server", "app", "sitemap.xml.body");
+const LIB_INDEXNOW_PATH = path.resolve("src", "lib", "indexnow.ts");
 
 const PRIORITY_PATHS = [
   "/",
@@ -143,11 +153,31 @@ const PRIORITY_PATHS = [
   "/blog/author/jitu",
 ];
 
+function loadLibPriorityPaths() {
+  try {
+    const src = fs.readFileSync(LIB_INDEXNOW_PATH, "utf8");
+    const match = src.match(/INDEXNOW_PRIORITY_PATHS\s*=\s*\[([\s\S]*?)\]\s*as const/);
+    if (!match) return [];
+    return [...match[1].matchAll(/["']([^"']+)["']/g)].map((m) => m[1]);
+  } catch {
+    return [];
+  }
+}
+
 function parseArgs(argv) {
-  const args = { priority: false, limit: 0 };
+  const args = { priority: false, limit: 0, recentDays: 0, dryRun: false, live: false };
   for (let i = 2; i < argv.length; i++) {
     if (argv[i] === "--priority") args.priority = true;
-    if (argv[i] === "--limit" && argv[i + 1]) {
+    else if (argv[i] === "--dry-run") args.dryRun = true;
+    else if (argv[i] === "--live") args.live = true;
+    else if (argv[i] === "--recent") {
+      const next = argv[i + 1];
+      if (next && /^\d+$/.test(next)) {
+        args.recentDays = parseInt(argv[++i], 10);
+      } else {
+        args.recentDays = 14;
+      }
+    } else if (argv[i] === "--limit" && argv[i + 1]) {
       args.limit = parseInt(argv[++i], 10) || 0;
     }
   }
@@ -210,74 +240,107 @@ function submitBatch(urls) {
   });
 }
 
-function extractLocs(xml) {
-  const urls = [];
-  const re = /<loc>\s*([^<\s]+)\s*<\/loc>/gi;
+function extractEntries(xml) {
+  const byUrl = new Map();
+  const blockRe = /<url>\s*([\s\S]*?)\s*<\/url>/gi;
   let match;
-  while ((match = re.exec(xml)) !== null) {
-    urls.push(match[1].trim());
+  while ((match = blockRe.exec(xml)) !== null) {
+    const loc = match[1].match(/<loc>\s*([^<\s]+)\s*<\/loc>/i)?.[1]?.trim();
+    const lastmodRaw = match[1].match(/<lastmod>\s*([^<\s]+)\s*<\/lastmod>/i)?.[1]?.trim();
+    if (!loc) continue;
+    const lastmodMs = lastmodRaw ? new Date(lastmodRaw).getTime() : 0;
+    byUrl.set(loc, Number.isNaN(lastmodMs) ? 0 : lastmodMs);
   }
-  return [...new Set(urls)];
+  if (byUrl.size === 0) {
+    const locRe = /<loc>\s*([^<\s]+)\s*<\/loc>/gi;
+    while ((match = locRe.exec(xml)) !== null) {
+      byUrl.set(match[1].trim(), 0);
+    }
+  }
+  return byUrl;
 }
 
-function prioritize(urls) {
-  const prioritySet = new Set(
-    PRIORITY_PATHS.map((p) => `${SITE_URL}${p === "/" ? "" : p}`),
-  );
-  // Also allow trailing slash variants
+function prioritize(urls, libPriorityPaths, lastmodMap = new Map()) {
+  const combinedPriority = new Set([
+    ...PRIORITY_PATHS,
+    ...libPriorityPaths,
+  ].map((p) => `${SITE_URL}${p === "/" ? "" : p}`));
+
   const scored = urls.map((url) => {
     const bare = url.replace(/\/$/, "") || SITE_URL;
     let score = 0;
-    if (prioritySet.has(url) || prioritySet.has(bare)) score += 100;
+    if (combinedPriority.has(url) || combinedPriority.has(bare)) score += 100;
     if (url.includes("/tools/youtube-")) score += 20;
     if (url.includes("/blog/")) score += 10;
     if (url.includes("/resources/")) score += 15;
+    if (url.includes("/methodology")) score += 30;
     if (url.includes("/alternatives/")) score += 25;
-    // niche long-tail slightly lower
     if (/\/tools\/[^/]+\/[^/]+$/.test(url) && !url.includes("earnings-calculator")) {
       score -= 5;
     }
-    return { url, score };
+    const ts = lastmodMap.get(url) ?? 0;
+    return { url, score, ts };
   });
-  scored.sort((a, b) => b.score - a.score);
+  scored.sort((a, b) => (b.ts - a.ts) || (b.score - a.score));
   return scored.map((s) => s.url);
 }
 
 async function main() {
   const args = parseArgs(process.argv);
+  const libPriorityPaths = loadLibPriorityPaths();
+  const mergedPriorityPaths = [...new Set([...libPriorityPaths, ...PRIORITY_PATHS])];
+
   console.log("IndexNow submitter");
   console.log(`  site: ${SITE_URL}`);
-  console.log(`  mode: ${args.priority ? "priority-first" : "full sitemap"}`);
+  console.log(`  endpoint: https://api.indexnow.org/indexnow`);
+  console.log(
+    `  mode: ${args.priority ? "priority-first" : args.recentDays > 0 ? `recent (${args.recentDays}d)` : "newest + full sitemap"}${args.dryRun ? " [dry-run]" : ""}`,
+  );
 
   let urls = [];
+  let lastmodMap = new Map();
 
   if (args.priority) {
-    urls = PRIORITY_PATHS.map((p) =>
+    urls = mergedPriorityPaths.map((p) =>
       p === "/" ? SITE_URL : `${SITE_URL}${p}`,
     );
-    console.log(`Priority list: ${urls.length} URLs`);
+    console.log(`Priority list from src/lib/indexnow.ts: ${urls.length} URLs`);
+  } else if (!args.live && fs.existsSync(LOCAL_SITEMAP_PATH)) {
+    console.log(`Reading local build sitemap: ${LOCAL_SITEMAP_PATH}`);
+    const xml = fs.readFileSync(LOCAL_SITEMAP_PATH, "utf8");
+    lastmodMap = extractEntries(xml);
+    urls = [...lastmodMap.keys()];
+    console.log(`Found ${urls.length} URLs in built sitemap`);
   } else {
-    console.log(`Fetching sitemap: ${SITEMAP_URL}`);
+    console.log(`Fetching live sitemap: ${SITEMAP_URL}`);
     try {
       const xml = await fetchUrl(SITEMAP_URL);
-      urls = extractLocs(xml);
-      console.log(`Found ${urls.length} URLs in sitemap`);
+      lastmodMap = extractEntries(xml);
+      urls = [...lastmodMap.keys()];
+      console.log(`Found ${urls.length} URLs in live sitemap`);
     } catch (err) {
       console.error("Sitemap fetch failed:", err.message);
-      console.log("Falling back to priority URL list...");
-      urls = PRIORITY_PATHS.map((p) =>
+      console.log("Falling back to src/lib/indexnow.ts priority URL list...");
+      urls = mergedPriorityPaths.map((p) =>
         p === "/" ? SITE_URL : `${SITE_URL}${p}`,
       );
     }
   }
 
-  // Always ensure money pages are included
-  for (const p of PRIORITY_PATHS) {
+  if (args.recentDays > 0 && lastmodMap.size > 0) {
+    const maxTs = Math.max(...lastmodMap.values(), Date.now());
+    const cutoff = maxTs - args.recentDays * 24 * 60 * 60 * 1000;
+    urls = urls.filter((u) => (lastmodMap.get(u) ?? 0) >= cutoff);
+    console.log(`Filtered to ${urls.length} URLs updated within ${args.recentDays} days`);
+  }
+
+  // Always ensure curated URLs from src/lib/indexnow.ts are included
+  for (const p of mergedPriorityPaths) {
     const u = p === "/" ? SITE_URL : `${SITE_URL}${p}`;
     if (!urls.includes(u)) urls.unshift(u);
   }
 
-  urls = prioritize([...new Set(urls)]);
+  urls = prioritize([...new Set(urls)], libPriorityPaths, lastmodMap);
 
   if (args.limit > 0) {
     urls = urls.slice(0, args.limit);
@@ -287,6 +350,12 @@ async function main() {
   if (urls.length === 0) {
     console.error("No URLs to submit.");
     process.exit(1);
+  }
+
+  if (args.dryRun) {
+    console.log(`Dry-run complete: ${urls.length} URLs ready for POST to https://api.indexnow.org/indexnow.`);
+    console.log("Top 10 URLs:", urls.slice(0, 10));
+    return;
   }
 
   const batchSize = 1000;

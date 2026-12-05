@@ -11,6 +11,7 @@ import { getToolBySlug } from "@/config/tools";
 import EarningsCalculator from "@/components/tools/EarningsCalculator";
 
 import QuickAnswerCapsule from "@/components/seo/QuickAnswerCapsule";
+import { DirectAnswerBox } from "@/components/seo/DirectAnswerBox";
 import GeoAeoHead from "@/components/seo/GeoAeoHead";
 import { GEO_AEO_PRESETS } from "@/config/geo-aeo";
 import { FaGlobeAmericas, FaChartLine, FaFileInvoiceDollar, FaUniversity } from "react-icons/fa";
@@ -211,6 +212,11 @@ export default async function CountryEarningsPage({
 
     const combinedSchema = combineSchemasToGraph(faqSchema, breadcrumbSchema, datasetSchema);
 
+    const cpmRangeText = `$${countryData.cpmRange.min.toFixed(2)}–$${countryData.cpmRange.max.toFixed(2)}`;
+    const rpmRangeText = `$${countryData.rpmRange.min.toFixed(2)}–$${countryData.rpmRange.max.toFixed(2)}`;
+    const shortWithholding = countryMeta.usWithholdingRate.split(" (")[0];
+    const directAnswerSummary = `In 2026–2027, YouTube creators reaching viewers in ${countryData.name} see ${cpmRangeText} USD CPM and ${rpmRangeText} USD RPM ($${countryData.rpmRange.avg.toFixed(2)} average after YouTube's 45% share). AdSense US-viewer withholding runs ${countryMeta.usWithholdingRate}, and settled monthly payouts above ${countryMeta.adsenseThreshold} arrive between the 21st and 26th via ${countryMeta.payoutMethod}.`;
+
     return (
         <ToolShell
             geoAeo={
@@ -259,6 +265,21 @@ export default async function CountryEarningsPage({
                 </>
             }
             subtitle={`Estimate YouTube income for creators in ${countryData.name} using updated CPM/RPM ranges (${countryData.currency}). Free planning tool — verify results in YouTube Studio.`}
+            directAnswer={
+                <DirectAnswerBox
+                    eyebrow={`${countryData.name} Direct Answer · 2026–2027`}
+                    answer={directAnswerSummary}
+                    accent="emerald"
+                    metrics={[
+                        { label: "2026–2027 CPM Range", value: `${cpmRangeText} USD` },
+                        { label: "Creator RPM Range", value: `${rpmRangeText} USD` },
+                        {
+                            label: "US Tax & Payout Rail",
+                            value: `${shortWithholding} · ${countryMeta.payoutMethod}`,
+                        },
+                    ]}
+                />
+            }
             consoleTitle={`${countryData.name} (${countryData.currency}) YouTube RPM Studio`}
             consoleIconColorClass="text-emerald-300"
             consoleBadge={`Avg $${countryData.rpmRange.avg.toFixed(2)} RPM`}
@@ -267,6 +288,8 @@ export default async function CountryEarningsPage({
                     initialRPM={countryData.rpmRange.avg}
                     currency={countryData.currency}
                     countryName={countryData.name}
+                    countryCode={countryData.code}
+                    showFinanceWorkflow
                 />
             }
             faqHeading={`${countryData.name} YouTube earnings FAQ`}

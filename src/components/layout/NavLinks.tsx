@@ -9,10 +9,10 @@ import { useSession } from "next-auth/react";
  * Active state = soft violet gradient + inset highlight (premium tactile).
  */
 const PILL_BASE =
-  "h-9 inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 rounded-full text-[12.5px] xl:text-[13px] font-semibold whitespace-nowrap transition-all border ";
+  "h-9 inline-flex items-center gap-1.5 px-2.5 2xl:px-3.5 rounded-full text-[12.5px] 2xl:text-[13px] font-semibold whitespace-nowrap transition-all border ";
 
 const PILL_ACTIVE =
-  "bg-gradient-to-b from-purple-50 to-purple-100/70 text-purple-800 border-purple-300/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_6px_-2px_rgba(124,58,237,0.25)]";
+  "bg-purple-50 text-purple-900 border-purple-200";
 
 const PILL_IDLE =
   "text-slate-700 hover:text-slate-950 hover:bg-slate-100/80 border-transparent";

@@ -1,16 +1,14 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
+import { getGlobalAlternates } from "@/lib/seo";
 import LegalPageShell from "@/components/layout/LegalPageShell";
 import { FaExclamationTriangle, FaInfoCircle, FaLink, FaTools, FaBalanceScale, FaEnvelope } from "react-icons/fa";
 
 export const metadata: Metadata = {
     title: "Disclaimer",
     description: "Disclaimer for YouTube Tools Hub - Important information about our tools, content accuracy, and limitations.",
-    alternates: {
-        canonical: "/disclaimer",
-
-    },
+    alternates: getGlobalAlternates("/disclaimer"),
 };
 
 const highlights = [

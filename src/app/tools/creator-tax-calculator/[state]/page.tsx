@@ -28,6 +28,7 @@ import {
 } from "@/lib/seo";
 import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
 import QuickAnswerCapsule from "@/components/seo/QuickAnswerCapsule";
+import { DirectAnswerBox } from "@/components/seo/DirectAnswerBox";
 import GeoAeoHead from "@/components/seo/GeoAeoHead";
 import { GEO_AEO_PRESETS } from "@/config/geo-aeo";
 import ToolIcon3D from "@/components/ui/ToolIcon3D";
@@ -148,6 +149,37 @@ export default async function StateCreatorTaxPage({
     Math.min(48, Math.round(28 + state.topIncomeTaxRate * 0.7)),
   );
 
+  let sCorpBreakeven: number | null = null;
+  if (state.sCorpFriendly) {
+    for (let income = 60_000; income <= 250_000; income += 5_000) {
+      if (calculateCreatorStateTaxSummary(state, income).estimatedSCorpNetSavings > 0) {
+        sCorpBreakeven = income;
+        break;
+      }
+    }
+  }
+
+  const stateTaxLabel = hasZeroStateTax
+    ? state.taxStructure === "capital-gains-only"
+      ? "0% (Cap Gains Only)"
+      : "0% State Income Tax"
+    : `${state.effectiveRateAt100k}% eff. (up to ${state.topIncomeTaxRate}%)`;
+
+  const llcFeeLabel = `$${state.llcFilingFee} filing / $${state.llcAnnualFee}/yr`;
+  const sCorpThresholdLabel = state.sCorpFriendly
+    ? `$${(sCorpBreakeven ?? 60_000).toLocaleString("en-US")}/yr net profit`
+    : "Not recognized (D.C.)";
+
+  const stateTaxSentence = hasZeroStateTax
+    ? `0% personal state income tax (${state.taxStructure === "capital-gains-only" ? "capital gains only" : "none"})`
+    : `up to ${state.topIncomeTaxRate}% state income tax (${state.effectiveRateAt100k}% effective at $100K)`;
+
+  const sCorpSentence = state.sCorpFriendly
+    ? `S-Corp election typically turns net positive around $${(sCorpBreakeven ?? 60_000).toLocaleString("en-US")}/yr net profit (~$${bracket100k.estimatedSCorpNetSavings.toLocaleString("en-US")}/yr saved at $100K)`
+    : `D.C. does not recognize federal S-Corp pass-through exemptions cleanly, taxing S-Corp net income under entity rules`;
+
+  const stateDirectAnswer = `In 2026–2027, ${state.stateName} YouTube creators pay 15.3% Federal Self-Employment tax alongside ${stateTaxSentence}. Forming a ${state.stateName} LLC costs $${state.llcFilingFee} upfront plus $${state.llcAnnualFee} annually (${state.annualFeeSchedule}), while ${sCorpSentence}.`;
+
   const neighborStates = state.popularNeighborSlugs
     .map((ns) => getStateTaxBySlug(ns))
     .filter((s): s is NonNullable<typeof s> => Boolean(s && s.slug !== state.slug));
@@ -248,6 +280,18 @@ export default async function StateCreatorTaxPage({
       }
       title={`${state.stateName} YouTube Creator Tax & S-Corp Calculator`}
       subtitle={`Estimate 2026 Federal 15.3% Self-Employment tax ($${IRS_2026_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} SS cap), Federal income tax ($${IRS_2026_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")} std deduction + 20% QBI), ${state.stateName} state taxes, LLC fees ($${state.llcFilingFee} filing / $${state.llcAnnualFee} annual), and S-Corp savings.`}
+      directAnswer={
+        <DirectAnswerBox
+          eyebrow={`${state.stateName} Tax Summary · 2026–2027`}
+          answer={stateDirectAnswer}
+          accent="blue"
+          metrics={[
+            { label: "State Income Tax", value: stateTaxLabel },
+            { label: "LLC Fee (Init / Annual)", value: llcFeeLabel },
+            { label: "S-Corp Breakeven", value: sCorpThresholdLabel },
+          ]}
+        />
+      }
       consoleTitle={`${state.stateName} (${state.stateCode}) Tax & S-Corp Console`}
       consoleIconColorClass="text-blue-300"
       consoleBadge={`Pre-Selected: ${state.stateCode}`}

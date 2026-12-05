@@ -1,20 +1,34 @@
+import { Suspense } from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/config/site";
 import { tools } from "@/config/tools";
 import { getBreadcrumbSchema, getGlobalAlternates } from "@/lib/seo";
 import Link from "next/link";
-import { FaLink, FaCode, FaHeart, FaStar, FaRocket, FaHandshake, FaChartLine } from "react-icons/fa";
+import {
+  FaLink,
+  FaCode,
+  FaHeart,
+  FaStar,
+  FaRocket,
+  FaHandshake,
+  FaChartLine,
+  FaQuoteLeft,
+  FaExternalLinkAlt,
+} from "react-icons/fa";
 import CopyButton from "@/components/ui/CopyButton";
 import AdSlot from "@/components/ads/AdSlot";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import { countryCPMData } from "@/lib/cpm-data";
+import LiveCalculatorEmbedBuilder, {
+  type EmbeddableToolOption,
+} from "@/components/resources/LiveCalculatorEmbedBuilder";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Embed YouTube Creator Tools & Badges | YouTube Tools Hub",
+    absolute: "Embed YouTube Calculators & Cite 2026–2027 CPM Data | YouTube Tools Hub",
   },
   description:
-    "Embed free YouTube Tools Hub badges and the YouTube Earnings Calculator card on your blog or resource page. Copy-paste HTML widgets — no JS, no signup.",
+    "Generate interactive YouTube calculator embeds with live previews and copy APA, MLA, Markdown, and HTML citations for our 2026–2027 CPM research.",
   keywords: [
     "link to youtube tools hub",
     "youtube tools hub badge",
@@ -212,12 +226,48 @@ const BACKLINK_OPPORTUNITIES = [
   },
 ];
 
+const CPM_REPORT_URL = `${siteConfig.url}/research/youtube-cpm-rpm-report-2026`;
+
+const CITATION_FORMATS = [
+  {
+    id: "apa",
+    format: "APA (7th Edition)",
+    description: "Ideal for research papers, whitepapers, and industry reports.",
+    text: `YouTube Tools Hub. (2026). 2026–2027 YouTube Creator Economy & CPM/RPM Benchmark Report [Dataset]. YouTube Tools Hub. ${CPM_REPORT_URL}`,
+  },
+  {
+    id: "mla",
+    format: "MLA (9th Edition)",
+    description: "Standard academic and editorial bibliography format.",
+    text: `"2026–2027 YouTube Creator Economy & CPM/RPM Benchmark Report." YouTube Tools Hub, Dec. 2026, ${CPM_REPORT_URL}.`,
+  },
+  {
+    id: "markdown",
+    format: "Markdown",
+    description: "Ready for Notion, Substack, GitHub READMEs, and static MDX blogs.",
+    text: `[2026–2027 YouTube CPM & RPM Benchmark Data (YouTube Tools Hub)](${CPM_REPORT_URL})`,
+  },
+  {
+    id: "html",
+    format: "HTML Dofollow Link",
+    description: "Clean semantic HTML citation link for WordPress, Ghost, and CMS articles.",
+    text: `<a href="${CPM_REPORT_URL}" target="_blank" rel="noopener">2026–2027 YouTube CPM &amp; RPM Benchmark Data (YouTube Tools Hub)</a>`,
+  },
+];
+
 export default function LinkToUsPage() {
   const breadcrumbSchema = getBreadcrumbSchema([
     { name: "Home", url: siteConfig.url },
     { name: "Resources", url: `${siteConfig.url}/resources` },
-    { name: "Link to Us", url: `${siteConfig.url}/resources/link-to-us` },
+    { name: "Embed & Citations Hub", url: `${siteConfig.url}/resources/link-to-us` },
   ]);
+
+  const extraEmbeddableTools: EmbeddableToolOption[] = tools.map((tool) => ({
+    slug: tool.slug,
+    name: tool.name,
+    shortLabel: tool.name,
+    tagline: tool.shortDescription,
+  }));
 
   return (
     <>
@@ -228,56 +278,134 @@ export default function LinkToUsPage() {
 
       <div className="min-h-screen bg-gradient-to-b from-purple-50/50 to-white">
         {/* Hero Section */}
-        <section className="relative overflow-hidden py-10 md:py-14">
+        <section className="relative overflow-hidden py-8 md:py-12">
           <div className="absolute inset-0 bg-gradient-to-br from-purple-100/40 via-transparent to-fuchsia-100/30" />
           <div className="relative max-w-5xl mx-auto px-4 sm:px-6 text-center">
             <Breadcrumb
               items={[
                 { name: "Home", href: "/" },
                 { name: "Resources", href: "/resources" },
-                { name: "Link to Us" },
+                { name: "Embed & Citations Hub" },
               ]}
               className="mb-6 text-left"
             />
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-purple-100 text-purple-700 rounded-full text-sm font-medium mb-6">
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-purple-100 text-purple-700 rounded-full text-sm font-medium mb-5">
               <FaLink className="w-4 h-4" />
-              Support &amp; Partnership
+              Interactive Embed Generator &amp; Citation Hub
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-5 leading-tight tracking-tight">
-              Link to <span className="text-purple-600">YouTube Tools Hub</span>
+            <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4 leading-tight tracking-tight font-outfit">
+              Embed Free Calculators &amp; Cite{" "}
+              <span className="text-purple-600">YouTube Tools Hub</span>
             </h1>
-            <p className="text-lg md:text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed">
-              Help fellow creators discover our{" "}
-              <strong>{tools.length} free creator tools</strong> — and embed our{" "}
-              <strong>YouTube Earnings Calculator</strong> card on your site.
-              Copy-paste HTML below. No JavaScript required.
+            <p className="text-base md:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
+              Add live interactive widgets from our{" "}
+              <strong>{tools.length} free creator tools</strong> directly to your blog or copy verified citations for our{" "}
+              <strong>2026–2027 YouTube CPM &amp; RPM dataset</strong> across {countryCPMData.length} countries.
             </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
               <a
                 href="#calculator-embed"
                 className="inline-flex items-center px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition-colors"
               >
-                Get calculator embed
+                Live Embed Builder
+              </a>
+              <a
+                href="#cite-cpm-data"
+                className="inline-flex items-center px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition-colors"
+              >
+                Cite 2026–2027 CPM Data
               </a>
               <a
                 href="#embed-snippets"
                 className="inline-flex items-center px-5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-800 text-sm font-bold hover:border-purple-400 transition-colors"
               >
-                All badges &amp; links
+                Static HTML Badges &amp; Cards
               </a>
             </div>
           </div>
         </section>
 
-        {/* Featured calculator embed preview */}
-        <section id="calculator-embed" className="max-w-5xl mx-auto px-4 sm:px-6 pb-12">
-          <div className="rounded-3xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-6 md:p-10">
-            <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-3 text-center">
-              Embed the free Earnings Calculator
+        {/* Interactive Live Calculator Embed Builder */}
+        <Suspense
+          fallback={
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-14">
+              <div className="h-[620px] rounded-3xl border border-slate-200 bg-white animate-pulse" />
+            </div>
+          }
+        >
+          <LiveCalculatorEmbedBuilder extraTools={extraEmbeddableTools} />
+        </Suspense>
+
+        {/* Cite Our 2026–2027 YouTube CPM Data */}
+        <section
+          id="cite-cpm-data"
+          className="max-w-6xl mx-auto px-4 sm:px-6 pb-14"
+          aria-labelledby="cite-cpm-heading"
+        >
+          <div className="rounded-3xl border border-purple-200/80 bg-gradient-to-br from-white via-purple-50/30 to-indigo-50/40 p-6 sm:p-8 shadow-sm">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+              <div>
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold uppercase tracking-wider mb-2">
+                  <FaQuoteLeft className="w-3 h-3" />
+                  1-Click Data Attribution
+                </span>
+                <h2
+                  id="cite-cpm-heading"
+                  className="text-2xl sm:text-3xl font-black text-slate-900 font-outfit"
+                >
+                  Cite Our 2026–2027 YouTube CPM Data
+                </h2>
+                <p className="text-sm sm:text-base text-slate-600 mt-1 max-w-2xl">
+                  Referencing Tier-1 CPMs, creator RPM splits, or international W-8BEN withholding benchmarks? Copy a ready-to-paste citation pointing to our benchmark report.
+                </p>
+              </div>
+              <Link
+                href="/research/youtube-cpm-rpm-report-2026"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-purple-200 text-purple-700 text-xs font-bold hover:border-purple-400 transition-colors shrink-0 self-start md:self-auto"
+              >
+                <span>View Benchmark Report</span>
+                <FaExternalLinkAlt className="w-3 h-3" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {CITATION_FORMATS.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col justify-between gap-4 shadow-2xs"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <h3 className="text-base font-extrabold text-slate-900 font-outfit">
+                        {item.format}
+                      </h3>
+                      <CopyButton
+                        text={item.text}
+                        variant="button"
+                        label={`Copy ${item.id.toUpperCase()}`}
+                      />
+                    </div>
+                    <p className="text-xs text-slate-600 mb-3">
+                      {item.description}
+                    </p>
+                    <pre className="bg-slate-900 text-emerald-300 text-xs p-3.5 rounded-xl overflow-x-auto leading-relaxed whitespace-pre-wrap break-all font-mono">
+                      <code>{item.text}</code>
+                    </pre>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Static HTML Calculator Card Option (kept for non-iframe / Substack HTML blocks) */}
+        <section className="max-w-5xl mx-auto px-4 sm:px-6 pb-12">
+          <div className="rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-6 md:p-8">
+            <h2 className="text-xl md:text-2xl font-bold text-slate-900 mb-2 text-center">
+              Prefer a Pure HTML Card (Zero Iframe)?
             </h2>
-            <p className="text-slate-600 text-center max-w-2xl mx-auto mb-8">
-              Ideal for monetization posts and “how much does YouTube pay” guides.
-              Pure HTML — works in WordPress, Ghost, Substack HTML blocks, and static sites.
+            <p className="text-sm text-slate-600 text-center max-w-2xl mx-auto mb-6">
+              Ideal for Substack HTML blocks, newsletters, and ultra-lightweight pages where iframes aren&apos;t supported.
             </p>
             <div className="flex flex-col lg:flex-row gap-8 items-center justify-center">
               <div

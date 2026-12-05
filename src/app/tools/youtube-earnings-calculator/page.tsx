@@ -277,7 +277,7 @@ export default function YouTubeEarningsCalculatorPage() {
       consoleTitle="YouTube Earnings & RPM Calculator"
       consoleIconColorClass="text-emerald-300"
       consoleBadge="Live Workspace"
-      workspace={<EarningsCalculator />}
+      workspace={<EarningsCalculator showFinanceWorkflow />}
       faqHeading="YouTube Earnings Calculator FAQ"
       faqs={pillarFAQs}
       sidebarSlug="youtube-earnings-calculator"

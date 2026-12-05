@@ -9,6 +9,8 @@ export interface BlogPost {
    */
   seoTitle?: string;
   excerpt: string;
+  /** Optional concise 40-60 word direct answer for AI Overviews & citation cards */
+  directAnswer?: string;
   date: string;
   /**
    * Editorial "Last updated" date (e.g. "September 24, 2026"). Same format as

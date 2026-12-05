@@ -1,46 +1,45 @@
 @import "tailwindcss";
 
 :root {
-  /* Premium UHD Light Theme (Luminous Spatial Violet) */
+  /* Clean High-Contrast Neutral Surface System + Single Primary Accent (Deep Violet) */
   --background: #f8fafc;
   --foreground: #0f172a;
 
-  /* Primary: Electric Violet */
-  --primary: #7c3aed;
-  --primary-light: #a78bfa;
-  --primary-dark: #6d28d9;
-  --primary-glow: rgba(124, 58, 237, 0.18);
+  /* Primary Accent: Restrained Deep Violet */
+  --primary: #6d28d9;
+  --primary-light: #8b5cf6;
+  --primary-dark: #5b21b6;
+  --primary-glow: rgba(109, 40, 217, 0.14);
 
   /* Accents */
   --secondary: #f1f5f9;
-  --accent: #d8b4fe;
+  --accent: #ede9fe;
 
   /* Semantic status — success/warning/danger (used by tool states, banners, meters) */
-  --success: #059669;
+  --success: #047857;
   --success-light: #d1fae5;
   --warning: #b45309;
   --warning-light: #fef3c7;
   --danger: #dc2626;
   --danger-light: #fee2e2;
 
-  /* Surfaces - UHD Multi-Layer */
+  /* Surfaces - Neutral & High-Contrast */
   --surface-100: #ffffff;
   --surface-200: #f8fafc;
   --surface-300: #f1f5f9;
 
   /* UI Borders */
-  --border-color: rgba(148, 163, 184, 0.22);
+  --border-color: rgba(148, 163, 184, 0.25);
 
-  /* Signature brand gradients */
-  --gradient-brand: linear-gradient(135deg, #6d28d9 0%, #c026d3 55%, #ec4899 100%);
-  --gradient-accent-bar: linear-gradient(90deg, #9333ea, #d946ef, #ec4899);
+  /* Restrained single-accent gradients (no noisy multi-hue washes) */
+  --gradient-brand: linear-gradient(135deg, #5b21b6 0%, #6d28d9 100%);
+  --gradient-accent-bar: linear-gradient(90deg, #6d28d9, #7c3aed);
 
-  /* 3D Glassmorphism - UHD Crystal */
+  /* Clean Surface Card Elevation */
   --card-gradient: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.96) 0%,
-    rgba(248, 250, 252, 0.88) 55%,
-    rgba(241, 245, 249, 0.94) 100%
+    180deg,
+    #ffffff 0%,
+    #f8fafc 100%
   );
 }
 
@@ -109,6 +108,14 @@
     font-family: var(--font-heading), sans-serif;
     letter-spacing: -0.025em;
   }
+
+  /* Precision financial typography for all CPM/RPM & tax data tables */
+  table,
+  table th,
+  table td {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -127,7 +134,7 @@
    ========================================================================== */
 
 @layer components {
-/* Hero Background - Refined Spatial Glow + Subtle Architectural Grid */
+/* Hero Background - Calm Neutral Surface + Subtle Single-Accent Grid */
 .nebula-bg {
   position: absolute;
   inset: 0;
@@ -137,22 +144,27 @@
   z-index: -1;
   background-color: var(--background);
   background-image:
-    radial-gradient(ellipse 68% 58% at 15% 6%, rgba(124, 58, 237, 0.11) 0px, transparent 65%),
-    radial-gradient(ellipse 52% 55% at 88% 18%, rgba(217, 70, 239, 0.08) 0px, transparent 60%),
-    radial-gradient(at 50% 90%, rgba(14, 165, 233, 0.06) 0px, transparent 58%),
-    linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    radial-gradient(ellipse 65% 50% at 50% 0%, rgba(109, 40, 217, 0.05) 0px, transparent 65%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
+/* Precision financial & KPI numeric utility */
+.tabular-figures,
+.kpi-number,
+[data-kpi] {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 /* Subtle Architectural Dark Grid */
 .uhd-dark-grid {
   background-image:
-    radial-gradient(at 50% 0%, rgba(139, 92, 246, 0.24) 0px, transparent 60%),
-    radial-gradient(at 85% 90%, rgba(236, 72, 153, 0.14) 0px, transparent 55%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    radial-gradient(at 50% 0%, rgba(109, 40, 217, 0.16) 0px, transparent 60%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 36px 36px, 36px 36px;
 }
 
 /* ==========================================================================
@@ -187,25 +199,23 @@
 /* Interactive Elevated Light Card */
 .card-3d {
   position: relative;
-  background: linear-gradient(180deg, #ffffff 0%, #fafbfe 100%);
-  border: 1px solid rgba(203, 213, 225, 0.72);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
     0 1px 2px 0 rgba(15, 23, 42, 0.04),
-    0 8px 22px -8px rgba(15, 23, 42, 0.06);
+    0 6px 18px -8px rgba(15, 23, 42, 0.06);
   transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.28s ease;
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease;
 }
 
 .card-3d:hover {
-  border-color: rgba(124, 58, 237, 0.38);
-  transform: translate3d(0, -3px, 0);
+  border-color: rgba(109, 40, 217, 0.32);
+  transform: translate3d(0, -2px, 0);
   box-shadow:
-    inset 0 1px 0 0 #ffffff,
-    0 20px 38px -14px rgba(124, 58, 237, 0.16),
-    0 6px 14px -4px rgba(15, 23, 42, 0.06);
+    0 14px 28px -12px rgba(15, 23, 42, 0.1),
+    0 4px 10px -4px rgba(109, 40, 217, 0.08);
 }
 
 /* Interactive Elevated Dark Card */
@@ -244,41 +254,35 @@
 }
 
 .group:hover .icon-cube-3d {
-  background: linear-gradient(145deg, #7c3aed 0%, #c026d3 100%);
+  background: #6d28d9;
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.3);
-  transform: translate3d(0, -2px, 0) scale(1.05);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.4),
-    0 10px 22px -6px rgba(124, 58, 237, 0.4);
+  border-color: rgba(255, 255, 255, 0.25);
+  transform: translate3d(0, -2px, 0) scale(1.04);
+  box-shadow: 0 10px 20px -6px rgba(109, 40, 217, 0.35);
 }
 
 /* Primary Executive CTA Button */
 .btn-3d-primary {
   position: relative;
-  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  background: #0f172a;
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid #0f172a;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-    0 2px 4px -1px rgba(15, 23, 42, 0.2),
-    0 10px 24px -6px rgba(15, 23, 42, 0.35);
-  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    0 2px 4px -1px rgba(15, 23, 42, 0.15),
+    0 8px 18px -6px rgba(15, 23, 42, 0.28);
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-3d-primary:hover {
-  background: linear-gradient(180deg, #7c3aed 0%, #5b21b6 100%);
-  transform: translateY(-2px);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.35),
-    0 14px 30px -8px rgba(124, 58, 237, 0.5);
+  background: #6d28d9;
+  border-color: #6d28d9;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -8px rgba(109, 40, 217, 0.42);
 }
 
 .btn-3d-primary:active {
   transform: translateY(1px);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
-    0 4px 10px -3px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 4px 10px -3px rgba(109, 40, 217, 0.3);
 }
 
 /* Secondary Crystal Glass Button */
@@ -357,18 +361,18 @@
 /* Selected/active preset (driven by aria-pressed, see ui/PresetPills.tsx) */
 .preset-pill[aria-pressed="true"] {
   color: #ffffff;
-  background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%);
-  border-color: rgba(124, 58, 237, 0.6);
-  box-shadow: 0 3px 8px -1px rgba(124, 58, 237, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  background: #6d28d9;
+  border-color: #6d28d9;
+  box-shadow: 0 3px 8px -2px rgba(109, 40, 217, 0.35);
 }
 
 .preset-pill[aria-pressed="true"]:hover {
   color: #ffffff;
-  background: linear-gradient(135deg, #6d28d9 0%, #9333ea 100%);
+  background: #5b21b6;
 }
 
 .preset-pill:focus-visible {
-  outline: 2px solid var(--primary-dark, #6d28d9);
+  outline: 2px solid var(--primary-dark, #5b21b6);
   outline-offset: 2px;
 }
 
@@ -377,17 +381,11 @@
    ========================================================================== */
 
 .text-gradient {
-  background: var(--gradient-brand);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #6d28d9;
 }
 
 .text-gradient-cyan {
-  background: linear-gradient(135deg, #c026d3 0%, #d946ef 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #6d28d9;
 }
 
 @keyframes float-slow {

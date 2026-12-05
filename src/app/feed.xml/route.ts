@@ -1,7 +1,10 @@
 import { siteConfig } from "@/config/site";
 import { getIndexableBlogPosts, toBlogIsoDate } from "@/config/blog";
 import { resolveAuthor } from "@/config/blog/authors";
-import { getCoverDimensions } from "@/config/blog/image-dimensions";
+import {
+  buildDiscoverFallbackUrl,
+  resolveBlogDiscoverImage,
+} from "@/lib/discover-image";
 import { countryCPMData } from "@/lib/cpm-data";
 import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
 
@@ -16,13 +19,6 @@ function escapeXml(value: string): string {
 
 function cdata(value: string): string {
   return `<![CDATA[${value.replace(/\]\]>/g, "]]]]><![CDATA[>")}]]>`;
-}
-
-function detectImageMimeType(url: string): string {
-  const lower = url.toLowerCase();
-  if (lower.endsWith(".png") || lower.includes("/opengraph-image")) return "image/png";
-  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
-  return "image/webp";
 }
 
 export async function GET() {
@@ -59,7 +55,10 @@ export async function GET() {
 
   const reportItem = flagshipPillars
     .map((pillar) => {
-      const imgUrl = `${pillar.url}/opengraph-image`;
+      const imgUrl = buildDiscoverFallbackUrl({
+        title: pillar.title,
+        category: pillar.category,
+      });
       return `
     <item>
       <title>${cdata(pillar.title)}</title>
@@ -69,10 +68,10 @@ export async function GET() {
       <description>${cdata(pillar.summary)}</description>
       <author>${escapeXml(siteConfig.contact.email)} (${escapeXml(siteConfig.editorial.name)})</author>
       <category>${cdata(pillar.category)}</category>
-      <enclosure url="${escapeXml(imgUrl)}" type="image/png" />
-      <media:content url="${escapeXml(imgUrl)}" medium="image" type="image/png" width="1200" height="675" />
+      <enclosure url="${escapeXml(imgUrl)}" type="image/png" length="0" />
+      <media:content url="${escapeXml(imgUrl)}" medium="image" type="image/png" width="1280" height="720" />
       <content:encoded>${cdata(
-        `<figure><img src="${imgUrl}" alt="${pillar.title.replace(/"/g, "&quot;")}" width="1200" height="675" /></figure><p>${pillar.summary}</p><p><a href="${pillar.url}">Read the full 2026 guide</a> or <a href="${siteUrl}/tools/youtube-earnings-calculator">run the interactive earnings calculator</a>.</p>`,
+        `<figure><img src="${imgUrl}" alt="${pillar.title.replace(/"/g, "&quot;")}" width="1280" height="720" /></figure><p>${pillar.summary}</p><p><a href="${pillar.url}">Read the full 2026 guide</a> or <a href="${siteUrl}/tools/youtube-earnings-calculator">run the interactive earnings calculator</a>.</p>`,
       )}</content:encoded>
     </item>`;
     })
@@ -82,19 +81,11 @@ export async function GET() {
     .map((post) => {
       const postUrl = `${siteUrl}/blog/${post.slug}`;
       const pubDate = new Date(toBlogIsoDate(post.updatedAt ?? post.date)).toUTCString();
-      const imageUrl = post.coverImage
-        ? (post.coverImage.startsWith("http") ? post.coverImage : `${siteUrl}${post.coverImage}`)
-        : `${siteUrl}/og-image.png`;
-      const mimeType = detectImageMimeType(imageUrl);
-      // Real pixel dimensions from the build-time manifest — a fabricated
-      // 1200x675 against a 640x640 file misleads feed readers and Discover.
-      const dims = post.coverImage ? getCoverDimensions(post.coverImage) : undefined;
-      const mediaDims = dims
-        ? ` width="${dims.width}" height="${dims.height}"`
-        : "";
-      const imgDimsAttr = dims
-        ? ` width="${dims.width}" height="${dims.height}"`
-        : "";
+      const discoverImage = resolveBlogDiscoverImage(post);
+      const imageUrl = discoverImage.url;
+      const mimeType = discoverImage.mimeType;
+      const mediaDims = ` width="${discoverImage.width}" height="${discoverImage.height}"`;
+      const imgDimsAttr = ` width="${discoverImage.width}" height="${discoverImage.height}"`;
       const encodedHtml = `<figure><img src="${imageUrl}" alt="${(post.imageAlt || post.title).replace(/"/g, "&quot;")}"${imgDimsAttr} /></figure><p>${post.metaDescription}</p><p><a href="${postUrl}">Read the complete guide on YouTube Tools Hub</a> or <a href="${siteUrl}/tools">launch all free creator tools</a>.</p>`;
 
       const author = resolveAuthor(post.author);
@@ -107,7 +98,7 @@ export async function GET() {
       <description>${cdata(post.metaDescription)}</description>
       <author>${escapeXml(siteConfig.contact.email)} (${escapeXml(author.name)})</author>
       <category>${cdata(post.category)}</category>
-      <enclosure url="${escapeXml(imageUrl)}" type="${mimeType}" />
+      <enclosure url="${escapeXml(imageUrl)}" type="${mimeType}" length="0" />
       <media:content url="${escapeXml(imageUrl)}" medium="image" type="${mimeType}"${mediaDims} />
       <content:encoded>${cdata(encodedHtml)}</content:encoded>
     </item>`;

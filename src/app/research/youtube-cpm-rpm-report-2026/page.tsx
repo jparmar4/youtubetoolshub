@@ -30,7 +30,7 @@ import AdSlot from "@/components/ads/AdSlot";
 import { AdSectionIgnore, AdSectionPrioritize } from "@/components/ads/AdSectionTarget";
 import { AD_SLOTS } from "@/lib/adsense";
 
-const REPORT_LAST_MODIFIED = "2026-11-28";
+const REPORT_LAST_MODIFIED = DATA_LAST_REVIEWED;
 const REPORT_PATH = "/research/youtube-cpm-rpm-report-2026";
 const REPORT_URL = `${siteConfig.url}${REPORT_PATH}`;
 
@@ -270,9 +270,17 @@ export default function YouTubeCpmRpmBenchmarkReport2026() {
   const datasetSchema = getDatasetSchema({
     name: "2026 YouTube Creator Economy & CPM/RPM Benchmark Report",
     description:
-      "2026 statistical benchmark dataset comparing Tier-1 vs Tier-2/3 country YouTube CPM/RPM rates, Long-Form vs Shorts monetization splits, and Top 12 highest-paying niches.",
+      "2026–2027 statistical benchmark dataset comparing Tier-1 vs Tier-2/3 country YouTube CPM/RPM rates, US tax withholding rates, Long-Form vs Shorts monetization splits, and Top 12 highest-paying niches.",
     url: REPORT_URL,
     dateModified: REPORT_LAST_MODIFIED,
+    temporalCoverage: "2026-01-01/2027-12-31",
+    variableMeasured: [
+      "CPM",
+      "RPM",
+      "Tax Withholding",
+      "Country Tier",
+      "Ad Format (Long-Form vs Shorts)",
+    ],
   });
 
   const articleSchema = {
@@ -450,7 +458,7 @@ export default function YouTubeCpmRpmBenchmarkReport2026() {
                         Tier-1 Premium Markets ({tier1Countries.length} Countries)
                       </h3>
                       <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                        <table className="w-full text-left text-xs sm:text-sm border-collapse tabular-nums">
                           <thead>
                             <tr className="border-b-2 border-slate-200 bg-emerald-50/70 text-slate-800">
                               <th scope="col" className="py-2.5 px-3 font-extrabold">Country</th>
@@ -497,7 +505,7 @@ export default function YouTubeCpmRpmBenchmarkReport2026() {
                         Representative Tier-2 &amp; Tier-3 Markets Comparison
                       </h3>
                       <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                        <table className="w-full text-left text-xs sm:text-sm border-collapse tabular-nums">
                           <thead>
                             <tr className="border-b-2 border-slate-200 bg-slate-50 text-slate-800">
                               <th scope="col" className="py-2.5 px-3 font-extrabold">Country</th>

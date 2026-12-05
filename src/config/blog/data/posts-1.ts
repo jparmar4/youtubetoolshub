@@ -3767,6 +3767,8 @@ If your kit has not been updated since spring, updating it is the single highest
       "YouTube AdSense Payment Schedule 2026: Dates, Thresholds, and Common Delays",
     seoTitle: "When Does YouTube Pay? AdSense Schedule (2026)",
     excerpt: "When does YouTube pay? Understand the AdSense payment cycle, 21st–26th issue window, payment threshold, verification, and bank-processing delays.",
+    directAnswer:
+      "YouTube AdSense finalizes monthly creator earnings between the 7th and 12th and issues payouts between the 21st and 26th once verified balances clear the $100 USD threshold. Completing tax forms (W-9 or W-8BEN), PIN verification, and local EFT banking prevents unexpected payout holds or multi-day bank delays.",
     date: "August 28, 2026",
     updatedAt: "October 4, 2026",
     category: "Monetization",

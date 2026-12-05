@@ -1,16 +1,14 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
+import { getGlobalAlternates } from "@/lib/seo";
 import LegalPageShell from "@/components/layout/LegalPageShell";
 import { FaShieldAlt, FaLock, FaCookie, FaUserShield, FaDatabase, FaEnvelope, FaExclamationTriangle, FaCheckCircle, FaFlagUsa, FaYoutube } from "react-icons/fa";
 
 export const metadata: Metadata = {
     title: "Privacy Policy",
     description: "Privacy Policy for YouTube Tools Hub - Learn how we handle your data and protect your privacy.",
-    alternates: {
-        canonical: "/privacy-policy",
-
-    },
+    alternates: getGlobalAlternates("/privacy-policy"),
 };
 
 const highlights = [

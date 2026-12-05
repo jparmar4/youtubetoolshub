@@ -3,18 +3,41 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { parseCalculatorInput } from "@/lib/calculator-input";
+import {
+    readClampedQueryNumber,
+    resolveFinanceCurrencyFromCountry,
+} from "@/lib/calculator-query";
 
-function QuerySyncSponsorViews({ onApply }: { onApply: (views: string) => void }) {
+function QuerySyncSponsorViews({
+    onApply,
+    onApplyMonthlyViews,
+    onApplyCurrency,
+}: {
+    onApply: (views: string) => void;
+    onApplyMonthlyViews: (monthlyViews: string) => void;
+    onApplyCurrency: (currency: Currency) => void;
+}) {
     useEffect(() => {
         if (typeof window === "undefined" || !window.location.search) return;
         const params = new URLSearchParams(window.location.search);
-        const viewsParam = params.get("views");
-        if (!viewsParam) return;
-        const parsed = parseCalculatorInput(viewsParam);
-        if (Number.isFinite(parsed) && parsed > 0) {
-            void Promise.resolve().then(() => onApply(Math.round(parsed).toString()));
-        }
-    }, [onApply]);
+        const nextViews = readClampedQueryNumber(params, ["views"], 100, 1_000_000_000);
+        const nextCurrency = resolveFinanceCurrencyFromCountry(params.get("country"));
+        const hasMonthlyContext = params.has("monthlyRevenue");
+
+        if (nextViews === null && nextCurrency === null) return;
+
+        void Promise.resolve().then(() => {
+            if (nextViews !== null) {
+                onApply(nextViews.toString());
+                if (hasMonthlyContext) {
+                    onApplyMonthlyViews(nextViews.toLocaleString("en-US"));
+                }
+            }
+            if (nextCurrency !== null && nextCurrency in CURRENCY_MAP) {
+                onApplyCurrency(nextCurrency as Currency);
+            }
+        });
+    }, [onApply, onApplyMonthlyViews, onApplyCurrency]);
     return null;
 }
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
@@ -22,6 +45,8 @@ import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import PresetPills from "@/components/ui/PresetPills";
 import InternationalPayoutCallout from "@/components/ads/InternationalPayoutCallout";
+import ShareResultCard from "@/components/tools/ShareResultCard";
+import { trackToolCompleted } from "@/lib/analytics";
 import { saveHistory } from "@/lib/history";
 import { 
     FaCopy, FaCheck, FaShieldAlt, FaRocket, FaExchangeAlt,
@@ -204,6 +229,10 @@ Best regards,
         }
         setCopied(true);
         setTimeout(() => setCopied(false), 3000);
+        trackToolCompleted({
+            tool_slug: "youtube-sponsorship-calculator",
+            country: currency,
+        });
 
         try {
             await saveHistory("youtube-sponsorship-calculator", {
@@ -334,7 +363,11 @@ ${channelHandle}`
             slug="youtube-sponsorship-calculator"
             description="Explore illustrative quotes for sponsored integrations, shoutouts, and dedicated reviews."
         >
-            <QuerySyncSponsorViews onApply={setViews} />
+            <QuerySyncSponsorViews
+                onApply={setViews}
+                onApplyMonthlyViews={setMonthlyViewsCount}
+                onApplyCurrency={setCurrency}
+            />
             <div className="space-y-8">
                 {!calculations && <p role="status" className="text-sm text-amber-700">Enter valid non-negative numbers up to 1 trillion, with a positive total. Use a decimal point and optional thousands commas.</p>}
                 <p className="text-sm text-slate-600">Planning model: $28 base CPM × niche and placement factors, plus selected add-ons. Minimum base fees are $120 ($450 for dedicated videos). Currency conversions use fixed illustrative rates, not live exchange rates. Actual negotiated rates vary.</p>
@@ -433,7 +466,13 @@ ${channelHandle}`
                                 type="button"
                                 aria-pressed={selectedPlacement === p.id}
                                 key={p.id}
-                                onClick={() => setSelectedPlacement(p.id)}
+                                onClick={() => {
+                                    setSelectedPlacement(p.id);
+                                    trackToolCompleted({
+                                        tool_slug: "youtube-sponsorship-calculator",
+                                        country: currency,
+                                    });
+                                }}
                                 className={`cursor-pointer p-4 rounded-xl border transition-all text-left ${
                                     selectedPlacement === p.id
                                         ?"border-purple-600 bg-purple-50/60 shadow-sm ring-1 ring-purple-500"
@@ -546,7 +585,7 @@ ${channelHandle}`
                                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                                     Floor Minimum
                                 </div>
-                                <div className="text-3xl font-black text-slate-700 font-outfit">
+                                <div className="text-3xl font-black text-slate-900 font-outfit tabular-nums">
                                     {activeCurrency.symbol}{calculations.floorPrice.toLocaleString()}
                                 </div>
                                 <p className="text-xs text-slate-500 mt-2">
@@ -555,14 +594,14 @@ ${channelHandle}`
                             </div>
 
                             {/* Recommended Price */}
-                            <div className="p-6 rounded-2xl bg-gradient-to-b from-purple-50 to-white border-2 border-purple-500 shadow-xl text-center relative overflow-hidden">
-                                <div className="absolute top-0 right-0 bg-purple-600 text-white text-[11px] font-black uppercase px-3 py-0.5 rounded-bl-lg">
+                            <div className="p-6 rounded-2xl bg-white border-2 border-purple-700 shadow-md text-center relative overflow-hidden">
+                                <div className="absolute top-0 right-0 bg-purple-700 text-white text-[11px] font-black uppercase px-3 py-0.5 rounded-bl-lg">
                                     Target Pitch
                                 </div>
-                                <div className="text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">
+                                <div className="text-xs font-bold uppercase tracking-wider text-purple-700 mb-1">
                                     Recommended Quote
                                 </div>
-                                <div className="text-4xl font-black text-purple-700 font-outfit">
+                                <div className="text-4xl font-black text-slate-950 font-outfit tabular-nums">
                                     {activeCurrency.symbol}{calculations.recommendedPrice.toLocaleString()}
                                 </div>
                                 <p className="text-xs text-slate-600 mt-2 font-medium">
@@ -572,10 +611,10 @@ ${channelHandle}`
 
                             {/* Premium Agency Price */}
                             <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm text-center">
-                                <div className="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-1">
+                                <div className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
                                     Agency / Premium
                                 </div>
-                                <div className="text-3xl font-black text-emerald-600 font-outfit">
+                                <div className="text-3xl font-black text-slate-900 font-outfit tabular-nums">
                                     {activeCurrency.symbol}{calculations.premiumPrice.toLocaleString()}
                                 </div>
                                 <p className="text-xs text-slate-500 mt-2">
@@ -588,13 +627,13 @@ ${channelHandle}`
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200 text-center text-xs">
                             <div>
                                 <span className="text-slate-500 block">Baseline Value</span>
-                                <span className="font-bold text-slate-800 text-sm">
+                                <span className="font-bold text-slate-800 text-sm tabular-nums">
                                     {activeCurrency.symbol}{calculations.baseFee.toLocaleString()}
                                 </span>
                             </div>
                             <div>
                                 <span className="text-slate-500 block">Add-Ons Added</span>
-                                <span className="font-bold text-purple-600 text-sm">
+                                <span className="font-bold text-purple-700 text-sm tabular-nums">
                                     +{activeCurrency.symbol}{calculations.addonValue.toLocaleString()}
                                 </span>
                             </div>
@@ -611,6 +650,35 @@ ${channelHandle}`
                                 </span>
                             </div>
                         </div>
+
+                        <ShareResultCard
+                            toolSlug="youtube-sponsorship-calculator"
+                            calculatorTitle="YouTube Sponsorship Rate Calculator"
+                            badgeText={`${activeNiche.name} · Brand Deal Quote`}
+                            accent="purple"
+                            primaryMetric={{
+                                label: "Recommended Sponsorship Rate",
+                                value: `${activeCurrency.symbol}${calculations.recommendedPrice.toLocaleString()}`,
+                            }}
+                            supportingMetrics={[
+                                {
+                                    label: "Floor Minimum",
+                                    value: `${activeCurrency.symbol}${calculations.floorPrice.toLocaleString()}`,
+                                },
+                                {
+                                    label: "Agency / Premium",
+                                    value: `${activeCurrency.symbol}${calculations.premiumPrice.toLocaleString()}`,
+                                },
+                                {
+                                    label: "Effective CPM",
+                                    value: `${activeCurrency.symbol}${calculations.effectiveCpm}`,
+                                },
+                            ]}
+                            shareParams={{
+                                views: Math.round(calculations.views),
+                                country: currency,
+                            }}
+                        />
 
                         {/* Cross-link to Creator Partnership Ad Boost Calculator */}
                         <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

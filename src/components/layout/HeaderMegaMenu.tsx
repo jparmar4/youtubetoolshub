@@ -61,10 +61,10 @@ const CATEGORIES: CategoryDef[] = [
   },
   {
     id: "analytics-earnings",
-    label: "Monetization & Tax",
+    label: "Creator Finance & Tax",
     tagline: "AdSense RPM, sponsorship deals, valuation & S-Corp taxes",
     hubHref: "/tools/analytics-tools",
-    hubLabel: "Analytics & Revenue Hub",
+    hubLabel: "Creator Finance Hub",
     icon: FaDollarSign,
     accentBg: "bg-emerald-50 text-emerald-800 border-emerald-200/80",
     accentText: "text-emerald-700",

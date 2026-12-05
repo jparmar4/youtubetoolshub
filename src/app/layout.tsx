@@ -159,10 +159,10 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://ep1.adtrafficquality.google" />
         <link rel="dns-prefetch" href="https://fundingchoicesmessages.google.com" />
         {/*
-          AdSense Auto ads + manual units load in ConsentAnalytics via a native
-          async <script> after hydration so AdSense's dynamic show_ads_impl.js
-          injection never shifts <head> children during React 19 hydration.
-          AdSense account verification meta tag is emitted via metadata.other.
+          AdSense Auto ads + manual units load in ConsentAnalytics via next/script
+          (strategy="afterInteractive"), which preloads in <head> and injects after
+          hydration so AdSense's runtime DOM injections never trigger React 19
+          hydration mismatches. Account verification meta emits via metadata.other.
         */}
         
         <link

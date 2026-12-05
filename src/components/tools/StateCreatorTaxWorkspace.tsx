@@ -9,6 +9,7 @@ import {
 } from "@/data/usStateCreatorTaxes";
 import LLCvsSCorpCalculator from "@/components/tools/LLCvsSCorpCalculator";
 import TaxDeductionCalculator from "@/components/tools/TaxDeductionCalculator";
+import MethodologyLinkBar from "@/components/tools/MethodologyLinkBar";
 
 interface StateCreatorTaxWorkspaceProps {
   state: UsStateCreatorTax;
@@ -97,7 +98,7 @@ export default function StateCreatorTaxWorkspace({
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
               2026 Federal SE Tax (15.3%)
             </span>
-            <span className="text-xl font-black text-rose-700 font-outfit mt-0.5 block">
+            <span className="text-xl font-black text-rose-700 font-outfit mt-0.5 block tabular-nums">
               ${scenario.federalSelfEmploymentTax.toLocaleString("en-US")}
             </span>
             <span className="text-[11px] text-slate-500 block mt-0.5">
@@ -109,7 +110,7 @@ export default function StateCreatorTaxWorkspace({
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
               Est. Federal Income Tax
             </span>
-            <span className="text-xl font-black text-slate-900 font-outfit mt-0.5 block">
+            <span className="text-xl font-black text-slate-900 font-outfit mt-0.5 block tabular-nums">
               ${scenario.estimatedFederalIncomeTax.toLocaleString("en-US")}
             </span>
             <span className="text-[11px] text-slate-500 block mt-0.5">
@@ -121,7 +122,7 @@ export default function StateCreatorTaxWorkspace({
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
               Est. {state.stateCode} State Tax
             </span>
-            <span className="text-xl font-black text-indigo-700 font-outfit mt-0.5 block">
+            <span className="text-xl font-black text-slate-900 font-outfit mt-0.5 block tabular-nums">
               {state.topIncomeTaxRate === 0
                 ? "$0"
                 : `$${scenario.estimatedStateIncomeTax.toLocaleString("en-US")}`}
@@ -133,16 +134,16 @@ export default function StateCreatorTaxWorkspace({
             </span>
           </div>
 
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 block">
+          <div className="rounded-xl bg-white border-2 border-purple-700 p-3.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-purple-700 block">
               Est. S-Corp Net Savings
             </span>
-            <span className="text-xl font-black text-emerald-700 font-outfit mt-0.5 block">
+            <span className="text-xl font-black text-emerald-700 font-outfit mt-0.5 block tabular-nums">
               {scenario.estimatedSCorpNetSavings > 0
                 ? `+$${scenario.estimatedSCorpNetSavings.toLocaleString("en-US")}/yr`
                 : "$0 (Below $60K)"}
             </span>
-            <span className="text-[11px] text-emerald-800/80 block mt-0.5">
+            <span className="text-[11px] text-slate-600 block mt-0.5 tabular-nums">
               Total Sole-Prop Tax: ${scenario.totalSolePropTax.toLocaleString("en-US")} ({effectiveTotalRate}%)
             </span>
           </div>
@@ -163,6 +164,8 @@ export default function StateCreatorTaxWorkspace({
             {state.sCorpFriendly ? "S-Corp Election Friendly" : "Check Entity Tax Caution"}
           </span>
         </div>
+
+        <MethodologyLinkBar context={`2026 IRS Schedule SE ($${IRS_2026_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} SS cap), 20% QBI deduction, and ${state.stateName} LLC/entity rates`} />
       </div>
 
       {/* Granular Interactive Calculators (Pre-selected for State) */}

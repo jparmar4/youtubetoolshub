@@ -16,6 +16,7 @@
     "seo:check": "node scripts/check-seo.mjs",
     "seo:audit": "node scripts/content-audit.mjs",
     "seo:tools": "node scripts/tool-seo-floor.mjs",
+    "images:audit": "node scripts/audit-discover-covers.mjs",
     "images:normalize": "node scripts/normalize-blog-covers.mjs",
     "images:og": "node scripts/generate-og-image.mjs",
     "seo:tracker": "node scripts/create-outreach-tracker.mjs",

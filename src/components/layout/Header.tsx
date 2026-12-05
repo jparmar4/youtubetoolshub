@@ -4,26 +4,19 @@ import { useState, useCallback, useEffect, memo, useRef } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import { FaBars, FaTimes, FaYoutube, FaSearch, FaChevronDown } from "react-icons/fa";
 import { siteConfig } from "@/config/site";
 import { toolMeta } from "@/config/tool-meta";
-import UserMenu from "@/components/auth/UserMenu";
-import HeaderCurrencyPicker from "@/components/layout/HeaderCurrencyPicker";
-import HeaderSavedTools from "@/components/layout/HeaderSavedTools";
-import HeaderVideoPackButton from "@/components/video-pack/HeaderVideoPackButton";
+import HeaderUtilityMenu from "@/components/layout/HeaderUtilityMenu";
 import AnnouncementBar from "@/components/layout/AnnouncementBar";
 import HeaderMegaMenu from "@/components/layout/HeaderMegaMenu";
 import MobileDrawer from "@/components/layout/MobileDrawer";
-import { NavLink, DashboardLink } from "@/components/layout/NavLinks";
+import { NavLink } from "@/components/layout/NavLinks";
 import { useScrolled } from "@/hooks/useScrolled";
 
 const CommandPalette = dynamic(() => import("@/components/layout/CommandPalette"), {
   ssr: false,
 });
-
-// Shared premium motion curve (matches globals.css easing signature).
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 function Header() {
   const pathname = usePathname();
@@ -189,36 +182,31 @@ function Header() {
       <AnnouncementBar />
 
       {/* Backdrop lives outside the sticky z-50 header so it never covers or blocks the nav bar */}
-      <AnimatePresence>
-        {isMegaMenuOpen && (
-          <motion.div
-            key="mega-backdrop"
-            aria-hidden="true"
-            onClick={closeMegaMenu}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: EASE }}
-            className="fixed inset-0 z-40 bg-slate-950/25 backdrop-blur-[2px]"
-          />
-        )}
-      </AnimatePresence>
+      <div
+        aria-hidden="true"
+        onClick={closeMegaMenu}
+        className={`fixed inset-0 z-40 bg-slate-950/25 backdrop-blur-[2px] transition-opacity duration-200 ${
+          isMegaMenuOpen
+            ? "opacity-100 pointer-events-auto"
+            : "opacity-0 pointer-events-none"
+        }`}
+      />
 
       <div className="sticky top-0 z-50">
         <header className="relative">
           <div className="relative z-50">
-            <div className="h-[2px] w-full bg-gradient-to-r from-purple-600 via-fuchsia-500 to-emerald-500" />
+            <div className="h-[2px] w-full bg-purple-700" />
 
             <div
-              className={`transition-all duration-300 border-b ${
+              className={`transition-colors duration-200 border-b ${
                 scrolled
-                  ? "bg-white/85 backdrop-blur-2xl border-slate-200 shadow-[0_12px_40px_-16px_rgba(15,23,42,0.22)]"
-                  : "bg-white/95 backdrop-blur-xl border-slate-200/90 shadow-[0_6px_28px_-12px_rgba(15,23,42,0.08)]"
+                  ? "bg-white/92 backdrop-blur-2xl border-slate-200 shadow-[0_10px_30px_-14px_rgba(15,23,42,0.16)]"
+                  : "bg-white/95 backdrop-blur-xl border-slate-200/90 shadow-[0_4px_18px_-10px_rgba(15,23,42,0.06)]"
               }`}
             >
               <nav className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8" aria-label="Main navigation">
                 <div
-                  className={`flex items-center justify-between gap-2 sm:gap-3 transition-all duration-300 ${
+                  className={`flex items-center justify-between gap-2 sm:gap-4 transition-[height] duration-200 ${
                     scrolled ? "h-14" : "h-16"
                   }`}
                 >
@@ -226,7 +214,7 @@ function Header() {
                   <div className="shrink-0 flex items-center">
                     <Link href="/" className="flex items-center gap-2.5 group whitespace-nowrap">
                       <div
-                        className={`rounded-xl bg-gradient-to-br from-purple-600 to-fuchsia-600 flex items-center justify-center text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-2px_rgba(124,58,237,0.45)] group-hover:scale-105 group-hover:-rotate-3 transition-all duration-200 shrink-0 ${
+                        className={`rounded-xl bg-slate-900 group-hover:bg-purple-700 flex items-center justify-center text-white shadow-sm transition-colors duration-200 shrink-0 ${
                           scrolled ? "w-8 h-8" : "w-9 h-9"
                         }`}
                       >
@@ -237,18 +225,18 @@ function Header() {
                           {siteConfig.name}
                         </span>
                         <span
-                          className={`hidden xl:inline-block text-[11px] font-semibold text-slate-600 leading-tight transition-opacity duration-300 ${
+                          className={`hidden xl:inline-block text-[11px] font-medium text-slate-500 leading-tight transition-opacity duration-200 ${
                             scrolled ? "opacity-0" : "opacity-100"
                           }`}
                         >
-                          Creator Studio · {toolMeta.length} Free Tools
+                          {toolMeta.length} Free Creator Tools
                         </span>
                       </div>
                     </Link>
                   </div>
 
-                  {/* 2. Clean Primary Navigation (Desktop) */}
-                  <div className="hidden lg:flex items-center self-stretch gap-0.5 xl:gap-1 shrink-0">
+                  {/* 2. Streamlined 5-Item Primary Navigation (Desktop) */}
+                  <div className="hidden lg:flex items-center self-stretch gap-1 shrink-0">
                     <div
                       className="relative flex items-center self-stretch"
                       onMouseEnter={handleMegaMenuAreaEnter}
@@ -258,16 +246,16 @@ function Header() {
                         type="button"
                         ref={toolsTriggerRef}
                         onClick={handleToolsTriggerClick}
-                        className={`h-9 inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 rounded-full text-[12.5px] xl:text-[13px] font-semibold whitespace-nowrap transition-all cursor-pointer border ${
+                        className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer border ${
                           isMegaMenuOpen || pathname?.startsWith("/tools")
-                            ? "bg-gradient-to-b from-purple-50 to-purple-100/70 text-purple-800 border-purple-300/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_6px_-2px_rgba(124,58,237,0.25)]"
+                            ? "bg-purple-50 text-purple-900 border-purple-200"
                             : "text-slate-700 hover:text-slate-950 hover:bg-slate-100/80 border-transparent"
                         }`}
                         aria-expanded={isMegaMenuOpen}
                         aria-haspopup="true"
                       >
                         <span>Tools</span>
-                        <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-purple-600 text-white leading-none">
+                        <span className="tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-purple-700 text-white leading-none">
                           {toolMeta.length}
                         </span>
                         <FaChevronDown
@@ -279,120 +267,94 @@ function Header() {
                       </button>
                     </div>
 
-                  <NavLink
-                    href="/tools/youtube-earnings-calculator"
-                    dotColor="bg-emerald-500"
-                    isActive={Boolean(pathname?.includes("earnings"))}
-                  >
-                    Earnings
-                  </NavLink>
+                    <NavLink
+                      href="/tools/analytics-tools"
+                      isActive={Boolean(
+                        pathname === "/tools/analytics-tools" ||
+                          pathname?.includes("earnings") ||
+                          pathname?.includes("tax") ||
+                          pathname?.includes("sponsorship") ||
+                          pathname?.includes("valuation"),
+                      )}
+                    >
+                      Creator Finance
+                    </NavLink>
 
-                  <NavLink
-                    href="/resources/youtube-cpm-rates"
-                    isActive={Boolean(pathname?.includes("cpm"))}
-                  >
-                    CPM Rates
-                  </NavLink>
+                    <NavLink
+                      href="/resources/youtube-cpm-rates"
+                      isActive={Boolean(pathname?.includes("cpm"))}
+                    >
+                      CPM Rates
+                    </NavLink>
 
-                  <NavLink
-                    href="/resources"
-                    isActive={pathname === "/resources"}
-                  >
-                    Resources
-                  </NavLink>
-
-                  <div className="hidden xl:inline-flex">
                     <NavLink
                       href="/blog"
                       isActive={Boolean(pathname?.startsWith("/blog"))}
                     >
-                      Guides
+                      Blog
+                    </NavLink>
+
+                    <NavLink
+                      href="/pricing"
+                      isActive={pathname === "/pricing"}
+                    >
+                      Pricing
                     </NavLink>
                   </div>
 
-                  <NavLink
-                    href="/pricing"
-                    isActive={pathname === "/pricing"}
-                  >
-                    Pricing
-                  </NavLink>
+                  {/* 3. Right Utilities Cluster (Compact Search + Single User/Utility Menu) */}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setIsCommandOpen(true)}
+                      aria-label="Search tools (Command K)"
+                      className="h-9 inline-flex items-center gap-2 px-2.5 sm:px-3 rounded-full bg-slate-50 hover:bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-medium transition-colors cursor-pointer shadow-2xs sm:w-44 lg:w-48 group shrink-0"
+                    >
+                      <FaSearch aria-hidden="true" className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-slate-500 group-hover:text-purple-700 transition-colors shrink-0" />
+                      <span className="hidden sm:inline truncate text-slate-500 text-left flex-1">
+                        Search...
+                      </span>
+                      <kbd aria-hidden="true" className="hidden sm:inline-flex items-center text-[11px] font-bold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded shrink-0">
+                        ⌘K
+                      </kbd>
+                    </button>
 
-                  <DashboardLink isActive={pathname === "/dashboard"} />
-                </div>
+                    <HeaderUtilityMenu />
 
-                {/* 3. Right Utilities Cluster */}
-                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setIsCommandOpen(true)}
-                    className="hidden xl:inline-flex h-9 items-center gap-2 px-3 rounded-full bg-slate-50 hover:bg-white border border-slate-200/90 hover:border-purple-300 text-slate-700 text-xs font-medium transition-all duration-200 cursor-pointer shadow-2xs w-52 group shrink-0"
-                  >
-                    <FaSearch aria-hidden="true" className="w-3 h-3 text-purple-600 shrink-0 group-hover:scale-110 transition-transform" />
-                    <span className="truncate text-slate-600 text-left flex-1">
-                      Search tools...
-                    </span>
-                    <kbd aria-hidden="true" className="inline-flex items-center text-[11px] font-bold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded shrink-0">
-                      ⌘K
-                    </kbd>
-                  </button>
-
-                  <div className="hidden sm:block">
-                    <HeaderCurrencyPicker />
+                    <button
+                      type="button"
+                      onClick={toggleMenu}
+                      className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-full bg-white text-slate-700 hover:bg-slate-100 transition-colors border border-slate-200 shadow-2xs shrink-0 cursor-pointer"
+                      aria-label="Toggle menu"
+                      aria-expanded={isMenuOpen}
+                      aria-controls="mobile-nav-drawer"
+                    >
+                      {isMenuOpen ? <FaTimes className="w-3.5 h-3.5" /> : <FaBars className="w-3.5 h-3.5" />}
+                    </button>
                   </div>
-
-                  <div className="hidden sm:block">
-                    <HeaderSavedTools />
-                  </div>
-
-                  <HeaderVideoPackButton />
-
-                  <button
-                    type="button"
-                    onClick={() => setIsCommandOpen(true)}
-                    className="xl:hidden w-9 h-9 inline-flex items-center justify-center rounded-full bg-white text-slate-700 hover:bg-purple-50 hover:text-purple-700 transition-colors border border-slate-200/90 shadow-2xs shrink-0 cursor-pointer"
-                    aria-label="Open search palette"
-                  >
-                    <FaSearch className="w-3.5 h-3.5" />
-                  </button>
-
-                  <UserMenu />
-
-                  <button
-                    type="button"
-                    onClick={toggleMenu}
-                    className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-full bg-white text-slate-700 hover:bg-purple-50 hover:text-purple-700 transition-colors border border-slate-200/90 shadow-2xs shrink-0 cursor-pointer"
-                    aria-label="Toggle menu"
-                    aria-expanded={isMenuOpen}
-                    aria-controls="mobile-nav-drawer"
-                  >
-                    {isMenuOpen ? <FaTimes className="w-3.5 h-3.5" /> : <FaBars className="w-3.5 h-3.5" />}
-                  </button>
                 </div>
-              </div>
-            </nav>
+              </nav>
             </div>
           </div>
 
-          {/* Mega menu — sits at z-40 inside the z-50 sticky container (below navbar, above backdrop) */}
-          <AnimatePresence>
+          {/* Mega menu — CSS transition-opacity & transition-transform */}
+          <div
+            ref={megaPanelRef}
+            aria-hidden={!isMegaMenuOpen}
+            className={`absolute inset-x-0 top-full z-40 transition-[opacity,transform] duration-200 ease-out origin-top ${
+              isMegaMenuOpen
+                ? "opacity-100 translate-y-0 scale-100 visible pointer-events-auto"
+                : "opacity-0 -translate-y-2 scale-[0.985] invisible pointer-events-none"
+            }`}
+          >
             {isMegaMenuOpen && (
-              <motion.div
-                key="mega-panel"
-                ref={megaPanelRef}
-                initial={{ opacity: 0, y: -8, scale: 0.985 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -6, scale: 0.985 }}
-                transition={{ duration: 0.22, ease: EASE }}
-                className="absolute inset-x-0 top-full z-40"
-              >
-                <HeaderMegaMenu
-                  onClose={closeMegaMenu}
-                  onMouseEnter={handleMegaMenuAreaEnter}
-                  onMouseLeave={handleMegaMenuAreaLeave}
-                />
-              </motion.div>
+              <HeaderMegaMenu
+                onClose={closeMegaMenu}
+                onMouseEnter={handleMegaMenuAreaEnter}
+                onMouseLeave={handleMegaMenuAreaLeave}
+              />
             )}
-          </AnimatePresence>
+          </div>
         </header>
       </div>
 

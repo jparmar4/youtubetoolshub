@@ -2,16 +2,14 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
+import { getGlobalAlternates } from "@/lib/seo";
 import LegalPageShell from "@/components/layout/LegalPageShell";
 import { FaFileContract, FaCheckCircle, FaTimesCircle, FaBrain, FaExclamationTriangle, FaGavel, FaEnvelope, FaHandshake, FaYoutube } from "react-icons/fa";
 
 export const metadata: Metadata = {
     title: "Terms of Use",
     description: "Terms of Use for YouTube Tools Hub - Please read before using our services.",
-    alternates: {
-        canonical: "/terms-of-use",
-
-    },
+    alternates: getGlobalAlternates("/terms-of-use"),
 };
 
 export default function TermsOfUsePage() {

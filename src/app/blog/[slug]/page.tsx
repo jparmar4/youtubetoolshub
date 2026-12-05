@@ -9,6 +9,7 @@ import FaqAccordion from "@/components/ui/FaqAccordion";
 import { FaArrowLeft, FaClock, FaCalendar, FaArrowRight, FaTools, FaQuestionCircle } from "react-icons/fa";
 import { getBlogPostBySlug, getRelatedPosts, getAllBlogPosts, toBlogIsoDate } from "@/config/blog";
 import { getCoverDimensions } from "@/config/blog/image-dimensions";
+import { resolveBlogDiscoverImage } from "@/lib/discover-image";
 import { resolveAuthor, getAuthorPageUrl } from "@/config/blog/authors";
 import { siteConfig } from "@/config/site";
 import { NOINDEX_BLOG_SLUGS } from "@/config/index-policy";
@@ -25,6 +26,7 @@ import GeoAeoHead from "@/components/seo/GeoAeoHead";
 import { GEO_AEO_PRESETS } from "@/config/geo-aeo";
 import NewsletterSignup from "@/components/ui/NewsletterSignup";
 import QuickAnswerCapsule from "@/components/seo/QuickAnswerCapsule";
+import { DirectAnswerBox } from "@/components/seo/DirectAnswerBox";
 import TableOfContents, { TocHeading } from "@/components/blog/TableOfContents";
 import {
     getRelatedToolsForPost,
@@ -39,6 +41,47 @@ import HighRpmSidebar from "@/components/tools/HighRpmSidebar";
 import { AD_SLOTS } from "@/lib/adsense";
 // Only known posts exist — unknown slugs must be hard 404s (not soft-404 + indexable)
 export const dynamicParams = false;
+
+/**
+ * Produces a 40-60 word summary paragraph from `post.directAnswer` (preferred)
+ * with safe fallback to `post.excerpt` padded or trimmed to the target range.
+ */
+function buildBlogDirectAnswer(
+    rawAnswer: string,
+    categoryName: string,
+    readTimeLabel: string,
+): string {
+    const cleaned = rawAnswer.replace(/\s+/g, " ").trim();
+    const words = cleaned.split(" ").filter(Boolean);
+
+    if (words.length > 60) {
+        return `${words.slice(0, 56).join(" ").replace(/[.,;:!?-]+$/, "")}.`;
+    }
+
+    if (words.length < 40) {
+        const base = cleaned.replace(/[.!?]+$/, "");
+        const suffixes = [
+            `This updated 2026–2027 ${categoryName.toLowerCase()} resource from YouTube Tools Hub breaks down verified payout data, channel benchmarks, and practical steps so creators can apply every strategy quickly during a focused ${readTimeLabel} session.`,
+            `Explore verified 2026–2027 ${categoryName.toLowerCase()} workflows, real creator benchmarks, and key revenue takeaways in this concise ${readTimeLabel} playbook.`,
+            `Explore verified 2026–2027 ${categoryName.toLowerCase()} insights and real creator benchmarks in this ${readTimeLabel} guide.`,
+            `Covers verified 2026–2027 ${categoryName.toLowerCase()} benchmarks and actionable creator strategies.`,
+        ];
+        for (const suffix of suffixes) {
+            const candidate = `${base}. ${suffix}`;
+            const count = candidate.split(/\s+/).filter(Boolean).length;
+            if (count >= 40 && count <= 60) {
+                return candidate;
+            }
+        }
+        const fallback = `${base}. Verified 2026–2027 creator benchmarks, monetization rules, and practical step-by-step workflows reviewed by YouTube Tools Hub editorial specialists to help channels grow faster and capture higher Tier-1 revenue.`;
+        const fbWords = fallback.split(/\s+/).filter(Boolean);
+        return fbWords.length > 60
+            ? `${fbWords.slice(0, 56).join(" ").replace(/[.,;:!?-]+$/, "")}.`
+            : fallback;
+    }
+
+    return cleaned;
+}
 
 // Generate static params
 export function generateStaticParams() {
@@ -66,7 +109,7 @@ export async function generateMetadata({
     // dateModified only moves when the post was genuinely revised — never
     // fake freshness by copying the publish date into modified fields.
     const modifiedIso = post.updatedAt ? toBlogIsoDate(post.updatedAt) : isoDate;
-    const coverDims = post.coverImage ? getCoverDimensions(post.coverImage) : undefined;
+    const discoverImage = resolveBlogDiscoverImage(post);
     const pinterestDims = post.pinterestImage
         ? getCoverDimensions(post.pinterestImage)
         : undefined;
@@ -126,12 +169,9 @@ export async function generateMetadata({
             tags: post.keywords,
             images: [
                 {
-                    url: `${siteConfig.url}${post.coverImage}`,
-                    // Real pixel dims from image-dimensions.json — a declared
-                    // 1200x630 against a 640x640 file is a rich-results error.
-                    ...(coverDims
-                        ? { width: coverDims.width, height: coverDims.height }
-                        : {}),
+                    url: discoverImage.url,
+                    width: discoverImage.width,
+                    height: discoverImage.height,
                     alt: post.imageAlt || post.title,
                 },
                 ...(post.pinterestImage
@@ -151,7 +191,7 @@ export async function generateMetadata({
             card: "summary_large_image",
             title: post.title,
             description: post.metaDescription,
-            images: [`${siteConfig.url}${post.coverImage}`],
+            images: [discoverImage.url],
         },
         alternates: getGlobalAlternates(`/blog/${slug}`),
         other: {
@@ -185,12 +225,21 @@ export default async function BlogPostPage({
     // dateModified only moves when the post was genuinely revised — never
     // fake freshness by copying the publish date into modified fields.
     const modifiedIso = post.updatedAt ? toBlogIsoDate(post.updatedAt) : isoDate;
-    const coverDims = post.coverImage ? getCoverDimensions(post.coverImage) : undefined;
+    const discoverImage = resolveBlogDiscoverImage(post);
     const pinterestDims = post.pinterestImage
         ? getCoverDimensions(post.pinterestImage)
         : undefined;
     const author = resolveAuthor(post.author);
     const authorUrl = `${siteConfig.url}${getAuthorPageUrl(author)}`;
+    const categoryName = getCategoryDisplayName(post);
+    const readTimeLabel = /read$/i.test(String(post.readTime || ""))
+        ? String(post.readTime)
+        : `${post.readTime} read`;
+    const blogDirectAnswer = buildBlogDirectAnswer(
+        post.directAnswer ?? post.excerpt,
+        categoryName,
+        readTimeLabel,
+    );
 
     const tocHeadings: TocHeading[] = extractTocHeadings(post.content);
 
@@ -206,9 +255,9 @@ export default async function BlogPostPage({
         dateModified: modifiedIso,
         url: `${siteConfig.url}/blog/${slug}`,
         keywords: post.keywords,
-        imageUrl: post.coverImage ? `${siteConfig.url}${post.coverImage}` : undefined,
-        imageWidth: coverDims?.width,
-        imageHeight: coverDims?.height,
+        imageUrl: discoverImage.url,
+        imageWidth: discoverImage.width,
+        imageHeight: discoverImage.height,
         imageAlt: post.imageAlt || post.title,
         secondaryImageUrl: post.pinterestImage
             ? `${siteConfig.url}${post.pinterestImage}`
@@ -336,6 +385,21 @@ export default async function BlogPostPage({
                                     {post.title}
                                 </h1>
 
+                                <DirectAnswerBox
+                                    eyebrow={`${categoryName} · Direct Answer`}
+                                    answer={blogDirectAnswer}
+                                    accent="purple"
+                                    className="mb-6"
+                                    metrics={[
+                                        { label: "Topic", value: categoryName },
+                                        {
+                                            label: post.updatedAt ? "Last Updated" : "Published",
+                                            value: post.updatedAt ?? post.date,
+                                        },
+                                        { label: "Read Time", value: readTimeLabel },
+                                    ]}
+                                />
+
                                 <div className="summary text-lg text-slate-700 leading-relaxed max-w-2xl mx-auto mb-8" data-speakable>
                                     {post.metaDescription}
                                 </div>
@@ -387,19 +451,19 @@ export default async function BlogPostPage({
                         {/* Main Content Column */}
                         <div className="lg:col-span-8 min-w-0">
                             {/* Featured Image — explicit width/height >= 1200px for Google Discover & Googlebot-Image */}
-                            {post.coverImage && (
-                                <div className="relative w-full rounded-2xl overflow-hidden shadow-2xl shadow-purple-900/10 mb-10">
-                                    <NextImage
-                                        src={post.coverImage}
-                                        alt={post.imageAlt || post.title}
-                                        width={coverDims?.width ?? 1280}
-                                        height={coverDims?.height ?? 720}
-                                        sizes="(min-width: 1024px) 60rem, 100vw"
-                                        className="w-full h-auto aspect-video object-cover"
-                                        priority
-                                    />
-                                </div>
-                            )}
+                            <div className="relative w-full rounded-2xl overflow-hidden shadow-2xl shadow-purple-900/10 mb-10">
+                                <NextImage
+                                    src={discoverImage.localSrc}
+                                    alt={post.imageAlt || post.title}
+                                    width={discoverImage.width}
+                                    height={discoverImage.height}
+                                    sizes="(max-width: 768px) 100vw, 1200px"
+                                    className="w-full h-auto aspect-video object-cover"
+                                    priority
+                                    fetchPriority="high"
+                                    unoptimized={discoverImage.isFallback}
+                                />
+                            </div>
 
                             {/* Money posts: calculator CTA above the fold for SEO + conversion */}
                             {showEarningsCta && (

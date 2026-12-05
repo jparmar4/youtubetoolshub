@@ -39,6 +39,7 @@ const AI_API_ALLOW = [
   "/api/faqs",
   "/api/markdown",
   "/api/mcp",
+  "/api/discover-image",
 ] as const;
 
 export default function robots(): MetadataRoute.Robots {

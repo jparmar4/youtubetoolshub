@@ -2,24 +2,53 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { parseCalculatorInput } from "@/lib/calculator-input";
+import {
+    readClampedQueryNumber,
+    resolveFinanceCurrencyFromCountry,
+} from "@/lib/calculator-query";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
-import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
+import ShareResultCard from "@/components/tools/ShareResultCard";
+import { trackToolCompleted } from "@/lib/analytics";
 import { Input } from "@/components/ui/Input";
 import { 
     FaCoins, FaCheckCircle, FaExchangeAlt, FaLightbulb 
 } from "react-icons/fa";
 
-function QuerySyncValuation({ onApply }: { onApply: (monthlyNet: string) => void }) {
+function QuerySyncValuation({
+    onApply,
+    onApplyCurrency,
+}: {
+    onApply: (monthlyNet: string) => void;
+    onApplyCurrency: (currency: Currency) => void;
+}) {
     useEffect(() => {
         if (typeof window === "undefined" || !window.location.search) return;
         const params = new URLSearchParams(window.location.search);
-        const monthlyParam = params.get("monthlyNet") || params.get("monthly");
-        if (!monthlyParam) return;
-        const parsed = parseCalculatorInput(monthlyParam);
-        if (Number.isFinite(parsed) && parsed > 0) {
-            void Promise.resolve().then(() => onApply(Math.round(parsed).toString()));
-        }
-    }, [onApply]);
+        const directMonthly = readClampedQueryNumber(
+            params,
+            ["monthlyRevenue", "monthlyNet", "monthly"],
+            1,
+            100_000_000,
+        );
+        const annualRev =
+            directMonthly === null
+                ? readClampedQueryNumber(params, ["annualRevenue"], 12, 1_000_000_000)
+                : null;
+        const nextMonthly =
+            directMonthly ?? (annualRev !== null ? Math.max(1, Math.round(annualRev / 12)) : null);
+        const nextCurrency = resolveFinanceCurrencyFromCountry(params.get("country"));
+
+        if (nextMonthly === null && nextCurrency === null) return;
+
+        void Promise.resolve().then(() => {
+            if (nextMonthly !== null) {
+                onApply(nextMonthly.toString());
+            }
+            if (nextCurrency !== null && nextCurrency in CURRENCY_MAP) {
+                onApplyCurrency(nextCurrency as Currency);
+            }
+        });
+    }, [onApply, onApplyCurrency]);
     return null;
 }
 
@@ -139,7 +168,7 @@ export default function ChannelValuationCalculator() {
             slug="youtube-channel-valuation-calculator"
             description="Estimate the market value, acquisition price, and net worth of any YouTube channel based on monthly net profit and creator multiples."
         >
-            <QuerySyncValuation onApply={setAdsense} />
+            <QuerySyncValuation onApply={setAdsense} onApplyCurrency={setCurrency} />
             <div className="space-y-8">
                 {!calculations && <p role="status" className="text-sm text-amber-700">Enter valid non-negative numbers up to 1 trillion, with a positive total. Use a decimal point and optional thousands commas.</p>}
                 {/* Currency Selector Bar */}
@@ -224,7 +253,13 @@ export default function ChannelValuationCalculator() {
                         </label>
                         <select
                             value={growth}
-                            onChange={(e) => setGrowth(e.target.value)}
+                            onChange={(e) => {
+                                setGrowth(e.target.value);
+                                trackToolCompleted({
+                                    tool_slug: "youtube-channel-valuation-calculator",
+                                    country: currency,
+                                });
+                            }}
                             className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"
                         >
                             {GROWTH_TIERS.map((g) => (
@@ -242,7 +277,13 @@ export default function ChannelValuationCalculator() {
                         </label>
                         <select
                             value={model}
-                            onChange={(e) => setModel(e.target.value)}
+                            onChange={(e) => {
+                                setModel(e.target.value);
+                                trackToolCompleted({
+                                    tool_slug: "youtube-channel-valuation-calculator",
+                                    country: currency,
+                                });
+                            }}
                             className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"
                         >
                             {CHANNEL_MODELS.map((m) => (
@@ -274,7 +315,7 @@ export default function ChannelValuationCalculator() {
                                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                                     Liquidation / Quick Sale
                                 </div>
-                                <div className="text-3xl font-black text-slate-700 font-outfit">
+                                <div className="text-3xl font-black text-slate-900 font-outfit tabular-nums">
                                     {activeCurrency.symbol}{calculations.conservativeValue.toLocaleString()}
                                 </div>
                                 <p className="text-xs text-slate-500 mt-2">
@@ -283,14 +324,14 @@ export default function ChannelValuationCalculator() {
                             </div>
 
                             {/* Fair Market */}
-                            <div className="p-6 rounded-2xl bg-gradient-to-b from-emerald-50 to-white border-2 border-emerald-500 shadow-xl text-center relative overflow-hidden">
-                                <div className="absolute top-0 right-0 bg-emerald-600 text-white text-[11px] font-black uppercase px-3 py-0.5 rounded-bl-lg">
+                            <div className="p-6 rounded-2xl bg-white border-2 border-purple-700 shadow-md text-center relative overflow-hidden">
+                                <div className="absolute top-0 right-0 bg-purple-700 text-white text-[11px] font-black uppercase px-3 py-0.5 rounded-bl-lg">
                                     Fair Market Value
                                 </div>
-                                <div className="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-1">
+                                <div className="text-xs font-bold uppercase tracking-wider text-purple-700 mb-1">
                                     Estimated Broker Price
                                 </div>
-                                <div className="text-4xl font-black text-emerald-700 font-outfit">
+                                <div className="text-4xl font-black text-slate-950 font-outfit tabular-nums">
                                     {activeCurrency.symbol}{calculations.fairMarketValue.toLocaleString()}
                                 </div>
                                 <p className="text-xs text-slate-600 mt-2 font-medium">
@@ -300,10 +341,10 @@ export default function ChannelValuationCalculator() {
 
                             {/* Strategic */}
                             <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm text-center">
-                                <div className="text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">
+                                <div className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
                                     Strategic Buyer / M&A
                                 </div>
-                                <div className="text-3xl font-black text-purple-600 font-outfit">
+                                <div className="text-3xl font-black text-slate-900 font-outfit tabular-nums">
                                     {activeCurrency.symbol}{calculations.strategicValue.toLocaleString()}
                                 </div>
                                 <p className="text-xs text-slate-500 mt-2">
@@ -323,29 +364,36 @@ export default function ChannelValuationCalculator() {
                                 </span>
                             </div>
 
-                            <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-                                <ShareResultCardButton
-                                    badgeText="2026 Channel Asset Valuation"
-                                    headline={`${activeCurrency.symbol}${calculations.fairMarketValue.toLocaleString()} Estimated Value`}
-                                    subtitle={`${activeGrowth.name} · ${activeModel.name}`}
-                                    accent="emerald"
-                                    filename="youtube-channel-valuation-benchmark.png"
-                                    metrics={[
-                                        {
-                                            label: "Monthly Net Cash Flow",
-                                            value: `${activeCurrency.symbol}${calculations.totalMonthlyNet.toLocaleString()}/mo`,
-                                        },
-                                        {
-                                            label: "Valuation Multiple",
-                                            value: `${calculations.monthlyMultiple}x (${calculations.annualMultiple}x SDE)`,
-                                        },
-                                        {
-                                            label: "Strategic Buyer Tier",
-                                            value: `${activeCurrency.symbol}${calculations.strategicValue.toLocaleString()}`,
-                                        },
-                                    ]}
-                                />
-                            </div>
+                            <ShareResultCard
+                                toolSlug="youtube-channel-valuation-calculator"
+                                calculatorTitle="YouTube Channel Valuation Calculator"
+                                badgeText={`${activeGrowth.name} · ${activeModel.name}`}
+                                accent="emerald"
+                                filename="youtube-channel-valuation-benchmark.png"
+                                primaryMetric={{
+                                    label: "Estimated Channel Valuation",
+                                    value: `${activeCurrency.symbol}${calculations.fairMarketValue.toLocaleString()}`,
+                                }}
+                                supportingMetrics={[
+                                    {
+                                        label: "Monthly Net Cash Flow",
+                                        value: `${activeCurrency.symbol}${calculations.totalMonthlyNet.toLocaleString()}/mo`,
+                                    },
+                                    {
+                                        label: "Valuation Multiple",
+                                        value: `${calculations.monthlyMultiple}x (${calculations.annualMultiple}x SDE)`,
+                                    },
+                                    {
+                                        label: "Strategic Buyer Tier",
+                                        value: `${activeCurrency.symbol}${calculations.strategicValue.toLocaleString()}`,
+                                    },
+                                ]}
+                                shareParams={{
+                                    monthlyNet: Math.round(calculations.totalMonthlyNet),
+                                    country: currency,
+                                }}
+                                className="mt-2"
+                            />
 
                             {/* Ratio Bar */}
                             <div className="space-y-1.5">

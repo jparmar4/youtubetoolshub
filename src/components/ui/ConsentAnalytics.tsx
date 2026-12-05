@@ -64,7 +64,7 @@ function denyConsent() {
 }
 
 /**
- * Loads GA + Clarity and implements Google Consent Mode v2.
+ * Loads AdSense + GA + Clarity and implements Google Consent Mode v2.
  * Non-GDPR visitors get personalized ads by default (layout.tsx region defaults).
  * GDPR visitors stay denied until they accept.
  */
@@ -72,21 +72,6 @@ export default function ConsentAnalytics() {
   const [consent, setConsent] = useState<Consent>(null);
 
   useEffect(() => {
-    const existingAdSense = document.querySelector(
-      'script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]',
-    );
-    if (!existingAdSense) {
-      // Load AdSense client-side via native async <script> (no data-nscript)
-      // so Google's runtime DOM injections (e.g. show_ads_impl.js) happen after
-      // React finishes hydrating <head> and never trigger React #418 mismatches.
-      const adScript = document.createElement("script");
-      adScript.async = true;
-      adScript.src =
-        "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1328083083403070";
-      adScript.crossOrigin = "anonymous";
-      document.head.appendChild(adScript);
-    }
-
     let cancelled = false;
     const apply = (value: Consent, syncGtag = true) => {
       if (cancelled) return;
@@ -97,11 +82,14 @@ export default function ConsentAnalytics() {
     };
 
     const initialConsent = readConsent();
+    if (initialConsent === "declined") {
+      // layout.tsx only pre-syncs "accepted" before hydration; push "denied"
+      // immediately before AdSense/gtag scripts process consent state.
+      denyConsent();
+    }
     const initTimer = setTimeout(() => {
       if (initialConsent) {
-        // layout.tsx already synced "accepted" before hydration; only push
-        // consent update explicitly when declined.
-        apply(initialConsent, initialConsent === "declined");
+        apply(initialConsent, false);
       } else if (!isLikelyGdprTimezone()) {
         // Non-GDPR markets already default to "granted" in layout.tsx.
         apply("accepted", false);
@@ -162,6 +150,13 @@ export default function ConsentAnalytics() {
 
   return (
     <>
+      <Script
+        id="google-adsense"
+        src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1328083083403070"
+        strategy="afterInteractive"
+        crossOrigin="anonymous"
+      />
+
       <Script
         src="https://www.googletagmanager.com/gtag/js?id=G-14MEY3M1CN"
         strategy="afterInteractive"

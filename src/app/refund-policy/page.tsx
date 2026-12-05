@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
+import { getGlobalAlternates } from "@/lib/seo";
 import LegalPageShell from "@/components/layout/LegalPageShell";
 import {
     FaUndo,
@@ -17,10 +18,7 @@ import {
 export const metadata: Metadata = {
     title: "Refund & Cancellation Policy",
     description: "Refund and Cancellation Policy for YouTube Tools Hub subscriptions. Learn about our refund terms, cancellation process, and billing policies.",
-    alternates: {
-        canonical: "/refund-policy",
-
-    },
+    alternates: getGlobalAlternates("/refund-policy"),
 };
 
 const highlights = [

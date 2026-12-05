@@ -2,23 +2,57 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { parseCalculatorInput } from "@/lib/calculator-input";
+import { readClampedQueryNumber } from "@/lib/calculator-query";
 
-function QuerySyncProfit({ onApply }: { onApply: (profit: string) => void }) {
+function QuerySyncProfit({
+  onApply,
+  onApplyState,
+}: {
+  onApply: (profit: string) => void;
+  onApplyState?: (stateCode: string) => void;
+}) {
   useEffect(() => {
     if (typeof window === "undefined" || !window.location.search) return;
     const params = new URLSearchParams(window.location.search);
-    const profitParam = params.get("profit");
-    if (!profitParam) return;
-    const parsed = parseCalculatorInput(profitParam);
-    if (Number.isFinite(parsed) && parsed > 0) {
-      void Promise.resolve().then(() => onApply(Math.round(parsed).toString()));
-    }
-  }, [onApply]);
+    const directProfit = readClampedQueryNumber(
+      params,
+      ["annualRevenue", "profit"],
+      100,
+      MAX_SEARCH_PROFIT,
+    );
+    const monthlyRev =
+      directProfit === null
+        ? readClampedQueryNumber(
+            params,
+            ["monthlyRevenue"],
+            1,
+            Math.floor(MAX_SEARCH_PROFIT / 12),
+          )
+        : null;
+    const nextProfit =
+      directProfit ??
+      (monthlyRev !== null
+        ? Math.min(MAX_SEARCH_PROFIT, Math.max(100, monthlyRev * 12))
+        : null);
+
+    const stateParam = params.get("state")?.trim().toUpperCase();
+    const validState = stateParam && US_STATES[stateParam] ? stateParam : null;
+
+    if (nextProfit === null && validState === null) return;
+
+    void Promise.resolve().then(() => {
+      if (nextProfit !== null) onApply(nextProfit.toString());
+      if (validState !== null && onApplyState) onApplyState(validState);
+    });
+  }, [onApply, onApplyState]);
   return null;
 }
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
 import InternationalPayoutCallout from "@/components/ads/InternationalPayoutCallout";
+import MethodologyLinkBar from "@/components/tools/MethodologyLinkBar";
+import ShareResultCard from "@/components/tools/ShareResultCard";
+import { trackToolCompleted } from "@/lib/analytics";
 import Link from "next/link";
 import {
   IRS_2026_CONSTANTS,
@@ -253,13 +287,13 @@ export default function LLCvsSCorpCalculator(props: {
       slug="youtube-llc-vs-s-corp-tax-savings-calculator"
       description="Compare IRS Self-Employment taxes vs S-Corp shareholder distributions to calculate your exact creator tax savings."
     >
-      <QuerySyncProfit onApply={setNetProfitInput} />
+      <QuerySyncProfit onApply={setNetProfitInput} onApplyState={setSelectedState} />
       <div className="space-y-8">
         {/* Top Header Card */}
-        <div className="rounded-2xl border border-blue-200/80 bg-gradient-to-r from-blue-50/80 via-white to-indigo-50/60 p-5 sm:p-6 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-black text-blue-700">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-50 border border-purple-200 px-3 py-1 text-xs font-black text-purple-800">
                 <FaFileInvoiceDollar /> Full-Time Creator FinTech Guide (IRS Form 2553)
               </span>
               <h2 className="mt-2 text-xl sm:text-2xl font-black text-slate-900">
@@ -286,7 +320,13 @@ export default function LLCvsSCorpCalculator(props: {
               <button
                 key={val}
                 type="button"
-                onClick={() => setNetProfitInput(val)}
+                onClick={() => {
+                  setNetProfitInput(val);
+                  trackToolCompleted({
+                    tool_slug: "youtube-llc-vs-s-corp-tax-savings-calculator",
+                    country: "US",
+                  });
+                }}
                 className={`px-2.5 py-1 rounded-lg font-bold border transition-colors ${
                   netProfitInput === val
                     ? "bg-blue-600 text-white border-blue-600"
@@ -383,17 +423,17 @@ export default function LLCvsSCorpCalculator(props: {
           <div className="space-y-6">
             {/* Big Headline Summary Box */}
             <div
-              className={`rounded-2xl border p-6 text-center shadow-lg transition-all ${
+              className={`rounded-2xl border p-6 text-center shadow-sm transition-all bg-white ${
                 calculations.isProfitable
-                  ?"border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-teal-50"
-                  :"border-amber-300 bg-gradient-to-br from-amber-50 via-white to-yellow-50"
+                  ?"border-emerald-300"
+                  :"border-amber-300"
               }`}
             >
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Annual Creator Take-Home Decision
               </span>
               <div
-                className={`mt-2 text-4xl sm:text-5xl font-black font-outfit ${
+                className={`mt-2 text-4xl sm:text-5xl font-black font-outfit tabular-nums ${
                   calculations.isProfitable
                     ?"text-emerald-700"
                     :"text-amber-700"
@@ -424,6 +464,10 @@ export default function LLCvsSCorpCalculator(props: {
                       await navigator.clipboard.writeText(summary);
                       setCopiedSummary(true);
                       setTimeout(() => setCopiedSummary(false), 2500);
+                      trackToolCompleted({
+                        tool_slug: "youtube-llc-vs-s-corp-tax-savings-calculator",
+                        country: "US",
+                      });
                     } catch {
                       setCopiedSummary(false);
                       setCopyError("Could not copy CPA summary. Please copy the breakdown numbers manually.");
@@ -460,25 +504,25 @@ export default function LLCvsSCorpCalculator(props: {
                 <div className="space-y-3 text-sm">
                   <div className="flex justify-between border-b pb-2">
                     <span className="text-slate-500">Net Business Profit</span>
-                    <span className="font-bold text-slate-900">
+                    <span className="font-bold text-slate-900 tabular-nums">
                       ${calculations.profit.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex justify-between border-b pb-2">
                     <span className="text-slate-500">Profit Subject to 15.3% SE Tax</span>
-                    <span className="font-bold text-rose-600">
+                    <span className="font-bold text-rose-600 tabular-nums">
                       100% (${Math.round(calculations.profit * 0.9235).toLocaleString()})
                     </span>
                   </div>
                   <div className="flex justify-between border-b pb-2">
                     <span className="text-slate-500">Total Self-Employment Tax</span>
-                    <span className="font-bold text-rose-600">
+                    <span className="font-bold text-rose-600 tabular-nums">
                       ${calculations.llcTotalSeTax.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex justify-between pt-1">
                     <span className="text-slate-500">Corporate Compliance Cost</span>
-                    <span className="font-bold text-emerald-600">$0 (Schedule C)</span>
+                    <span className="font-bold text-emerald-700 tabular-nums">$0 (Schedule C)</span>
                   </div>
                 </div>
 
@@ -488,13 +532,13 @@ export default function LLCvsSCorpCalculator(props: {
               </div>
 
               {/* Option 2: S-Corporation Election */}
-              <div className="rounded-2xl border-2 border-blue-500 bg-gradient-to-b from-blue-50/40 to-white p-6 shadow-md">
+              <div className="rounded-2xl border-2 border-purple-700 bg-white p-6 shadow-md">
                 <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2 text-blue-900 font-black text-lg">
-                    <FaUserTie className="text-blue-600" />
+                  <div className="flex items-center gap-2 text-slate-900 font-black text-lg">
+                    <FaUserTie className="text-purple-700" />
                     <span>S-Corp Election (Form 2553)</span>
                   </div>
-                  <span className="rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-bold text-white uppercase">
+                  <span className="rounded-full bg-purple-700 px-2.5 py-0.5 text-[11px] font-bold text-white uppercase">
                     Tax Optimizer
                   </span>
                 </div>
@@ -502,35 +546,70 @@ export default function LLCvsSCorpCalculator(props: {
                 <div className="space-y-3 text-sm">
                   <div className="flex justify-between border-b pb-2">
                     <span className="text-slate-500">W-2 Reasonable Salary (FICA)</span>
-                    <span className="font-bold text-slate-900">
+                    <span className="font-bold text-slate-900 tabular-nums">
                       ${calculations.w2Salary.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex justify-between border-b pb-2">
                     <span className="text-slate-500">Shareholder Distribution (0% SE Tax)</span>
-                    <span className="font-bold text-emerald-600">
+                    <span className="font-bold text-emerald-700 tabular-nums">
                       ${calculations.shareholderDistribution.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex justify-between border-b pb-2">
                     <span className="text-slate-500">Total FICA Payroll Tax</span>
-                    <span className="font-bold text-blue-600">
+                    <span className="font-bold text-slate-900 tabular-nums">
                       ${calculations.scorpFicaTax.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex justify-between pt-1">
                     <span className="text-slate-500">Gusto &amp; CPA Overhead</span>
-                    <span className="font-bold text-slate-700">
+                    <span className="font-bold text-slate-700 tabular-nums">
                       -${calculations.totalSCorpOverhead.toLocaleString()}
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-5 rounded-xl bg-blue-100/60 p-3 text-xs text-blue-900">
+                <div className="mt-5 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700">
                   ✨ <strong>The S-Corp Advantage:</strong> Your ${calculations.shareholderDistribution.toLocaleString()} distribution avoids 15.3% SE tax completely, saving you ${calculations.grossTaxSavings.toLocaleString()} in raw tax liability!
                 </div>
               </div>
             </div>
+
+            <ShareResultCard
+              toolSlug="youtube-llc-vs-s-corp-tax-savings-calculator"
+              calculatorTitle="YouTube LLC vs S-Corp Tax Calculator"
+              badgeText={`${calculations.stateRule.name} · IRS Form 2553`}
+              accent="blue"
+              primaryMetric={{
+                label: calculations.isProfitable
+                  ? "Annual S-Corp Net Savings"
+                  : "Annual LLC Comparison",
+                value: calculations.isProfitable
+                  ? `+$${calculations.netAnnualSavings.toLocaleString()}/yr`
+                  : `-$${Math.abs(calculations.netAnnualSavings).toLocaleString()}/yr`,
+              }}
+              supportingMetrics={[
+                {
+                  label: "Net Business Profit",
+                  value: `$${calculations.profit.toLocaleString()}`,
+                },
+                {
+                  label: "Standard LLC SE Tax",
+                  value: `$${calculations.llcTotalSeTax.toLocaleString()}`,
+                },
+                {
+                  label: "S-Corp FICA Tax",
+                  value: `$${calculations.scorpFicaTax.toLocaleString()}`,
+                },
+              ]}
+              shareParams={{
+                annualRevenue: Math.round(calculations.profit),
+                state: selectedState,
+              }}
+            />
+
+            <MethodologyLinkBar context="2026 IRS 15.3% Self-Employment tax (92.35% net factor, $184,500 SS wage base), Form 2553 S-Corp payroll splits, and 51 state entity fees" />
 
             {/* S-Corp Educational Checklist */}
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

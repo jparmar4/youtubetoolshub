@@ -268,6 +268,13 @@ export default function AboutPage() {
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link
+                  href="/methodology"
+                  className="inline-flex items-center gap-2 bg-slate-900 hover:bg-purple-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition-colors"
+                >
+                  Data &amp; Tax Methodology
+                  <FaArrowRight className="w-3 h-3" aria-hidden="true" />
+                </Link>
+                <Link
                   href={getAuthorPageUrl(founder)}
                   className="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition-colors"
                 >

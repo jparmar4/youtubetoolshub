@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { siteConfig } from "@/config/site";
 import { tools } from "@/config/tools";
+import { getGlobalAlternates } from "@/lib/seo";
 import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
 import Link from "next/link";
 import {
@@ -26,9 +27,7 @@ export const metadata: Metadata = {
         "openapi youtube tools",
         "ai plugin youtube",
     ],
-    alternates: {
-        canonical: "/api-docs",
-    },
+    alternates: getGlobalAlternates("/api-docs"),
     openGraph: {
         title: "API Documentation – YouTube Tools Hub",
         description:

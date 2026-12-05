@@ -2,7 +2,7 @@ import { MetadataRoute } from "next";
 import { tools } from "@/config/tools";
 import { getIndexableBlogPosts, toBlogIsoDate } from "@/config/blog";
 import { BLOG_CATEGORIES, getPostsForCategory } from "@/config/blog/categories";
-import { authors } from "@/config/blog/authors";
+import { authors, resolveAuthor } from "@/config/blog/authors";
 import { siteConfig } from "@/config/site";
 import { countryCPMData, isCountryEarningsIndexable } from "@/lib/cpm-data";
 import { isUsStateTaxIndexable } from "@/config/index-policy";
@@ -23,6 +23,7 @@ const ROUTE_LAST_MODIFIED: Record<string, string> = {
   "/tools/channel-tools": DATA_LAST_REVIEWED,
   "/tools/utility-tools": DATA_LAST_REVIEWED,
   "/about": "2026-11-14",
+  "/methodology": DATA_LAST_REVIEWED,
   "/contact": "2026-08-01",
   "/blog": DATA_LAST_REVIEWED,
   "/blog/why-youtube-tools-hub": "2026-11-14",
@@ -31,10 +32,10 @@ const ROUTE_LAST_MODIFIED: Record<string, string> = {
   "/resources/youtube-cpm-rates": DATA_LAST_REVIEWED,
   "/resources/link-to-us": "2026-09-29",
   "/pricing": "2026-09-29",
-  "/resources/youtube-algorithm-guide": "2026-11-14",
+  "/resources/youtube-algorithm-guide": DATA_LAST_REVIEWED,
   "/resources/youtube-monetization-guide": DATA_LAST_REVIEWED,
   "/resources/youtube-glossary": "2026-11-14",
-  "/api-docs": "2026-08-01",
+  "/api-docs": DATA_LAST_REVIEWED,
   "/privacy-policy": "2026-08-01",
   "/terms-of-use": "2026-08-01",
   "/disclaimer": "2026-08-01",
@@ -66,6 +67,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/research/youtube-cpm-rpm-report-2026",
     "/blog",
     "/about",
+    "/methodology",
     "/faq",
     "/resources/youtube-cpm-rates",
     "/resources/youtube-creator-statistics",
@@ -124,11 +126,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
 
-  // Author profile pages (E-E-A-T entity anchors)
+  // Author profile pages (E-E-A-T entity anchors — lastmod tracks newest authored post)
   for (const author of authors) {
+    const newestByAuthor = blogPosts.reduce<string | null>((acc, post) => {
+      if (resolveAuthor(post.author).slug !== author.slug) return acc;
+      const value = post.updatedAt ?? post.date;
+      return !acc || new Date(toBlogIsoDate(value)) > new Date(toBlogIsoDate(acc))
+        ? value
+        : acc;
+    }, null);
     allEntries.push({
       url: `${baseUrl}/blog/author/${author.slug}`,
-      lastModified: FALLBACK_LAST_MODIFIED,
+      lastModified: newestByAuthor
+        ? parseSafeDate(toBlogIsoDate(newestByAuthor), FALLBACK_LAST_MODIFIED)
+        : FALLBACK_LAST_MODIFIED,
       changeFrequency: "monthly",
       priority: 0.5,
     });

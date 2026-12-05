@@ -23,7 +23,12 @@ import { CURRENCY_CONFIG, isSupportedCurrency, type SupportedCurrency } from "@/
 import { usePreferredCurrency } from "@/lib/currency";
 import { saveHistory } from "@/lib/history";
 import InternationalPayoutCallout from "@/components/ads/InternationalPayoutCallout";
+import CreatorFinanceWorkflowBar from "@/components/tools/CreatorFinanceWorkflowBar";
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
+import MethodologyLinkBar from "@/components/tools/MethodologyLinkBar";
+import ShareResultCard from "@/components/tools/ShareResultCard";
+import { inferCountryCodeFromCurrency } from "@/lib/calculator-query";
+import { trackToolCompleted } from "@/lib/analytics";
 import Link from "next/link";
 
 
@@ -81,12 +86,16 @@ interface EarningsCalculatorProps {
   initialRPM?: number;
   currency?: string;
   countryName?: string;
+  countryCode?: string;
+  showFinanceWorkflow?: boolean;
 }
 
 export default function EarningsCalculator({
   initialRPM = 2.5,
   currency = "USD",
   countryName,
+  countryCode,
+  showFinanceWorkflow = false,
 }: EarningsCalculatorProps) {
   const [views, setViews] = useState("100000");
   const [rpm, setRpm] = useState(initialRPM.toString());
@@ -200,6 +209,11 @@ export default function EarningsCalculator({
       countryName,
       result,
     }).catch(() => {});
+
+    trackToolCompleted({
+      tool_slug: "youtube-earnings-calculator",
+      country: countryCode || inferCountryCodeFromCurrency(activeCurrency),
+    });
   };
 
   const handleCalculateAds = () => {
@@ -244,6 +258,10 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
       await navigator.clipboard.writeText(summary);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
+      trackToolCompleted({
+        tool_slug: "youtube-earnings-calculator",
+        country: countryCode || inferCountryCodeFromCurrency(activeCurrency),
+      });
     } catch {
       setCopied(false);
       setCopyError("Could not copy summary. Please copy the revenue figures manually.");
@@ -501,22 +519,22 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
               {/* Primary Result Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Monthly AdSense */}
-                <div className="bg-gradient-to-br from-emerald-600 to-teal-800 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden flex flex-col justify-between">
-                  <div className="absolute top-0 right-0 p-4 opacity-15">
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden flex flex-col justify-between">
+                  <div className="absolute top-0 right-0 p-4 opacity-10">
                     <FaDollarSign className="w-20 h-20" />
                   </div>
                   <div>
-                    <p className="text-xs uppercase font-extrabold tracking-wider opacity-85 mb-1">
+                    <p className="text-xs uppercase font-extrabold tracking-wider text-slate-300 mb-1">
                       Monthly AdSense
                     </p>
-                    <p className="text-3xl sm:text-4xl font-black tracking-tight mb-2">
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight mb-2 tabular-nums">
                       {formatCurrency(adResult.monthly * currentRate, activeCurrency)}
                     </p>
                   </div>
-                  <div className="bg-white/20 rounded-lg p-2.5 text-xs mt-3 backdrop-blur-xs">
-                    <div className="flex justify-between items-center opacity-95">
+                  <div className="bg-white/10 border border-white/10 rounded-lg p-2.5 text-xs mt-3">
+                    <div className="flex justify-between items-center text-slate-200">
                       <span>10% Monthly Growth:</span>
-                      <span className="font-bold">
+                      <span className="font-bold text-emerald-300 tabular-nums">
                         {formatCurrency(adResult.monthly * 1.1 * currentRate, activeCurrency)}
                       </span>
                     </div>
@@ -527,9 +545,9 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
                   <div>
                     <div className="text-xs uppercase font-extrabold tracking-wider text-slate-600 mb-1 flex items-center">
-                      <FaChartLine className="mr-1.5 text-purple-600" /> Yearly AdSense Run Rate
+                      <FaChartLine className="mr-1.5 text-purple-700" /> Yearly AdSense Run Rate
                     </div>
-                    <p className="text-2xl sm:text-3xl font-black text-slate-900 mb-1">
+                    <p className="text-2xl sm:text-3xl font-black text-slate-900 mb-1 tabular-nums">
                       {formatCurrency(adResult.yearly * currentRate, activeCurrency)}
                     </p>
                   </div>
@@ -542,9 +560,9 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
                   <div>
                     <div className="text-xs uppercase font-extrabold tracking-wider text-slate-600 mb-1 flex items-center">
-                      <FaHandshake className="mr-1.5 text-amber-500" /> Sponsor Rate / Video
+                      <FaHandshake className="mr-1.5 text-slate-700" /> Sponsor Rate / Video
                     </div>
-                    <p className="text-xl sm:text-2xl font-black text-slate-900 mb-1">
+                    <p className="text-xl sm:text-2xl font-black text-slate-900 mb-1 tabular-nums">
                       {formatCurrency(adResult.sponsorEstMin * currentRate, activeCurrency)} – {formatCurrency(adResult.sponsorEstMax * currentRate, activeCurrency)}
                     </p>
                   </div>
@@ -557,9 +575,9 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
                   <div>
                     <div className="text-xs uppercase font-extrabold tracking-wider text-slate-600 mb-1 flex items-center">
-                      <FaCoins className="mr-1.5 text-rose-500" /> Channel Asset Value
+                      <FaCoins className="mr-1.5 text-slate-700" /> Channel Asset Value
                     </div>
-                    <p className="text-xl sm:text-2xl font-black text-slate-900 mb-1">
+                    <p className="text-xl sm:text-2xl font-black text-slate-900 mb-1 tabular-nums">
                       {formatCurrency(adResult.channelValuationMin * currentRate, activeCurrency)} – {formatCurrency(adResult.channelValuationMax * currentRate, activeCurrency)}
                     </p>
                   </div>
@@ -570,9 +588,9 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
               </div>
 
               {/* Action Toolbar: Copy Summary & Print CTA */}
-              <div className="space-y-2 p-4 bg-purple-50/70 border border-purple-200/80 rounded-2xl">
+              <div className="space-y-2 p-4 bg-slate-50 border border-slate-200 rounded-2xl">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="text-xs font-semibold text-purple-900">
+                  <div className="text-xs font-semibold text-slate-800 tabular-nums">
                     Formula: ({adResult.viewsNum.toLocaleString()} views ÷ 1,000) × {formatCurrency(adResult.rpmNum * currentRate, activeCurrency)} RPM = {formatCurrency(adResult.monthly * currentRate, activeCurrency)}/mo
                   </div>
                   <div className="flex items-center gap-2">
@@ -606,6 +624,56 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                   </p>
                 )}
               </div>
+
+              <ShareResultCard
+                toolSlug="youtube-earnings-calculator"
+                calculatorTitle={
+                  countryName
+                    ? `${countryName} YouTube Earnings Calculator`
+                    : "YouTube Earnings Calculator"
+                }
+                badgeText={countryName ? `${countryName} RPM Estimate` : "2026 AdSense Estimate"}
+                accent="emerald"
+                primaryMetric={{
+                  label: "Monthly AdSense Earnings",
+                  value: formatCurrency(adResult.monthly * currentRate, activeCurrency),
+                }}
+                supportingMetrics={[
+                  {
+                    label: "Yearly Run Rate",
+                    value: formatCurrency(adResult.yearly * currentRate, activeCurrency),
+                  },
+                  {
+                    label: "Monthly Views & RPM",
+                    value: `${adResult.viewsNum.toLocaleString()} @ ${formatCurrency(adResult.rpmNum * currentRate, activeCurrency)}`,
+                  },
+                  {
+                    label: "Sponsor Estimate",
+                    value: `${formatCurrency(adResult.sponsorEstMin * currentRate, activeCurrency)}–${formatCurrency(adResult.sponsorEstMax * currentRate, activeCurrency)}`,
+                  },
+                ]}
+                shareParams={{
+                  views: adResult.viewsNum,
+                  rpm: adResult.rpmNum.toFixed(2),
+                  monthlyRevenue: Math.round(adResult.monthly),
+                  country: countryCode || inferCountryCodeFromCurrency(activeCurrency),
+                }}
+              />
+
+              {showFinanceWorkflow && (
+                <CreatorFinanceWorkflowBar
+                  monthlyRevenueUsd={adResult.monthly}
+                  annualRevenueUsd={adResult.yearly}
+                  localizedMonthlyRevenue={adResult.monthly * currentRate}
+                  localizedAnnualRevenue={adResult.yearly * currentRate}
+                  views={adResult.viewsNum}
+                  countryCode={countryCode || inferCountryCodeFromCurrency(activeCurrency)}
+                  formattedMonthly={formatCurrency(adResult.monthly * currentRate, activeCurrency)}
+                  formattedAnnual={formatCurrency(adResult.yearly * currentRate, activeCurrency)}
+                />
+              )}
+
+              <MethodologyLinkBar context="52-country CPM/RPM ranges, YouTube's 55% Watch Page share, and Q4 seasonality adjustments" />
 
               <WorkflowBridgeCard
                 subtitle={`Turn ${adResult.viewsNum.toLocaleString()} monthly views and ${formatCurrency(adResult.monthly * currentRate, activeCurrency)}/mo into exact sponsorship rates, exit valuation & S-Corp tax savings:`}

@@ -1,11 +1,16 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { parseCalculatorInput } from "@/lib/calculator-input";
+import {
+    readClampedQueryNumber,
+    resolveTaxRegionFromCountry,
+} from "@/lib/calculator-query";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
 import PresetPills from "@/components/ui/PresetPills";
 import InternationalPayoutCallout from "@/components/ads/InternationalPayoutCallout";
+import MethodologyLinkBar from "@/components/tools/MethodologyLinkBar";
 import Link from "next/link";
 import { 
     FaFileInvoiceDollar, 
@@ -107,6 +112,59 @@ const REGION_RATE_PRESETS: Record<TaxRegion, { id: string; label: string; rate: 
     ],
 };
 
+function QuerySyncTaxDeduction({
+    hasInitialRate,
+    onApplyGross,
+    onApplyRegion,
+    onApplyRate,
+}: {
+    hasInitialRate: boolean;
+    onApplyGross: (gross: string) => void;
+    onApplyRegion: (region: TaxRegion) => void;
+    onApplyRate: (rate: string) => void;
+}) {
+    useEffect(() => {
+        if (typeof window === "undefined" || !window.location.search) return;
+        const params = new URLSearchParams(window.location.search);
+        const directAnnual = readClampedQueryNumber(
+            params,
+            ["annualRevenue", "grossIncome", "revenue"],
+            100,
+            1_000_000_000,
+        );
+        const monthlyRev =
+            directAnnual === null
+                ? readClampedQueryNumber(params, ["monthlyRevenue"], 1, 80_000_000)
+                : null;
+        const nextGross =
+            directAnnual ??
+            (monthlyRev !== null
+                ? Math.min(1_000_000_000, Math.max(100, monthlyRev * 12))
+                : null);
+
+        const nextRegion = resolveTaxRegionFromCountry(params.get("country"));
+
+        if (nextGross === null && nextRegion === null) return;
+
+        void Promise.resolve().then(() => {
+            if (nextGross !== null) {
+                onApplyGross(nextGross.toString());
+            }
+            if (nextRegion !== null) {
+                onApplyRegion(nextRegion);
+                if (!hasInitialRate) {
+                    const defaultPreset = REGION_RATE_PRESETS[nextRegion]?.[0];
+                    if (defaultPreset) {
+                        onApplyRate(defaultPreset.rate);
+                    }
+                }
+            }
+        });
+    }, [hasInitialRate, onApplyGross, onApplyRegion, onApplyRate]);
+
+    return null;
+}
+
 export default function TaxDeductionCalculator(props: {
     initialAssumedRate?: string;
 }) {
@@ -174,6 +232,12 @@ export default function TaxDeductionCalculator(props: {
             slug="youtube-tax-deduction-calculator"
             description="Explore an expense planning scenario using your own assumed tax rate. This tool does not determine deduction eligibility or tax owed."
         >
+            <QuerySyncTaxDeduction
+                hasInitialRate={Boolean(initialAssumedRate)}
+                onApplyGross={setGrossIncome}
+                onApplyRegion={setRegion}
+                onApplyRate={setAssumedRate}
+            />
             <div className="space-y-8">
                 {!calculations && <p role="status" className="text-sm text-amber-700">Enter valid non-negative numbers up to 1 trillion, with a positive total. Use a decimal point and optional thousands commas.</p>}
                 {/* Region Selector */}
@@ -387,7 +451,7 @@ export default function TaxDeductionCalculator(props: {
                                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                                     Expenses Entered
                                 </div>
-                                <div className="text-3xl font-black text-slate-800 font-outfit">
+                                <div className="text-3xl font-black text-slate-900 font-outfit tabular-nums">
                                     {currentRegion.symbol}{calculations.totalDeductions.toLocaleString()}
                                 </div>
                                 <p className="text-xs text-slate-500 mt-2">
@@ -396,14 +460,14 @@ export default function TaxDeductionCalculator(props: {
                             </div>
 
                             {/* Estimated Tax Savings */}
-                            <div className="p-6 rounded-2xl bg-gradient-to-b from-emerald-50 to-white border-2 border-emerald-500 shadow-xl text-center relative overflow-hidden">
-                                <div className="absolute top-0 right-0 bg-emerald-600 text-white text-[11px] font-black uppercase px-3 py-0.5 rounded-bl-lg">
+                            <div className="p-6 rounded-2xl bg-white border-2 border-purple-700 shadow-md text-center relative overflow-hidden">
+                                <div className="absolute top-0 right-0 bg-purple-700 text-white text-[11px] font-black uppercase px-3 py-0.5 rounded-bl-lg">
                                     Estimated Savings
                                 </div>
-                                <div className="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-1">
+                                <div className="text-xs font-bold uppercase tracking-wider text-purple-700 mb-1">
                                     Illustrative Tax Reduction
                                 </div>
-                                <div className="text-4xl font-black text-emerald-700 font-outfit">
+                                <div className="text-4xl font-black text-slate-950 font-outfit tabular-nums">
                                     {currentRegion.symbol}{calculations.estimatedTaxSavings.toLocaleString()}
                                 </div>
                                 <p className="text-xs text-slate-600 mt-2 font-medium">
@@ -413,10 +477,10 @@ export default function TaxDeductionCalculator(props: {
 
                             {/* Taxable Net Income */}
                             <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm text-center">
-                                <div className="text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">
+                                <div className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                                     Revenue Less Expenses (Floor 0)
                                 </div>
-                                <div className="text-3xl font-black text-purple-600 font-outfit">
+                                <div className="text-3xl font-black text-slate-900 font-outfit tabular-nums">
                                     {currentRegion.symbol}{calculations.taxableNetIncome.toLocaleString()}
                                 </div>
                                 <p className="text-xs text-slate-500 mt-2">
@@ -424,6 +488,8 @@ export default function TaxDeductionCalculator(props: {
                                 </p>
                             </div>
                         </div>
+
+                        <MethodologyLinkBar context="US IRS, UK HMRC, Canada CRA, and Australia ATO creator business expense & deduction rules" />
 
                         {/* Practical Write-Off Rules & Pitfalls */}
                         <div className="p-6 bg-white rounded-2xl border border-slate-200 space-y-4">

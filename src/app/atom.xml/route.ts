@@ -1,16 +1,9 @@
 import { siteConfig } from "@/config/site";
 import { getIndexableBlogPosts, toBlogIsoDate } from "@/config/blog";
 import { resolveAuthor } from "@/config/blog/authors";
-import { getCoverDimensions } from "@/config/blog/image-dimensions";
+import { resolveBlogDiscoverImage } from "@/lib/discover-image";
 import { tools } from "@/config/tools";
 import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
-
-function detectImageMimeType(url: string): string {
-  const lower = url.toLowerCase();
-  if (lower.endsWith(".png") || lower.includes("/opengraph-image")) return "image/png";
-  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
-  return "image/webp";
-}
 
 function escapeXml(value: string): string {
   return value
@@ -41,23 +34,17 @@ export async function GET() {
     .map((post) => {
       const postUrl = `${siteUrl}/blog/${post.slug}`;
       const updated = toBlogIsoDate(post.updatedAt ?? post.date);
-      const coverUrl = post.coverImage
-        ? post.coverImage.startsWith("http")
-          ? post.coverImage
-          : `${siteUrl}${post.coverImage}`
-        : null;
-
-      const dims = post.coverImage ? getCoverDimensions(post.coverImage) : undefined;
-      const mimeType = coverUrl ? detectImageMimeType(coverUrl) : "image/webp";
-      const mediaTag = coverUrl
-        ? `\n      <media:content url="${escapeXml(coverUrl)}" medium="image" type="${mimeType}"${dims ? ` width="${dims.width}" height="${dims.height}"` : ""} />`
-        : "";
+      const discoverImage = resolveBlogDiscoverImage(post);
+      const coverUrl = discoverImage.url;
+      const mimeType = discoverImage.mimeType;
+      const mediaTag = `\n      <media:content url="${escapeXml(coverUrl)}" medium="image" type="${mimeType}" width="${discoverImage.width}" height="${discoverImage.height}" />`;
 
       const author = resolveAuthor(post.author);
       return `
     <entry>
       <title>${cdata(post.title)}</title>
-      <link href="${escapeXml(postUrl)}" rel="alternate" type="text/html" />${coverUrl ? `\n      <link href="${escapeXml(coverUrl)}" rel="enclosure" type="${mimeType}" />` : ""}${mediaTag}
+      <link href="${escapeXml(postUrl)}" rel="alternate" type="text/html" />
+      <link href="${escapeXml(coverUrl)}" rel="enclosure" type="${mimeType}" length="0" />${mediaTag}
       <id>${escapeXml(postUrl)}</id>
       <updated>${escapeXml(updated)}</updated>
       <summary type="html">${cdata(post.metaDescription)}</summary>

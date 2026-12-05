@@ -198,18 +198,16 @@ const breadcrumbSchema = getBreadcrumbSchema([
     { name: "YouTube CPM Rates 2026", url: `${siteConfig.url}/resources/youtube-cpm-rates` },
 ]);
 
-const datasetSchema = {
-    ...getDatasetSchema({
-        name: "YouTube CPM and RPM Rates by Country 2026",
-        description:
-            `Industry estimates of YouTube CPM (Cost Per Mille) and RPM (Revenue Per Mille) rates for ${countryCPMData.length} countries, categorized by Tier 1, Tier 2, and Tier 3 markets. Also includes niche-level CPM benchmarks for Personal Finance, Technology, Gaming, and more.`,
-        url: `${siteConfig.url}/resources/youtube-cpm-rates`,
-        dateModified: DATA_LAST_REVIEWED,
-    }),
-    temporalCoverage: "2026-01-01/2026-12-31",
-    variableMeasured: ["CPM", "RPM", "Country", "Niche"],
+const datasetSchema = getDatasetSchema({
+    name: "YouTube CPM and RPM Rates by Country 2026",
+    description:
+        `Industry estimates of YouTube CPM (Cost Per Mille), RPM (Revenue Per Mille), and US AdSense Tax Withholding rates for ${countryCPMData.length} countries across Tier 1, Tier 2, and Tier 3 markets, plus niche-level benchmarks for Personal Finance, Technology, and Gaming.`,
+    url: `${siteConfig.url}/resources/youtube-cpm-rates`,
+    dateModified: DATA_LAST_REVIEWED,
+    temporalCoverage: "2026-01-01/2027-12-31",
+    variableMeasured: ["CPM", "RPM", "Tax Withholding", "Country", "Niche"],
     spatialCoverage: { "@type": "Place", name: "Global" },
-};
+});
 
 const articleSchema = {
     "@context": "https://schema.org",
@@ -257,7 +255,7 @@ function CPMTable({
 }) {
     return (
         <div className="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm">
-            <table className="w-full text-sm [&_th]:px-4 [&_th]:py-3 [&_th]:font-bold [&_td]:px-4 [&_td]:py-3">
+            <table className="w-full text-sm tabular-nums [&_th]:px-4 [&_th]:py-3 [&_th]:font-bold [&_td]:px-4 [&_td]:py-3">
                 <caption className="sr-only">{tierLabel} YouTube CPM rates by country</caption>
                 <thead>
                     <tr className={`${tierColor} text-white`}>
