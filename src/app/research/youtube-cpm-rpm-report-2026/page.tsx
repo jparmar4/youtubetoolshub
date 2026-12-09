@@ -36,10 +36,10 @@ const REPORT_URL = `${siteConfig.url}${REPORT_PATH}`;
 
 export const metadata: Metadata = {
   title: {
-    absolute: "YouTube CPM & RPM Report 2026: Top Paying Countries & Niches",
+    absolute: `2026 YouTube Pay Per 1,000 Views: ${countryCPMData.length}-Country CPM & RPM Study`,
   },
   description:
-    `2026 YouTube CPM & RPM data across ${countryCPMData.length} countries and 12 niches: Tier-1 ($6–$15 RPM) vs Shorts ($0.03–$0.08 RPM), Q4 surges, and live revenue modeling.`,
+    `How much does YouTube pay per 1,000 views in 2026? Explore ${countryCPMData.length}-country CPM & RPM benchmarks, highest-paying niches, Long-Form vs Shorts splits & Q4 spikes.`,
   keywords: [
     "youtube cpm rpm benchmark report 2026",
     "youtube creator economy report 2026",

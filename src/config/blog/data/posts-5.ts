@@ -1062,16 +1062,16 @@ For a complete YouTube growth strategy beyond editing, explore our full suite of
   {
     slug: "best-4k-cameras-under-1000-vlogging-2026",
     title: "Best 4K Cameras Under $1000 for Vlogging (2026) — Compared & Ranked",
-    seoTitle: "Best 4K Cameras Under $1000 for Vlogging (2026)",
+    seoTitle: "Best 4K Vlogging & Action Cameras Under $1,000 (2026 Ranked)",
     excerpt:
       "Looking for the best vlogging camera under $1000 in 2026? We compared the top 4K cameras — Sony ZV-E10 II, Canon EOS R50, DJI Osmo Pocket 3, GoPro HERO13, and Panasonic G100D — so you can find the perfect camera for your YouTube channel.",
     date: "Feb 19, 2026",
-    updatedAt: "October 1, 2026",
+    updatedAt: "December 9, 2026",
     category: "Creator Gear",
     author: "Jitu",
     authorRole: "YouTube Growth Strategist & Gear Expert",
     readTime: "19 min read",
-    metaDescription: "Best 4K YouTube cameras under $1,000 in 2026: compare Sony ZV-E10 II, Canon EOS R50, DJI Osmo Pocket 3, autofocus, overheating, and lens costs.",
+    metaDescription: "Ranked: the best 4K vlogging and action cameras under $1,000 for 2026—comparing Sony ZV-E10 II, DJI Osmo Pocket 3, GoPro HERO13 & Canon R50 specs.",
     keywords: [
       "best vlogging camera",
       "best 4k camera under 1000",

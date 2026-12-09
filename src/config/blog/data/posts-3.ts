@@ -4214,16 +4214,16 @@ The faceless model isn't for everyone—but for the right creator, it's a path t
   {
     slug: "youtube-money-per-subscriber-2026",
     title: "How Much Money Do YouTubers Make Per Subscriber? (2026 Data)",
-    seoTitle: "Does YouTube Pay Per Subscriber? 1K to 1M Income (2026)",
+    seoTitle: "How Much YouTube Pays at 1K, 10K, 100K & 1M Subs (2026)",
     excerpt:
       "Discover the truth about YouTube earnings per subscriber. Learn why subscribers don't directly pay, what actually generates income (CPM, RPM, sponsorships), and how to calculate your channel's real subscriber value in 2026.",
     date: "Jan 27, 2026",
-    updatedAt: "November 28, 2026",
+    updatedAt: "December 9, 2026",
     category: "Monetization",
     author: "Jitu",
     authorRole: "Founder & Author",
     readTime: "18 min read",
-    metaDescription: "YouTube pays $0 per subscriber directly—but 1K subs earn $50–$800/mo and 100K subs earn $2K–$15K/mo from views & RPM. See 2026 payout tables by tier.",
+    metaDescription: "How much money do YouTubers actually make per subscriber tier in 2026? Compare real monthly payouts at 1K, 10K, 100K & 1M subs across AdSense & sponsors.",
     keywords: [
       "youtube money per subscriber",
       "how much does youtube pay per subscriber",

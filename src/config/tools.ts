@@ -1270,8 +1270,8 @@ const rawTools: RawTool[] = [
     {
         slug: "youtube-title-ab-tester",
         name: "Title A/B Score Checker",
-        seoTitle: "YouTube Title Checker & A/B Tester — Free CTR Rank Scorer",
-        seoDescription: "Free YouTube title checker and A/B score tester: compare two video titles for CTR, 60-character mobile cutoff, curiosity, and search rank strength.",
+        seoTitle: "Free YouTube Title Checker — CTR Score & Mobile Cutoff Test",
+        seoDescription: "Check any YouTube title before publishing: instant CTR score, 60-char mobile pixel cutoff preview, and side-by-side A/B headline winner prediction.",
         description: "Compare two titles and get AI scoring for click-through potential, clarity, and emotional appeal to maximize your video reach.",
         shortDescription: "Compare title effectiveness",
         primaryCategory: "analytics-earnings",

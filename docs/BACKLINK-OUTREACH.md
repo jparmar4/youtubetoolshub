@@ -8,8 +8,7 @@
 | Earnings Calculator (pillar) | `/tools/youtube-earnings-calculator` | High-intent “money” tool |
 | CPM by country | `/resources/youtube-cpm-rates` | Citable data table |
 | Free tools hub | `/tools` | Resource list page |
-| TubeBuddy alternative | `/tools/vs/tubebuddy` | Comparison intent |
-| VidIQ alternative | `/tools/vs/vidiq` | Comparison intent |
+| TubeBuddy & VidIQ alternative | `/alternatives/vidiq-tubebuddy-free-alternative` | Comparison intent |
 | Link to us | `/resources/link-to-us` | Badges + **calculator HTML embed** |
 | Calculator badge SVG | `/images/badge-calculator.svg` | Image badge for sidebars |
 | Algorithm guide | `/resources/youtube-algorithm-guide` | Evergreen resource |
@@ -334,7 +333,7 @@ If you’re updating “[Best YouTube Tools 2026]”, these free options may fit
 • Earnings / RPM calculator: https://www.youtubetoolshub.com/tools/youtube-earnings-calculator
 • HD thumbnail downloader: https://www.youtubetoolshub.com/tools/youtube-thumbnail-downloader
 • Tag generator: https://www.youtubetoolshub.com/tools/youtube-tag-generator
-• Free TubeBuddy alternative overview: https://www.youtubetoolshub.com/tools/vs/tubebuddy
+• Free TubeBuddy & VidIQ alternative overview: https://www.youtubetoolshub.com/alternatives/vidiq-tubebuddy-free-alternative
 
 Happy to provide a short blurb, screenshot, or brand assets:
 https://www.youtubetoolshub.com/resources/link-to-us

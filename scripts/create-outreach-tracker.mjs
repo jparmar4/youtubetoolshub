@@ -1,484 +1,702 @@
-import ExcelJS from "exceljs";
 import fs from "fs";
 import path from "path";
 
-const wb = new ExcelJS.Workbook();
-wb.creator = "YouTube Tools Hub";
-wb.created = new Date();
+const TARGET_DATE = "2026-12-09";
+const FOLLOWUP_1_DATE = "2026-12-16"; // Day 7
+const FOLLOWUP_2_DATE = "2026-12-30"; // Day 21
 
-const headerFill = {
-  type: "pattern",
-  pattern: "solid",
-  fgColor: { argb: "FF7E22CE" },
-};
-const headerFont = {
-  name: "Arial",
-  bold: true,
-  color: { argb: "FFFFFFFF" },
-  size: 11,
-};
-const blueFont = { name: "Arial", color: { argb: "FF0000FF" }, size: 10 };
-const yellowFill = {
-  type: "pattern",
-  pattern: "solid",
-  fgColor: { argb: "FFFEF08A" },
-};
-const greenFill = {
-  type: "pattern",
-  pattern: "solid",
-  fgColor: { argb: "FFBBF7D0" },
-};
-const thin = { style: "thin", color: { argb: "FFE5E7EB" } };
-const border = { top: thin, left: thin, bottom: thin, right: thin };
-
-// Dashboard
-const dash = wb.addWorksheet("Dashboard");
-dash.mergeCells("A1:D1");
-dash.getCell("A1").value =
-  "YouTube Tools Hub — Backlink Outreach Tracker";
-dash.getCell("A1").font = {
-  name: "Arial",
-  bold: true,
-  size: 16,
-  color: { argb: "FF7E22CE" },
-};
-
-dash.getCell("A3").value = "KPIs (auto-count from Outreach Log)";
-dash.getCell("A3").font = { name: "Arial", bold: true, size: 12 };
-dash.getCell("A4").value = "Metric";
-dash.getCell("B4").value = "Value";
-["A4", "B4"].forEach((a) => {
-  dash.getCell(a).fill = headerFill;
-  dash.getCell(a).font = headerFont;
-});
-
-const kpis = [
-  ["Total rows logged", "COUNTA('Outreach Log'!B2:B200)"],
-  ["Sent", "COUNTIF('Outreach Log'!I:I,\"Sent\")"],
-  ["Replied", "COUNTIF('Outreach Log'!I:I,\"Replied\")"],
-  ["Live links won", "COUNTIF('Outreach Log'!I:I,\"Linked\")"],
-  ["Rejected", "COUNTIF('Outreach Log'!I:I,\"Rejected\")"],
-  ["No reply", "COUNTIF('Outreach Log'!I:I,\"No Reply\")"],
-  ["To send", "COUNTIF('Outreach Log'!I:I,\"To Send\")"],
-  ["Reply rate %", "IF(B5=0,0,B6/B5)"],
-  ["Link win rate %", "IF(B5=0,0,B7/B5)"],
-];
-kpis.forEach((row, i) => {
-  const r = 5 + i;
-  dash.getCell(r, 1).value = row[0];
-  dash.getCell(r, 1).font = { name: "Arial", size: 11 };
-  dash.getCell(r, 2).value = { formula: row[1] };
-  dash.getCell(r, 2).font = { name: "Arial", size: 11, bold: true };
-  dash.getCell(r, 2).fill = greenFill;
-  if (row[0].includes("rate")) dash.getCell(r, 2).numFmt = "0.0%";
-});
-
-dash.getCell("A16").value = "Weekly targets (yellow = edit)";
-dash.getCell("A16").font = { name: "Arial", bold: true, size: 12 };
-dash.getCell("A17").value = "Emails / week";
-dash.getCell("B17").value = 28;
-dash.getCell("B17").font = blueFont;
-dash.getCell("B17").fill = yellowFill;
-dash.getCell("A18").value = "Goal: new referring domains / month";
-dash.getCell("B18").value = 12;
-dash.getCell("B18").font = blueFont;
-dash.getCell("B18").fill = yellowFill;
-
-dash.getCell("A20").value = "Primary assets";
-dash.getCell("A20").font = { name: "Arial", bold: true, size: 12 };
-const assets = [
-  [
-    "Earnings Calculator",
-    "https://www.youtubetoolshub.com/tools/youtube-earnings-calculator",
-  ],
-  [
-    "CPM Rates",
-    "https://www.youtubetoolshub.com/resources/youtube-cpm-rates",
-  ],
-  ["All Tools", "https://www.youtubetoolshub.com/tools"],
-  [
-    "Link to Us / embeds",
-    "https://www.youtubetoolshub.com/resources/link-to-us",
-  ],
-  [
-    "vs TubeBuddy",
-    "https://www.youtubetoolshub.com/tools/vs/tubebuddy",
-  ],
-  ["vs VidIQ", "https://www.youtubetoolshub.com/tools/vs/vidiq"],
-  [
-    "Calculator badge SVG",
-    "https://www.youtubetoolshub.com/images/badge-calculator.svg",
-  ],
-  [
-    "Outlier Tools Audit (2026)",
-    "https://www.youtubetoolshub.com/blog/best-youtube-growth-outlier-tools-2026",
-  ],
-  [
-    "Channel @Handle Outlier Scanner",
-    "https://www.youtubetoolshub.com/tools/channel-outlier-scanner",
-  ],
-  [
-    "YouTube Ads Cost Study (2026)",
-    "https://www.youtubetoolshub.com/blog/youtube-ads-cost-per-view-cpv-marketing-tools",
-  ],
-  [
-    "YouTube Ads Cost Calculator",
-    "https://www.youtubetoolshub.com/tools/youtube-ads-cost-calculator",
-  ],
-];
-dash.getCell("A21").value = "Asset";
-dash.getCell("B21").value = "URL";
-["A21", "B21"].forEach((a) => {
-  dash.getCell(a).fill = headerFill;
-  dash.getCell(a).font = headerFont;
-});
-assets.forEach((row, i) => {
-  dash.getCell(22 + i, 1).value = row[0];
-  dash.getCell(22 + i, 2).value = row[1];
-  dash.getCell(22 + i, 2).font = blueFont;
-});
-
-dash.getCell("A34").value = "Templates A–F & Campaign Templates → docs/BACKLINK-OUTREACH.md";
-dash.getCell("A34").font = { name: "Arial", bold: true, size: 12 };
-[
-  "A Resource page",
-  "B Listicle",
-  "C Data citation",
-  "D Guest post",
-  "E Creator swap",
-  "F Broken link",
-].forEach((t, i) => {
-  dash.getCell(35 + i, 1).value = t;
-  dash.getCell(35 + i, 1).font = { name: "Arial", size: 10 };
-});
-dash.getColumn(1).width = 38;
-dash.getColumn(2).width = 74;
-
-// Outreach Log
-const log = wb.addWorksheet("Outreach Log");
-const headers = [
+const outreachHeaders = [
   "Date Sent",
   "Contact Name",
-  "Email / Handle",
+  "Email / Contact URL",
   "Site / Outlet",
   "Page URL",
-  "Template (A-F)",
+  "Template",
   "Asset Linked",
-  "Anchor Text Used",
+  "Canonical Asset URL",
+  "Suggested Anchor Text",
   "Status",
-  "Follow-up 1",
-  "Follow-up 2",
+  "Follow-up 1 (Day 7)",
+  "Follow-up 2 (Day 21)",
   "Live Backlink URL",
-  "DR/DA (est)",
-  "Notes",
+  "Notes / Pitch Angle",
 ];
-headers.forEach((h, i) => {
-  const cell = log.getCell(1, i + 1);
-  cell.value = h;
-  cell.fill = headerFill;
-  cell.font = headerFont;
-  cell.alignment = {
-    wrapText: true,
-    vertical: "middle",
-    horizontal: "center",
-  };
-});
-log.getRow(1).height = 32;
-log.views = [{ state: "frozen", ySplit: 1 }];
-log.autoFilter = { from: "A1", to: "N1" };
 
-const today = new Date().toISOString().slice(0, 10);
-const samples = [
+// 28 HTTP-200 verified live editorial prospects across 4 high-converting clusters
+const prospects = [
+  // Cluster 1: Outlier & YouTube Growth Tools
   [
-    today,
-    "",
-    "",
-    "",
-    "",
-    "A",
-    "Earnings Calculator",
-    "free YouTube earnings calculator",
+    TARGET_DATE,
+    "OverseerOS Editorial",
+    "https://www.overseeros.com/contact",
+    "OverseerOS",
+    "https://www.overseeros.com/blog/viewstats-vs-1of10-vs-overseeros",
+    "OUT",
+    "Free 1of10 Alternative & Outlier Scanner",
+    "https://www.youtubetoolshub.com/alternatives/1of10-free-alternative",
+    "free 1of10 alternative",
     "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
     "",
-    "",
-    "",
-    "",
-    "Priority money pages",
+    "Compares Viewstats vs 1of10 ($349-$828/yr); pitch $0 browser @handle outlier scanner",
   ],
   [
-    today,
-    "",
-    "",
-    "",
-    "",
-    "B",
-    "All Tools / Free suite",
-    "free YouTube tools 2026",
+    TARGET_DATE,
+    "VidPros Editorial",
+    "https://vidpros.com/contact/",
+    "VidPros",
+    "https://vidpros.com/viewstats-pro-review-a-growth-hack-for-your-youtube-channel/",
+    "OUT",
+    "Free Viewstats Alternative",
+    "https://www.youtubetoolshub.com/alternatives/viewstats-free-alternative",
+    "free Viewstats alternative",
     "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
     "",
-    "",
-    "",
-    "",
-    "Listicle outreach",
+    "Viewstats Pro review; pitch free no-login outlier scanner & audit guide",
   ],
   [
-    today,
-    "",
-    "",
-    "",
-    "",
-    "C",
-    "CPM Rates table",
-    "YouTube CPM rates by country",
-    "To Send",
-    "",
-    "",
-    "",
-    "",
-    "Data citation",
-  ],
-  [
-    today,
-    "",
-    "",
-    "",
-    "",
-    "B",
-    "Outlier Tools Audit (2026)",
+    TARGET_DATE,
+    "ColdIQ Editorial",
+    "https://coldiq.com/contact",
+    "ColdIQ",
+    "https://coldiq.com/tools/viewstats",
+    "OUT",
+    "Channel @Handle Outlier Scanner",
+    "https://www.youtubetoolshub.com/tools/channel-outlier-scanner",
     "free YouTube outlier video finder",
     "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
     "",
-    "",
-    "",
-    "",
-    "1of10 / Viewstats / growth tool roundups (Template OUT)",
+    "Tool directory listing for Viewstats; pitch free browser alternative",
   ],
   [
-    today,
+    TARGET_DATE,
+    "Tugelbay Konabayev",
+    "https://konabayev.com/contact/",
+    "Konabayev",
+    "https://konabayev.com/blog/youtube-seo-tools/",
+    "B",
+    "TubeBuddy & VidIQ Free Alternative",
+    "https://www.youtubetoolshub.com/alternatives/vidiq-tubebuddy-free-alternative",
+    "free TubeBuddy and VidIQ alternative",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
     "",
+    "Has dedicated Free Picks section for YouTube SEO tools",
+  ],
+  [
+    TARGET_DATE,
+    "Harsh Agrawal",
+    "Harsh@ShoutMeLoud.com",
+    "ShoutMeLoud",
+    "https://shoutmeloud.com/youtube-tools.html",
+    "B",
+    "All Tools / Free Suite",
+    "https://www.youtubetoolshub.com/tools",
+    "free YouTube tools",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
     "",
+    "40+ YouTube tools roundup; public editorial email",
+  ],
+  [
+    TARGET_DATE,
+    "Gyre Editorial",
+    "https://gyre.pro/contacts",
+    "Gyre",
+    "https://gyre.pro/blog/what-are-the-best-free-youtube-tools-to-grow-your-channel-in",
+    "B",
+    "All Tools / Free Suite",
+    "https://www.youtubetoolshub.com/tools",
+    "free YouTube tools suite",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
     "",
+    "Studio + Canva focused list; room for independent no-login suite",
+  ],
+  [
+    TARGET_DATE,
+    "AIClicks Editorial",
+    "https://aiclicks.io/contact",
+    "AIClicks",
+    "https://aiclicks.io/blog/best-youtube-seo-tools",
+    "B",
+    "All Tools / Free Suite",
+    "https://www.youtubetoolshub.com/tools",
+    "free YouTube SEO tools",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
     "",
+    "Free stack currently only lists Studio/Trends/Keyword Planner",
+  ],
+  [
+    TARGET_DATE,
+    "HawkSEM Editorial",
+    "https://hawksem.com/contact/",
+    "HawkSEM",
+    "https://hawksem.com/blog/youtube-seo/",
     "A",
+    "YouTube Tag Generator",
+    "https://www.youtubetoolshub.com/tools/youtube-tag-generator",
+    "free YouTube tag generator",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "Already lists Rapidtags as free; pitch no-signup tag + title workflow",
+  ],
+
+  // Cluster 2: YouTube CPM / Pay Per 1,000 Views
+  [
+    TARGET_DATE,
+    "James Johnson",
+    "https://www.uscreen.tv/contact/",
+    "Uscreen",
+    "https://www.uscreen.tv/blog/youtube-cpm/",
+    "C",
+    "54-Country CPM Rates Dataset",
+    "https://www.youtubetoolshub.com/resources/youtube-cpm-rates",
+    "YouTube CPM rates by country",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "High-DR creator economy blog; pitch 2026 54-country CPM/RPM dataset",
+  ],
+  [
+    TARGET_DATE,
+    "StudioBinder Editorial",
+    "hello@studiobinder.com",
+    "StudioBinder",
+    "https://www.studiobinder.com/blog/how-much-1-million-views-on-youtube-pay/",
+    "C",
+    "2026 CPM & RPM Benchmark Report",
+    "https://www.youtubetoolshub.com/research/youtube-cpm-rpm-report-2026",
+    "YouTube CPM and RPM benchmark report",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "Mark subject as editorial data tip; pitch interactive calculator + report",
+  ],
+  [
+    TARGET_DATE,
+    "Travelpayouts Blog Team",
+    "https://www.travelpayouts.com/en/contacts/",
+    "Travelpayouts",
+    "https://www.travelpayouts.com/blog/youtube-cpm-rates/",
+    "C",
+    "54-Country CPM Rates Dataset",
+    "https://www.youtubetoolshub.com/resources/youtube-cpm-rates",
+    "YouTube CPM rates by country",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "Their country figures are single-point cites; offer updated 54-country table",
+  ],
+  [
+    TARGET_DATE,
+    "VloggingPro Editor",
+    "https://vloggingpro.com/contact/",
+    "VloggingPro",
+    "https://vloggingpro.com/youtube-cpm/",
+    "C",
+    "54-Country CPM Rates Dataset",
+    "https://www.youtubetoolshub.com/resources/youtube-cpm-rates",
+    "YouTube CPM by country 2026",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "CPM vs RPM + country table; pitch 2026 dataset + embed card",
+  ],
+  [
+    TARGET_DATE,
+    "Influencer Marketing Hub",
+    "https://influencermarketinghub.com/contact/",
+    "Influencer Marketing Hub",
+    "https://influencermarketinghub.com/how-much-do-youtubers-make/",
+    "A",
+    "YouTube Earnings Calculator",
+    "https://www.youtubetoolshub.com/tools/youtube-earnings-calculator",
+    "free YouTube earnings calculator",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "Pitch data citation or resource inclusion",
+  ],
+  [
+    TARGET_DATE,
+    "MilX Editorial",
+    "https://milx.app/en/contacts",
+    "MilX",
+    "https://milx.app/en/trends/youtube-cpm-rpm-rates-2026-average-niches-countries-more",
+    "C",
+    "2026 CPM & RPM Benchmark Report",
+    "https://www.youtubetoolshub.com/research/youtube-cpm-rpm-report-2026",
+    "2026 YouTube CPM/RPM report",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "Creator fintech blog; pitch cross-citation of 54-country methodology",
+  ],
+  [
+    TARGET_DATE,
+    "ChannelBoard Editorial",
+    "https://channelboard.app/contact",
+    "ChannelBoard",
+    "https://channelboard.app/blog/how-much-does-youtube-pay-per-1000-views",
+    "A",
+    "YouTube Earnings Calculator",
+    "https://www.youtubetoolshub.com/tools/youtube-earnings-calculator",
+    "YouTube earnings calculator by country",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "Covers pay per 1,000 views; pitch interactive country calculator",
+  ],
+  [
+    TARGET_DATE,
+    "YouSEO Editorial",
+    "https://www.youseo.app/contact",
+    "YouSEO",
+    "https://www.youseo.app/blogs/how-much-does-youtube-pay-per-1000-views-real-numbers-by-niche-and-country",
+    "C",
+    "54-Country CPM Rates Dataset",
+    "https://www.youtubetoolshub.com/resources/youtube-cpm-rates",
+    "YouTube CPM rates by niche and country",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "Covers niche + country payouts; pitch 54-country dataset",
+  ],
+  [
+    TARGET_DATE,
+    "LenosTube Editorial",
+    "https://www.lenostube.com/en/contact/",
+    "LenosTube",
+    "https://www.lenostube.com/en/youtube-cpm-rpm-rates/",
+    "C",
+    "2026 CPM & RPM Benchmark Report",
+    "https://www.youtubetoolshub.com/research/youtube-cpm-rpm-report-2026",
+    "YouTube CPM and RPM rates 2026",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "Pitch 2026 CPM/RPM benchmark report + embeddable calculator",
+  ],
+  [
+    TARGET_DATE,
+    "TheLoops Editorial",
+    "https://theloops.live/contact",
+    "TheLoops",
+    "https://theloops.live/tools/earnings-by-country",
+    "C",
+    "54-Country CPM Rates Dataset",
+    "https://www.youtubetoolshub.com/resources/youtube-cpm-rates",
+    "YouTube earnings by country",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "Data citation / partnership swap",
+  ],
+
+  // Cluster 3: YouTube Ads Cost (CPV/CPM) & Brand Marketing
+  [
+    TARGET_DATE,
+    "Reverbico Editorial",
+    "https://reverbico.com/contact/",
+    "Reverbico",
+    "https://reverbico.com/blog/youtube-ads-cost/",
+    "ADS",
+    "YouTube Ads Cost Calculator",
+    "https://www.youtubetoolshub.com/tools/youtube-ads-cost-calculator",
+    "free YouTube ads cost calculator",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "Covers YouTube Ads cost; pitch interactive 5-format CPV/CPM calculator",
+  ],
+  [
+    TARGET_DATE,
+    "Benchmarketing Editorial",
+    "https://www.benchmarketing.org/contact",
+    "Benchmarketing",
+    "https://www.benchmarketing.org/benchmarks/youtube-ads",
+    "ADS",
     "YouTube Ads Cost Study (2026)",
+    "https://www.youtubetoolshub.com/blog/youtube-ads-cost-per-view-cpv-marketing-tools",
     "youtube ads cost per view 2026",
     "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
     "",
+    "Ad benchmark site; pitch 2026 CPV/CPM study + Promote vs Google Ads math",
+  ],
+  [
+    TARGET_DATE,
+    "Reaction9 Editorial",
+    "https://reaction9.com/contact",
+    "Reaction9",
+    "https://reaction9.com/blog/en/youtube-ads-cost-cpv-cpm",
+    "ADS",
+    "YouTube Ads Cost Calculator",
+    "https://www.youtubetoolshub.com/tools/youtube-ads-cost-calculator",
+    "YouTube CPV and CPM calculator",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
     "",
+    "Agency blog on CPV/CPM; pitch free media-planner calculator",
+  ],
+  [
+    TARGET_DATE,
+    "Balistro Editorial",
+    "https://www.balistro.com/contact",
+    "Balistro",
+    "https://www.balistro.com/benchmarks/youtube-ads-cost",
+    "ADS",
+    "YouTube Ads Cost Study (2026)",
+    "https://www.youtubetoolshub.com/blog/youtube-ads-cost-per-view-cpv-marketing-tools",
+    "how much do youtube ads cost",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
     "",
+    "YouTube ads benchmark page; pitch 2026 CPV/CPM study",
+  ],
+
+  // Cluster 4: Creator Taxes (1099 / Schedule C / LLC vs S-Corp)
+  [
+    TARGET_DATE,
+    "Deduction Editorial",
+    "https://deduction.com/contact",
+    "Deduction",
+    "https://deduction.com/blog/tax-deductions-for-content-creators",
+    "TX",
+    "Creator Tax Calculator",
+    "https://www.youtubetoolshub.com/tools/creator-tax-calculator",
+    "free YouTube creator tax calculator",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
     "",
-    "PPC agencies / YouTube Ads cost guides / B2B SaaS blogs (Template ADS)",
+    "Content creator tax deductions guide; pitch interactive Schedule C + state tax calculator",
+  ],
+  [
+    TARGET_DATE,
+    "WorkMade Editorial",
+    "https://www.workmade.com/contact",
+    "WorkMade",
+    "https://www.workmade.com/blog/write-offs-and-deductions-for-content-creators",
+    "TX",
+    "LLC vs S-Corp Tax Savings Calculator",
+    "https://www.youtubetoolshub.com/tools/youtube-llc-vs-s-corp-tax-savings-calculator",
+    "LLC vs S-Corp calculator for creators",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "Creator tax write-offs blog; pitch $75K S-Corp breakeven calculator",
+  ],
+  [
+    TARGET_DATE,
+    "ReedCorp Tax",
+    "https://reedcorp.tax/contact/",
+    "ReedCorp Tax",
+    "https://reedcorp.tax/helpful-guides/content-creator-tax-deductions-guide/",
+    "TX",
+    "Creator Tax Calculator",
+    "https://www.youtubetoolshub.com/tools/creator-tax-calculator",
+    "YouTube creator tax calculator",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "CPA firm guide; pitch free 50-state creator tax estimator for readers",
+  ],
+  [
+    TARGET_DATE,
+    "Fraim CPA",
+    "https://fraimcpa.com/contact/",
+    "Fraim CPA",
+    "https://fraimcpa.com/tax-deductions-creators-guide/",
+    "TX",
+    "LLC vs S-Corp Tax Savings Calculator",
+    "https://www.youtubetoolshub.com/tools/youtube-llc-vs-s-corp-tax-savings-calculator",
+    "S-Corp tax savings calculator for YouTubers",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "CPA creator tax guide; pitch interactive LLC vs S-Corp math",
+  ],
+  [
+    TARGET_DATE,
+    "Karat Editorial",
+    "https://www.trykarat.com/contact",
+    "Karat",
+    "https://www.trykarat.com/post/tax-write-offs-for-content-creators",
+    "TX",
+    "Creator Tax Calculator",
+    "https://www.youtubetoolshub.com/tools/creator-tax-calculator",
+    "creator tax write-off calculator",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "Creator finance platform; pitch 25-item Schedule C guide + calculator",
+  ],
+  [
+    TARGET_DATE,
+    "Momenta Tax Services",
+    "https://www.momentaxservices.com/contact",
+    "Momenta Tax",
+    "https://www.momentaxservices.com/post/10-common-tax-deductions-content-creators-should-understand",
+    "TX",
+    "Creator Tax Calculator",
+    "https://www.youtubetoolshub.com/tools/creator-tax-calculator",
+    "YouTube tax deduction calculator",
+    "To Send",
+    FOLLOWUP_1_DATE,
+    FOLLOWUP_2_DATE,
+    "",
+    "Creator tax blog; pitch free browser tax estimator",
   ],
 ];
-samples.forEach((row, ri) => {
-  row.forEach((v, ci) => {
-    const cell = log.getCell(ri + 2, ci + 1);
-    cell.value = v;
-    cell.font = blueFont;
-    cell.border = border;
-    if ([0, 5, 6, 7, 8].includes(ci)) cell.fill = yellowFill;
-  });
-});
-for (let r = 5; r <= 100; r++) {
-  for (let c = 1; c <= 14; c++) {
-    const cell = log.getCell(r, c);
-    cell.font = blueFont;
-    cell.border = border;
-    if (c === 9) cell.fill = yellowFill;
-  }
-}
-[12, 16, 22, 22, 36, 12, 22, 28, 12, 12, 12, 36, 10, 28].forEach((w, i) => {
-  log.getColumn(i + 1).width = w;
-});
 
-log.dataValidations.add("I2:I200", {
-  type: "list",
-  allowBlank: true,
-  formulae: ['"To Send,Sent,Replied,Linked,Rejected,No Reply"'],
-});
-log.dataValidations.add("F2:F200", {
-  type: "list",
-  allowBlank: true,
-  formulae: ['"A,B,C,D,E,F"'],
-});
-log.dataValidations.add("G2:G200", {
-  type: "list",
-  allowBlank: true,
-  formulae: [
-    '"Earnings Calculator,CPM Rates table,All Tools / Free suite,Thumbnail Downloader,vs TubeBuddy,vs VidIQ,Algorithm Guide,Link to Us page"',
-  ],
-});
-
-// Target Ideas
-const tg = wb.addWorksheet("Target Ideas");
-["Prospect type", "Search query ideas", "Asset to promote", "Template"].forEach(
-  (h, i) => {
-    const cell = tg.getCell(1, i + 1);
-    cell.value = h;
-    cell.fill = headerFill;
-    cell.font = headerFont;
-  },
-);
-const ideas = [
-  [
-    "Best tools listicles",
-    "best free youtube tools 2026",
-    "All Tools / Free suite",
-    "B",
-  ],
-  [
-    "Monetization guides",
-    "how much does youtube pay per 1000 views",
-    "Earnings Calculator",
-    "A",
-  ],
-  [
-    "CPM research posts",
-    "youtube cpm rates by country",
-    "CPM Rates table",
-    "C",
-  ],
-  [
-    "TubeBuddy comparisons",
-    "tubebuddy alternative free",
-    "vs TubeBuddy",
-    "B",
-  ],
-  ["VidIQ comparisons", "vidiq alternative free", "vs VidIQ", "B"],
-  [
-    "Thumbnail tutorials",
-    "youtube thumbnail size download",
-    "Thumbnail Downloader",
-    "A",
-  ],
-  [
-    "SEO tutorials",
-    "youtube tag generator free",
-    "All Tools / Free suite",
-    "A",
-  ],
-  [
-    "Creator newsletters",
-    "youtube creator newsletter",
-    "Earnings Calculator",
-    "E",
-  ],
-  [
-    "University resource lists",
-    "digital marketing free tools list",
-    "All Tools / Free suite",
-    "A",
-  ],
-  [
-    "Broken tool directories",
-    "youtube tools list outdated",
-    "Link to Us page",
-    "F",
-  ],
-];
-ideas.forEach((row, ri) =>
-  row.forEach((v, ci) => {
-    const cell = tg.getCell(ri + 2, ci + 1);
-    cell.value = v;
-    cell.font = { name: "Arial", size: 10 };
-    cell.border = border;
-  }),
-);
-[28, 42, 24, 12].forEach((w, i) => {
-  tg.getColumn(i + 1).width = w;
-});
-
-// Sequence calendar helper
-const seq = wb.addWorksheet("Sequence Calendar");
-[
-  "Date Sent",
-  "Contact",
-  "Sequence (1-6)",
-  "Day 0 done",
-  "Day 7 due",
-  "Day 7 done",
-  "Day 21 due",
-  "Day 21 done",
+const directoryHeaders = [
+  "Platform",
+  "Submission URL",
+  "Category / Competitor Tags",
+  "Primary Target URL",
+  "Pricing Tier",
+  "Link / Entity Benefit",
   "Status",
-].forEach((h, i) => {
-  const cell = seq.getCell(1, i + 1);
-  cell.value = h;
-  cell.fill = headerFill;
-  cell.font = headerFont;
-});
-// Example formulas: Day 7 = Date+7, Day 21 = Date+21
-seq.getCell(2, 1).value = new Date().toISOString().slice(0, 10);
-seq.getCell(2, 1).font = blueFont;
-seq.getCell(2, 1).fill = yellowFill;
-seq.getCell(2, 3).value = 1;
-seq.getCell(2, 3).font = blueFont;
-seq.getCell(2, 3).fill = yellowFill;
-seq.getCell(2, 4).value = "Y";
-seq.getCell(2, 5).value = { formula: "A2+7" };
-seq.getCell(2, 5).numFmt = "yyyy-mm-dd";
-seq.getCell(2, 7).value = { formula: "A2+21" };
-seq.getCell(2, 7).numFmt = "yyyy-mm-dd";
-seq.getCell(2, 9).value = "In sequence";
-seq.getCell(2, 9).font = blueFont;
-for (let r = 3; r <= 50; r++) {
-  seq.getCell(r, 1).font = blueFont;
-  seq.getCell(r, 1).fill = yellowFill;
-  seq.getCell(r, 5).value = { formula: `IF(A${r}="","",A${r}+7)` };
-  seq.getCell(r, 5).numFmt = "yyyy-mm-dd";
-  seq.getCell(r, 7).value = { formula: `IF(A${r}="","",A${r}+21)` };
-  seq.getCell(r, 7).numFmt = "yyyy-mm-dd";
-  for (let c = 1; c <= 9; c++) seq.getCell(r, c).border = border;
-}
-[12, 18, 14, 12, 12, 12, 12, 12, 14].forEach((w, i) => {
-  seq.getColumn(i + 1).width = w;
-});
-seq.getCell("A52").value =
-  "Sequences 1–6 full email copy: docs/EMAIL-OUTREACH-SEQUENCES.md";
-seq.getCell("A52").font = { name: "Arial", italic: true, size: 10 };
+  "Notes",
+];
 
-// Instructions
-const ins = wb.addWorksheet("Instructions");
-ins.getCell("A1").value = "How to use this tracker";
-ins.getCell("A1").font = {
-  name: "Arial",
-  bold: true,
-  size: 14,
-  color: { argb: "FF7E22CE" },
-};
-[
-  "1. Set weekly targets on Dashboard (yellow cells).",
-  "2. Log every outreach on Outreach Log. Status: To Send → Sent → Replied / Linked / Rejected / No Reply.",
-  "3. Template A–F maps to docs/BACKLINK-OUTREACH.md.",
-  "4. Full Day 0 / 7 / 21 email copy: docs/EMAIL-OUTREACH-SEQUENCES.md",
-  "5. Use Sequence Calendar sheet to auto-calc Day 7 and Day 21 due dates.",
-  "6. Follow-up day 7 and day 21 only — then stop.",
-  "7. When live, Status=Linked + paste Live Backlink URL.",
-  "8. Blue text = inputs. Green Dashboard cells = formulas.",
-  "9. Embed badges: https://www.youtubetoolshub.com/resources/link-to-us",
-  "10. After deploy: npm run deploy:post (IndexNow + smoke checks).",
-  "11. Aim for 8–20 real referring domains/month — quality over spam.",
-  "12. Do not buy PBNs or fake reviews (AdSense risk).",
-].forEach((s, i) => {
-  ins.getCell(3 + i, 1).value = s;
-  ins.getCell(3 + i, 1).font = { name: "Arial", size: 11 };
-});
-ins.getColumn(1).width = 110;
+const directories = [
+  [
+    "AlternativeTo",
+    "https://alternativeto.net/manage/new/",
+    "Alternative to: VidIQ, TubeBuddy, 1of10, Viewstats, Social Blade, Spotter Studio, Pikzels, NexLev, Morningfame",
+    "https://www.youtubetoolshub.com/tools",
+    "Freemium / Free Core",
+    "High-DR authority + AI retrieval consensus",
+    "To Submit",
+    "Highest ROI: tag all 9 competitors so we appear on their alternative pages",
+  ],
+  [
+    "Product Hunt",
+    "https://www.producthunt.com/posts/new",
+    "YouTube, Creator Economy, SEO, Productivity",
+    "https://www.youtubetoolshub.com/",
+    "Freemium",
+    "Dofollow/referral spike + roundup links",
+    "To Submit",
+    "Launch Tue-Thu 12:01 AM PT; post Maker Comment with direct calculator links",
+  ],
+  [
+    "SaaSHub",
+    "https://www.saashub.com/submit",
+    "YouTube SEO, Creator Tools, Video Analytics",
+    "https://www.youtubetoolshub.com/tools",
+    "Freemium",
+    "High-DR SaaS comparison backlink",
+    "To Submit",
+    "Link as alternative to VidIQ, TubeBuddy, and 1of10",
+  ],
+  [
+    "Indie Hackers",
+    "https://www.indiehackers.com/products/new",
+    "Creator Tools, Bootstrapped SaaS",
+    "https://www.youtubetoolshub.com/",
+    "Freemium",
+    "Founder community + organic backlink",
+    "To Submit",
+    "Post 'Show IH' story on building 52 zero-login browser tools",
+  ],
+  [
+    "Hacker News (Show HN)",
+    "https://news.ycombinator.com/submit",
+    "Show HN: Browser-first YouTube creator tools",
+    "https://www.youtubetoolshub.com/tools/channel-outlier-scanner",
+    "Free / No-Login",
+    "Developer/creator traffic + high-DR mentions",
+    "To Submit",
+    "Lead with technical angle: client-side WebAudio -14 LUFS & zero-OAuth outlier math",
+  ],
+  [
+    "Toolify.ai",
+    "https://www.toolify.ai/submit",
+    "AI YouTube Tools, Title Generator, Thumbnail Critique",
+    "https://www.youtubetoolshub.com/tools/youtube-title-generator",
+    "Freemium",
+    "AI directory traffic + citation",
+    "To Submit",
+    "Point directly to AI Title Generator / Thumbnail Critique so AI review passes",
+  ],
+  [
+    "There's An AI For That",
+    "https://theresanaiforthat.com/submit/",
+    "YouTube, Content Creation, SEO",
+    "https://www.youtubetoolshub.com/tools/thumbnail-critique",
+    "Freemium",
+    "High-traffic AI aggregator",
+    "To Submit",
+    "Highlight AI Thumbnail Critique & Title Generator",
+  ],
+  [
+    "Futurepedia",
+    "https://www.futurepedia.io/submit-tool",
+    "Video, Social Media, SEO",
+    "https://www.youtubetoolshub.com/tools/youtube-title-generator",
+    "Freemium",
+    "High-DR AI directory",
+    "To Submit",
+    "Emphasize zero-signup browser AI workflow",
+  ],
+  [
+    "BetaList",
+    "https://betalist.com/submit",
+    "Creator Economy, YouTube, Analytics",
+    "https://www.youtubetoolshub.com/",
+    "Freemium",
+    "Early adopter traffic + backlink",
+    "To Submit",
+    "Submit as no-extension alternative to VidIQ/TubeBuddy",
+  ],
+  [
+    "Uneed.best",
+    "https://www.uneed.best/submit-a-tool",
+    "Marketing, YouTube, Free Tools",
+    "https://www.youtubetoolshub.com/tools",
+    "Freemium",
+    "Curated launch directory",
+    "To Submit",
+    "Clean UI + 52 free tools angle",
+  ],
+  [
+    "Microlaunch.net",
+    "https://microlaunch.net/",
+    "SaaS, Creator Tools",
+    "https://www.youtubetoolshub.com/",
+    "Freemium",
+    "Monthly launch cohort + backlink",
+    "To Submit",
+    "Great for indie/bootstrapped creator tools",
+  ],
+  [
+    "Fazier",
+    "https://fazier.com/",
+    "Productivity, Marketing, AI",
+    "https://www.youtubetoolshub.com/tools",
+    "Freemium",
+    "Launch directory backlink",
+    "To Submit",
+    "Submit free tier + no-login positioning",
+  ],
+  [
+    "DevHunt",
+    "https://devhunt.org/",
+    "Web Tools, Open/Free Utilities",
+    "https://www.youtubetoolshub.com/tools",
+    "Freemium",
+    "Weekly launch leaderboard",
+    "To Submit",
+    "Highlight WebMCP + client-side browser tools",
+  ],
+  [
+    "Launching Next",
+    "https://www.launchingnext.com/submit/",
+    "Creator Tools, Web App",
+    "https://www.youtubetoolshub.com/",
+    "Freemium",
+    "Startup directory listing",
+    "To Submit",
+    "Standard startup profile",
+  ],
+  [
+    "Pinterest Creator Boards",
+    "https://www.pinterest.com/pin-creation-tool/",
+    "YouTube Tips, Creator Economy, CPM Rates",
+    "https://www.youtubetoolshub.com/resources/youtube-cpm-rates",
+    "Free",
+    "Visual referral traffic + Discover signals",
+    "To Submit",
+    "Pin 2:3 vertical WebP assets from /images/blog/*-pinterest.webp",
+  ],
+  [
+    "YouTube Demo Channel",
+    "https://studio.youtube.com/",
+    "YouTube Creator Tutorials, Shorts",
+    "https://www.youtubetoolshub.com/tools/channel-outlier-scanner",
+    "Free",
+    "Highest-relevance brand search + AI retrieval",
+    "To Submit",
+    "Upload 3x 60s Shorts demoing Outlier Scanner, Country CPM, and -14 LUFS",
+  ],
+];
 
 if (!fs.existsSync("outputs")) fs.mkdirSync("outputs");
-const xlsxPath = path.join(
-  "outputs",
-  "youtubetoolshub_backlink_outreach_tracker.xlsx",
-);
-await wb.xlsx.writeFile(xlsxPath);
-console.log("Wrote", xlsxPath);
 
-const escape = (v) => `"${String(v).replace(/"/g, '""')}"`;
-const csv = [headers.map(escape).join(",")]
-  .concat(samples.map((r) => r.map(escape).join(",")))
+const escapeCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+const outreachCsv = [outreachHeaders.map(escapeCsv).join(",")]
+  .concat(prospects.map((r) => r.map(escapeCsv).join(",")))
   .join("\n");
-const csvPath = path.join(
+const outreachCsvPath = path.join(
   "outputs",
   "youtubetoolshub_backlink_outreach_tracker.csv",
 );
-fs.writeFileSync(csvPath, csv, "utf8");
-console.log("Wrote", csvPath);
+fs.writeFileSync(outreachCsvPath, outreachCsv, "utf8");
+console.log(`Wrote ${outreachCsvPath} (${prospects.length} prospects)`);
+
+const directoryCsv = [directoryHeaders.map(escapeCsv).join(",")]
+  .concat(directories.map((r) => r.map(escapeCsv).join(",")))
+  .join("\n");
+const directoryCsvPath = path.join(
+  "outputs",
+  "youtubetoolshub_directory_submissions.csv",
+);
+fs.writeFileSync(directoryCsvPath, directoryCsv, "utf8");
+console.log(`Wrote ${directoryCsvPath} (${directories.length} directories)`);
+
+// Optional XLSX export if exceljs is installed locally
+try {
+  const { default: ExcelJS } = await import("exceljs");
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "YouTube Tools Hub";
+  wb.created = new Date();
+  const ws = wb.addWorksheet("Outreach Log");
+  ws.addRow(outreachHeaders);
+  for (const row of prospects) ws.addRow(row);
+  const ds = wb.addWorksheet("Directory Submissions");
+  ds.addRow(directoryHeaders);
+  for (const row of directories) ds.addRow(row);
+  const xlsxPath = path.join(
+    "outputs",
+    "youtubetoolshub_backlink_outreach_tracker.xlsx",
+  );
+  await wb.xlsx.writeFile(xlsxPath);
+  console.log(`Wrote ${xlsxPath}`);
+} catch {
+  console.log("Note: exceljs not installed; wrote CSV trackers cleanly.");
+}
