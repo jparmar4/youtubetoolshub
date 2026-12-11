@@ -190,7 +190,7 @@ function MiniHistoryCard({
                 <div className="relative h-24 mb-3 rounded-lg overflow-hidden bg-slate-100">
                     <Image
                         src={images[0]}
-                        alt=""
+                        alt={`Preview for ${title || "saved tool result"}`}
                         fill
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                         className="object-cover"
@@ -388,7 +388,7 @@ function HistoryDetailModal({
                                 <div key={i} className="relative aspect-video rounded-lg overflow-hidden bg-slate-100">
                                     <Image
                                         src={img}
-                                        alt=""
+                                        alt={`Generated preview ${i + 1}`}
                                         fill
                                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                                         className="object-cover"

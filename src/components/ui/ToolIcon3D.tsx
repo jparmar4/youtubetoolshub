@@ -11,7 +11,26 @@ interface ToolIcon3DProps {
   category?: string;
   size?: ToolIconSize;
   badge?: string;
+  alt?: string;
   className?: string;
+}
+
+function formatToolAltLabel(slug: string): string {
+  return (
+    slug
+      .split("-")
+      .filter(Boolean)
+      .map((word) => {
+        if (word === "youtube") return "YouTube";
+        if (word === "ai") return "AI";
+        if (word === "seo") return "SEO";
+        if (word === "ab") return "A/B";
+        if (word === "id") return "ID";
+        if (word === "llc") return "LLC";
+        return word.charAt(0).toUpperCase() + word.slice(1);
+      })
+      .join(" ") + " 3D icon"
+  );
 }
 
 const TOOL_3D_IMAGE_SLUGS = new Set([
@@ -124,6 +143,7 @@ export default function ToolIcon3D({
   category,
   size = "md",
   badge,
+  alt,
   className = "",
 }: ToolIcon3DProps) {
   const cleanSlug = normalizeSlug(slug);
@@ -138,7 +158,7 @@ export default function ToolIcon3D({
         {has3DArtwork && cleanSlug ? (
           <Image
             src={`/images/tools/${cleanSlug}.webp`}
-            alt=""
+            alt={alt || formatToolAltLabel(cleanSlug)}
             width={px * 2}
             height={px * 2}
             unoptimized
