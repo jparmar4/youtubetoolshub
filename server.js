@@ -168,24 +168,10 @@ function findExistingPublicFile(relPath) {
   return null;
 }
 
-function rewriteLegacyImageParam(req, urlObj) {
-  if (!urlObj || urlObj.pathname !== '/_next/image') return;
-  const imgUrl = urlObj.searchParams.get('url');
-  if (!imgUrl || !/^\/images\/(?:blog|tools)\/[a-zA-Z0-9_-]+\.(?:png|jpe?g)$/i.test(imgUrl)) {
-    return;
-  }
-  if (findExistingPublicFile(imgUrl)) return;
-  const webpPath = imgUrl.replace(/\.(?:png|jpe?g)$/i, '.webp');
-  if (!findExistingPublicFile(webpPath)) return;
-  urlObj.searchParams.set('url', webpPath);
-  req.url = `${urlObj.pathname}${urlObj.search}`;
-}
-
 function handleStaticRequest(req, res, nextHandler) {
   let pathname = '/';
-  let urlObj = null;
   try {
-    urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
     pathname = decodeURIComponent(urlObj.pathname);
   } catch {
     pathname = (req.url || '/').split('?')[0];
@@ -223,8 +209,6 @@ function handleStaticRequest(req, res, nextHandler) {
       if (existingFile && serveFileWithCache(req, existingFile, res, false)) return;
     }
   }
-
-  rewriteLegacyImageParam(req, urlObj);
 
   // ── Fall through to Next.js ──
   nextHandler(req, res);

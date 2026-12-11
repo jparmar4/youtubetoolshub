@@ -933,6 +933,20 @@ const nextConfig = {
           source: "/index.md",
           destination: "/api/markdown?path=/",
         },
+        // Rewrite legacy raster extensions under /images/blog and /images/tools to .webp
+        // so both direct crawls and /_next/image optimizer resolve cleanly with 200 OK.
+        {
+          source: "/images/:dir(blog|tools)/:file([a-zA-Z0-9_-]+).png",
+          destination: "/images/:dir/:file.webp",
+        },
+        {
+          source: "/images/:dir(blog|tools)/:file([a-zA-Z0-9_-]+).jpg",
+          destination: "/images/:dir/:file.webp",
+        },
+        {
+          source: "/images/:dir(blog|tools)/:file([a-zA-Z0-9_-]+).jpeg",
+          destination: "/images/:dir/:file.webp",
+        },
       ],
     };
   },
@@ -1372,22 +1386,6 @@ const nextConfig = {
       {
         source: "/tools/vs/vidiq",
         destination: "/alternatives/vidiq-tubebuddy-free-alternative",
-        permanent: true,
-      },
-      // Legacy raster extensions under /images/blog and /images/tools migrated to .webp
-      {
-        source: "/images/:dir(blog|tools)/:file([a-zA-Z0-9_-]+).png",
-        destination: "/images/:dir/:file.webp",
-        permanent: true,
-      },
-      {
-        source: "/images/:dir(blog|tools)/:file([a-zA-Z0-9_-]+).jpg",
-        destination: "/images/:dir/:file.webp",
-        permanent: true,
-      },
-      {
-        source: "/images/:dir(blog|tools)/:file([a-zA-Z0-9_-]+).jpeg",
-        destination: "/images/:dir/:file.webp",
         permanent: true,
       },
     ];
