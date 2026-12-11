@@ -73,24 +73,27 @@ const nextConfig = {
   // Headers for caching, security, SEO, and AI crawler optimization
   async headers() {
     const isDev = process.env.NODE_ENV !== "production";
-    const createCdnCacheHeaders = (edgeSeconds, swrSeconds = 86400, sieSeconds = 86400) => [
-      {
-        key: "Cache-Control",
-        value: `public, s-maxage=${edgeSeconds}, stale-while-revalidate=${swrSeconds}`,
-      },
-      {
-        key: "CDN-Cache-Control",
-        value: `public, max-age=${edgeSeconds}, stale-while-revalidate=${swrSeconds}, stale-if-error=${sieSeconds}`,
-      },
-      {
-        key: "Cloudflare-CDN-Cache-Control",
-        value: `public, max-age=${edgeSeconds}, stale-while-revalidate=${swrSeconds}, stale-if-error=${sieSeconds}`,
-      },
-      {
-        key: "Vary",
-        value: "Accept",
-      },
-    ];
+    const createCdnCacheHeaders = (edgeSeconds, swrSeconds = 604800, sieSeconds = 604800) => {
+      const cdnEdgeSeconds = Math.max(edgeSeconds * 4, 14400);
+      return [
+        {
+          key: "Cache-Control",
+          value: `public, s-maxage=${edgeSeconds}, stale-while-revalidate=${swrSeconds}`,
+        },
+        {
+          key: "CDN-Cache-Control",
+          value: `public, max-age=${cdnEdgeSeconds}, stale-while-revalidate=${swrSeconds}, stale-if-error=${sieSeconds}`,
+        },
+        {
+          key: "Cloudflare-CDN-Cache-Control",
+          value: `public, max-age=${cdnEdgeSeconds}, stale-while-revalidate=${swrSeconds}, stale-if-error=${sieSeconds}`,
+        },
+        {
+          key: "Vary",
+          value: "Accept",
+        },
+      ];
+    };
     const noStoreHeaders = [
       {
         key: "Cache-Control",
@@ -336,7 +339,15 @@ const nextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, s-maxage=1200, stale-while-revalidate=600",
+            value: "public, s-maxage=1200, stale-while-revalidate=86400",
+          },
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
           },
           {
             key: "Content-Type",
@@ -674,7 +685,15 @@ const nextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, s-maxage=1200, stale-while-revalidate=600",
+            value: "public, s-maxage=1200, stale-while-revalidate=86400",
+          },
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
           },
           {
             key: "Content-Type",
@@ -837,6 +856,21 @@ const nextConfig = {
         source,
         headers: createCdnCacheHeaders(7200),
       })),
+
+      // ─── Optimized Next.js image endpoints: shield origin with long CDN TTL ───
+      {
+        source: "/_next/image",
+        headers: [
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=604800",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=604800",
+          },
+        ],
+      },
 
       // ─── Dynamic OG / Twitter / Pinterest metadata image routes (extensionless) ───
       // Placed AFTER /tools/* and /blog/* so last-match-wins preserves 24h image TTL.
@@ -1338,6 +1372,22 @@ const nextConfig = {
       {
         source: "/tools/vs/vidiq",
         destination: "/alternatives/vidiq-tubebuddy-free-alternative",
+        permanent: true,
+      },
+      // Legacy raster extensions under /images/blog and /images/tools migrated to .webp
+      {
+        source: "/images/:dir(blog|tools)/:file([a-zA-Z0-9_-]+).png",
+        destination: "/images/:dir/:file.webp",
+        permanent: true,
+      },
+      {
+        source: "/images/:dir(blog|tools)/:file([a-zA-Z0-9_-]+).jpg",
+        destination: "/images/:dir/:file.webp",
+        permanent: true,
+      },
+      {
+        source: "/images/:dir(blog|tools)/:file([a-zA-Z0-9_-]+).jpeg",
+        destination: "/images/:dir/:file.webp",
         permanent: true,
       },
     ];

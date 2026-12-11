@@ -157,10 +157,35 @@ function isWithinBase(resolved, base) {
   return resolved === base || resolved.startsWith(base + path.sep);
 }
 
+function findExistingPublicFile(relPath) {
+  for (const base of PUBLIC_PATHS) {
+    const resolved = path.resolve(base, '.' + relPath);
+    if (!isWithinBase(resolved, base)) continue;
+    try {
+      if (fs.statSync(resolved).isFile()) return resolved;
+    } catch {}
+  }
+  return null;
+}
+
+function rewriteLegacyImageParam(req, urlObj) {
+  if (!urlObj || urlObj.pathname !== '/_next/image') return;
+  const imgUrl = urlObj.searchParams.get('url');
+  if (!imgUrl || !/^\/images\/(?:blog|tools)\/[a-zA-Z0-9_-]+\.(?:png|jpe?g)$/i.test(imgUrl)) {
+    return;
+  }
+  if (findExistingPublicFile(imgUrl)) return;
+  const webpPath = imgUrl.replace(/\.(?:png|jpe?g)$/i, '.webp');
+  if (!findExistingPublicFile(webpPath)) return;
+  urlObj.searchParams.set('url', webpPath);
+  req.url = `${urlObj.pathname}${urlObj.search}`;
+}
+
 function handleStaticRequest(req, res, nextHandler) {
   let pathname = '/';
+  let urlObj = null;
   try {
-    const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
     pathname = decodeURIComponent(urlObj.pathname);
   } catch {
     pathname = (req.url || '/').split('?')[0];
@@ -194,15 +219,12 @@ function handleStaticRequest(req, res, nextHandler) {
   if (!pathname.startsWith('/_next/') && !pathname.startsWith('/api/')) {
     const cleanPath = pathname === '/' ? null : pathname;
     if (cleanPath) {
-      for (const base of PUBLIC_PATHS) {
-        // Join as relative so an absolute cleanPath cannot discard `base`.
-        const resolved = path.resolve(base, '.' + cleanPath);
-        // SECURITY: Prevent path traversal — resolved path must stay within base
-        if (!isWithinBase(resolved, base)) continue;
-        if (serveFileWithCache(req, resolved, res, false)) return;
-      }
+      const existingFile = findExistingPublicFile(cleanPath);
+      if (existingFile && serveFileWithCache(req, existingFile, res, false)) return;
     }
   }
+
+  rewriteLegacyImageParam(req, urlObj);
 
   // ── Fall through to Next.js ──
   nextHandler(req, res);
