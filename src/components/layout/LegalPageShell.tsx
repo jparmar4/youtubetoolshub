@@ -114,8 +114,8 @@ export default function LegalPageShell({
         <div className={preset.wrapper}>
             {preset.background && <div className={preset.background} />}
 
-            {/* Hero Section */}
-            <section className={preset.hero}>
+            {/* Hero Section — semantic <header> prevents Auto Ads injection above H1 */}
+            <header className={preset.hero}>
                 {preset.heroOverlay && <div className={preset.heroOverlay} />}
                 <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center max-w-4xl mx-auto">
@@ -131,7 +131,7 @@ export default function LegalPageShell({
                         )}
                     </div>
                 </div>
-            </section>
+            </header>
 
             {highlights}
 

@@ -1243,6 +1243,16 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: "/tools/youtube-rpm-calculator",
+        destination: "/tools/youtube-earnings-calculator",
+        permanent: true,
+      },
+      {
+        source: "/blog/youtube-creator-contracts-guide",
+        destination: "/blog/youtube-media-kit-template-2026",
+        permanent: true,
+      },
+      {
         source: "/tools/youtube-script-generator",
         destination: "/tools/youtube-intro-script-generator",
         permanent: true,

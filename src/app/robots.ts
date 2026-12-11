@@ -51,9 +51,6 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         allow: ["/", ...AI_API_ALLOW],
         disallow: [...DISALLOW],
-        other: {
-          "Content-Signal": "search=yes, ai-input=yes, ai-train=yes",
-        },
       },
       {
         // Google AdSense contextual auction crawler, Google Ads quality bots,
@@ -135,9 +132,6 @@ export default function robots(): MetadataRoute.Robots {
         ],
         allow: ["/", ...AI_API_ALLOW],
         disallow: [...DISALLOW],
-        other: {
-          "Content-Signal": "search=yes, ai-input=yes, ai-train=yes",
-        },
       },
       {
         userAgent: [
@@ -149,6 +143,5 @@ export default function robots(): MetadataRoute.Robots {
       },
     ],
     sitemap: [`${baseUrl}/sitemap-index.xml`],
-    host: baseUrl,
   };
 }

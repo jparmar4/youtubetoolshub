@@ -1,51 +1,30 @@
 "use client";
 
-import { useSyncExternalStore, memo, useCallback } from "react";
+import { useState, memo, useCallback } from "react";
 import Link from "next/link";
 import { FaTimes, FaArrowRight } from "react-icons/fa";
 import { toolMeta } from "@/config/tool-meta";
 import { countryCPMData } from "@/lib/cpm-data";
 
 const DISMISS_KEY = "yt_announcement_2026_dismissed";
-const DISMISS_EVENT = "yt_announcement_dismissed";
-
-function subscribe(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(DISMISS_EVENT, callback);
-  return () => {
-    window.removeEventListener(DISMISS_EVENT, callback);
-  };
-}
-
-function getSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return sessionStorage.getItem(DISMISS_KEY) !== "true";
-  } catch {
-    return true;
-  }
-}
-
-function getServerSnapshot(): boolean {
-  return true;
-}
 
 function AnnouncementBar() {
-  const isVisible = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const [dismissed, setDismissed] = useState(false);
 
   const handleDismiss = useCallback(() => {
+    setDismissed(true);
     try {
       sessionStorage.setItem(DISMISS_KEY, "true");
-      window.dispatchEvent(new CustomEvent(DISMISS_EVENT));
+      document.documentElement.classList.add("ann-dismissed");
     } catch {
       /* ignore */
     }
   }, []);
 
-  if (!isVisible) return null;
+  if (dismissed) return null;
 
   return (
-    <div className="bg-slate-950 text-white text-xs py-1.5 px-3 sm:px-6 border-b border-white/10 relative z-50 overflow-hidden">
+    <div className="announcement-bar bg-slate-950 text-white text-xs py-1.5 px-3 sm:px-6 border-b border-white/10 relative z-50 overflow-hidden">
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-purple-900/35 via-fuchsia-900/20 to-emerald-900/30" />
       <div className="relative max-w-7xl mx-auto flex items-center justify-between gap-2 min-w-0">
         <div className="flex-1 min-w-0 flex items-center justify-center gap-2 sm:gap-3 text-center">

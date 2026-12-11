@@ -181,16 +181,14 @@ function Header() {
       {/* Announcement bar scrolls away with the page — only the nav bar pins. */}
       <AnnouncementBar />
 
-      {/* Backdrop lives outside the sticky z-50 header so it never covers or blocks the nav bar */}
-      <div
-        aria-hidden="true"
-        onClick={closeMegaMenu}
-        className={`fixed inset-0 z-40 bg-slate-950/25 backdrop-blur-[2px] transition-opacity duration-200 ${
-          isMegaMenuOpen
-            ? "opacity-100 pointer-events-auto"
-            : "opacity-0 pointer-events-none"
-        }`}
-      />
+      {/* Backdrop renders only when mega-menu is active to save mobile compositor overhead */}
+      {isMegaMenuOpen && (
+        <div
+          aria-hidden="true"
+          onClick={closeMegaMenu}
+          className="fixed inset-0 z-40 bg-slate-950/25"
+        />
+      )}
 
       <div className="sticky top-0 z-50">
         <header className="relative">
@@ -200,35 +198,23 @@ function Header() {
             <div
               className={`transition-colors duration-200 border-b ${
                 scrolled
-                  ? "bg-white/92 backdrop-blur-2xl border-slate-200 shadow-[0_10px_30px_-14px_rgba(15,23,42,0.16)]"
-                  : "bg-white/95 backdrop-blur-xl border-slate-200/90 shadow-[0_4px_18px_-10px_rgba(15,23,42,0.06)]"
+                  ? "bg-white/98 border-slate-200 shadow-[0_10px_30px_-14px_rgba(15,23,42,0.16)]"
+                  : "bg-white/95 border-slate-200/90 shadow-[0_4px_18px_-10px_rgba(15,23,42,0.06)]"
               }`}
             >
               <nav className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8" aria-label="Main navigation">
-                <div
-                  className={`flex items-center justify-between gap-2 sm:gap-4 transition-[height] duration-200 ${
-                    scrolled ? "h-14" : "h-16"
-                  }`}
-                >
+                <div className="flex items-center justify-between gap-2 sm:gap-4 h-14 sm:h-16">
                   {/* 1. Brand Lockup */}
                   <div className="shrink-0 flex items-center">
                     <Link href="/" className="flex items-center gap-2.5 group whitespace-nowrap">
-                      <div
-                        className={`rounded-xl bg-slate-900 group-hover:bg-purple-700 flex items-center justify-center text-white shadow-sm transition-colors duration-200 shrink-0 ${
-                          scrolled ? "w-8 h-8" : "w-9 h-9"
-                        }`}
-                      >
+                      <div className="w-9 h-9 rounded-xl bg-slate-900 group-hover:bg-purple-700 flex items-center justify-center text-white shadow-sm transition-colors duration-200 shrink-0">
                         <FaYoutube className="w-4.5 h-4.5" />
                       </div>
                       <div className="flex flex-col">
                         <span className="font-extrabold text-base sm:text-[17px] text-slate-950 tracking-tight group-hover:text-purple-700 transition-colors leading-tight font-heading">
                           {siteConfig.name}
                         </span>
-                        <span
-                          className={`hidden xl:inline-block text-[11px] font-medium text-slate-500 leading-tight transition-opacity duration-200 ${
-                            scrolled ? "opacity-0" : "opacity-100"
-                          }`}
-                        >
+                        <span className="hidden xl:inline-block text-[11px] font-medium text-slate-600 leading-tight">
                           {toolMeta.length} Free Creator Tools
                         </span>
                       </div>

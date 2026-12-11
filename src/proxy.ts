@@ -361,6 +361,18 @@ export default async function middleware(request: NextRequest) {
     }
   }
 
+  // 0.05 Collapse whitespace around hyphens / spaces in slug paths (fixes external scraper 404s like /tools/youtube - tag - generator)
+  if (/\s/.test(pathname) && !pathname.startsWith("/api/") && !pathname.startsWith("/_next/")) {
+    const cleaned = pathname
+      .replace(/\s*-\s*/g, "-")
+      .replace(/\s+/g, "-")
+      .replace(/-{2,}/g, "-")
+      .replace(/\/+$/, "") || "/";
+    const dest = new URL(cleaned.toLowerCase(), "https://www.youtubetoolshub.com");
+    dest.search = request.nextUrl.search;
+    return NextResponse.redirect(dest, 308);
+  }
+
   // 0.1 Redirect locale-prefixed URLs to a single canonical URL
   // This prevents duplicate indexing like /en/blog/... and /blog/... (cannibalization)
   // Global strategy (2026-09-29): single English canonical + hreflang en-US/GB/IN/AU/CA

@@ -132,8 +132,8 @@ export default function AboutPage() {
       <GeoAeoHead {...GEO_AEO_PRESETS.aboutPage} pathname="/about" />
       <div className="nebula-bg" />
 
-      {/* Hero Section */}
-      <section className="relative pt-12 pb-16 sm:pt-16 sm:pb-20">
+      {/* Hero Section — semantic <header> prevents Auto Ads injection above H1 */}
+      <header className="relative pt-12 pb-16 sm:pt-16 sm:pb-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center max-w-4xl mx-auto">
             <span className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white/80 backdrop-blur-md text-purple-700 text-xs font-black border border-purple-200/70 mb-6 uppercase tracking-[0.2em] shadow-sm">
@@ -170,7 +170,7 @@ export default function AboutPage() {
             ))}
           </div>
         </div>
-      </section>
+      </header>
 
       {/* Vision Section */}
       <section className="py-20 bg-white relative z-10">

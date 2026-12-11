@@ -142,8 +142,8 @@ export default function ToolsPage() {
             className="mb-6"
           />
 
-          {/* Header */}
-          <div className="text-center mb-10 animate-fade-in-up">
+          {/* Header — instant LCP render without opacity animation lag */}
+          <header className="text-center mb-10">
             <span className="inline-block py-1.5 px-4 rounded-full bg-slate-900 text-white text-xs font-bold uppercase tracking-widest mb-5 shadow-md">
               {tools.length} Free Creator Tools · Browser-Based · No Signup
             </span>
@@ -164,7 +164,7 @@ export default function ToolsPage() {
             <div className="flex flex-wrap justify-center gap-2 max-w-4xl mx-auto mt-7">
               <a
                 href="#tier1-calculators"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold shadow-xs hover:from-emerald-700 hover:to-teal-700 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-emerald-700 to-teal-700 text-white text-xs font-bold shadow-xs hover:from-emerald-800 hover:to-teal-800 transition-colors"
               >
                 <FaBolt className="w-3 h-3 text-amber-300" />
                 <span>Tier 1 Money &amp; Tax Suite</span>
@@ -179,7 +179,7 @@ export default function ToolsPage() {
                 </a>
               ))}
             </div>
-          </div>
+          </header>
 
           {/* Interactive Search & Category Filter */}
           <ToolsFilterBar />

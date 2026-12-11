@@ -120,10 +120,22 @@ export default function AdSlot({
 
     const defaults = PRESET_DEFAULTS[preset];
     const effectiveLazy = lazy ?? defaults.lazy ?? true;
+    const [collapseBelowFold, setCollapseBelowFold] = useState(false);
 
-    // Collapse below-the-fold unfilled units cleanly, but keep the reserved
-    // min-h container for above-the-fold (lazy={false}) units to prevent upward CLS.
-    if (unfilled && effectiveLazy) return null;
+    useEffect(() => {
+        if (!unfilled || !effectiveLazy) return;
+        const container = containerRef.current;
+        if (!container || typeof window === "undefined") return;
+        // Collapse only when strictly below the current scrolled viewport so
+        // real users never experience an upward 280px layout shift (CLS).
+        const rect = container.getBoundingClientRect();
+        if (rect.top > window.innerHeight) {
+            const id = setTimeout(() => setCollapseBelowFold(true), 0);
+            return () => clearTimeout(id);
+        }
+    }, [unfilled, effectiveLazy]);
+
+    if (collapseBelowFold) return null;
 
     return (
         <div
