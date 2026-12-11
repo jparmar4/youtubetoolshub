@@ -404,7 +404,9 @@ export default async function middleware(request: NextRequest) {
   if (
     pathname.endsWith(".md") &&
     pathname !== "/SKILL.md" &&
-    pathname !== "/skill.md"
+    pathname !== "/skill.md" &&
+    pathname !== "/AGENTS.md" &&
+    pathname !== "/agents.md"
   ) {
     const cleanPath = pathname === "/index.md" ? "/" : pathname.slice(0, -3) || "/";
     const markdownTarget =

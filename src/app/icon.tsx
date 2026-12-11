@@ -2,6 +2,7 @@ import { ImageResponse } from 'next/og';
 
 // Route segment config (nodejs runtime for Next.js 16 standalone compatibility)
 export const runtime = 'nodejs';
+export const revalidate = 86400;
 
 // Image metadata
 export const size = {

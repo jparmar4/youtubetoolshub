@@ -31,10 +31,10 @@
     "canvas-confetti": "^1.9.4",
     "critters": "^0.0.23",
     "framer-motion": "^12.23.26",
-    "mysql2": "^3.26.1",
+    "mysql2": "^3.26.6",
     "next": "^16.4.6",
     "next-auth": "^5.0.0-beta.30",
-    "nodemailer": "^10.6.3",
+    "nodemailer": "^10.6.6",
     "razorpay": "^2.9.6",
     "react": "19.2.0",
     "react-dom": "19.2.0",
@@ -63,8 +63,12 @@
     "cross-spawn": "^7.1.2",
     "flatted": "^3.6.0",
     "axios": "^1.22.0",
+    "js-yaml": "^4.3.3",
+    "form-data": "^4.0.7",
+    "css-what": "^8.1.0",
+    "nodemailer": "$nodemailer",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.8"
+      "minimatch": "^11.0.12"
     }
   }
 }

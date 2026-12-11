@@ -144,6 +144,28 @@ const nextConfig = {
             },
           ]
         : []),
+      // Dynamic app icon & webmanifest routes (extensionless; prevent max-age=0 repeated fetches)
+      ...[
+        "/icon",
+        "/apple-icon",
+        "/manifest.webmanifest",
+      ].map((source) => ({
+        source,
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800",
+          },
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=604800, stale-if-error=604800",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=604800, stale-if-error=604800",
+          },
+        ],
+      })),
       // Fonts & other public static files: 24h TTL + 7d edge SWR/SIE for global Tier-1 POPs
       {
         source: "/:path*.(svg|jpg|jpeg|png|webp|avif|ico|woff|woff2|ttf|eot)",
@@ -458,6 +480,28 @@ const nextConfig = {
       },
       {
         source: "/SKILL.md",
+        headers: [
+          {
+            key: "Cache-Control",
+            value:
+              "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
+          },
+          {
+            key: "Content-Type",
+            value: "text/markdown; charset=utf-8",
+          },
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, follow",
+          },
+          {
+            key: "Access-Control-Allow-Origin",
+            value: "*",
+          },
+        ],
+      },
+      {
+        source: "/agents.md",
         headers: [
           {
             key: "Cache-Control",

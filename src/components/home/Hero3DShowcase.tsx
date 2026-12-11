@@ -92,7 +92,7 @@ export default function Hero3DShowcase() {
               Privacy-First Studio
             </div>
             <div className="text-xs font-black text-slate-900 truncate">
-              No Extension • No OAuth
+              No Extension • No Login
             </div>
           </div>
         </div>
