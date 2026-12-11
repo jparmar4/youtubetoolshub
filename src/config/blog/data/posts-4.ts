@@ -2030,7 +2030,7 @@ Related: [best niches 2026](/blog/best-youtube-niches-2026) · [pay per 1,000 vi
 
 Treat them as different products:
 
-| | Long-form | Shorts |
+| Factor | Long-form | Shorts |
 |--|-----------|--------|
 | Typical planning RPM | $1–$15+ | often cents per 1,000 |
 | Ads | Pre-roll + mid-rolls on longer videos | Separate Shorts pool |
@@ -3210,7 +3210,7 @@ How much can you actually make per 1,000 YouTube views in 2026? Most answers onl
 
 ## CPM vs RPM (do not mix them)
 
-| | CPM | RPM |
+| Metric | CPM | RPM |
 |--|-----|-----|
 | Stands for | Cost per 1,000 ad impressions | Revenue per 1,000 video views |
 | Whose money? | Advertiser | Creator (after YouTube’s share) |

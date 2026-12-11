@@ -126,25 +126,64 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
   /api/extract-tags:
+    get:
+      operationId: extractTagsByQuery
+      summary: Extract tags from a YouTube video ID or URL
+      description: |
+        Fetches public YouTube video metadata and returns extracted tags along with
+        title and channel metadata (with oEmbed fallback).
+      parameters:
+        - name: videoId
+          in: query
+          required: false
+          description: 11-character YouTube video ID
+          schema:
+            type: string
+            example: dQw4w9WgXcQ
+        - name: videoUrl
+          in: query
+          required: false
+          description: Full YouTube video URL (alternative to videoId)
+          schema:
+            type: string
+            format: uri
+      responses:
+        '200':
+          description: Successful tag extraction
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagExtractionResponse'
+        '400':
+          description: Invalid URL or missing parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     post:
       operationId: extractTags
       summary: Extract tags from a YouTube video
       description: |
-        Analyzes a YouTube video URL and extracts its tags for SEO research
-        and competitor analysis. Returns the complete tag list with relevance scoring.
+        Analyzes a YouTube video URL or videoId and extracts its tags for SEO research
+        and competitor analysis.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required:
-                - url
               properties:
-                url:
+                videoId:
+                  type: string
+                  description: 11-character YouTube video ID
+                videoUrl:
                   type: string
                   format: uri
                   description: YouTube video URL
+                url:
+                  type: string
+                  format: uri
+                  description: YouTube video URL alias
                   example: https://www.youtube.com/watch?v=dQw4w9WgXcQ
       responses:
         '200':
@@ -168,15 +207,22 @@ paths:
   /api/channel-id:
     get:
       operationId: getChannelId
-      summary: Get YouTube Channel ID from URL
+      summary: Get YouTube Channel ID from handle, URL, or query
       description: |
-        Extracts the unique YouTube Channel ID from various URL formats including
-        channel URLs, custom URLs, and handle URLs.
+        Extracts the unique YouTube Channel ID from channel URLs, handles (@creator),
+        custom URLs, or video URLs.
       parameters:
+        - name: query
+          in: query
+          required: false
+          description: YouTube handle, channel URL, or search query
+          schema:
+            type: string
+            example: '@YouTubeCreators'
         - name: url
           in: query
-          required: true
-          description: YouTube channel URL
+          required: false
+          description: YouTube channel URL alias for query
           schema:
             type: string
             format: uri
@@ -642,13 +688,13 @@ components:
       required:
         - error
         - message
+  securitySchemes:
+    api_key:
+      type: apiKey
+      name: X-API-Key
+      in: header
+      description: |
+        Optional API key header placeholder. Public read-only, Markdown, and MCP
+        discovery endpoints do not require authentication.
 security:
   - api_key: []
-securitySchemes:
-  api_key:
-    type: apiKey
-    name: X-API-Key
-    in: header
-    description: |
-      API key for authenticated requests. Currently not required for public endpoints,
-      but included for future compatibility.

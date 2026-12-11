@@ -18,6 +18,8 @@ import {
   getCompetitorAlternativeBySlug,
 } from "@/data/competitorAlternatives";
 
+export const dynamic = "force-dynamic";
+
 function buildHomepageMarkdown(): string {
   const baseUrl = siteConfig.url;
   const tier1Countries = countryCPMData.slice(0, 12);
@@ -1047,7 +1049,10 @@ The requested resource (\`${safePath}\`) does not exist on YouTube Tools Hub.
 }
 
 export async function GET(request: NextRequest) {
-  const rawPath = request.nextUrl.searchParams.get("path") || "/";
+  const rawPath =
+    request.nextUrl.searchParams.get("path") ||
+    request.headers.get("x-markdown-path") ||
+    "/";
   let normalizedPath = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
   if (normalizedPath.endsWith(".md")) {
     normalizedPath = normalizedPath.slice(0, -3) || "/";

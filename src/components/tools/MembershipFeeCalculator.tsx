@@ -275,7 +275,7 @@ export default function MembershipFeeCalculator() {
                       <h4 className="font-bold text-slate-900 text-base">
                         Patreon (Pro Plan)
                       </h4>
-                      <span className="text-[11px] text-amber-600 font-semibold">
+                      <span className="text-[11px] text-amber-800 font-semibold">
                         8% Cut + Stripe Processing
                       </span>
                     </div>
@@ -284,7 +284,7 @@ export default function MembershipFeeCalculator() {
                   <div className="mt-4 space-y-2.5 text-xs">
                     <div className="flex justify-between border-b pb-2">
                       <span className="text-slate-500">Monthly Fees Deducted</span>
-                      <span className="font-bold text-amber-600">
+                      <span className="font-bold text-amber-800">
                         -${calculations.patreon.fees.toLocaleString()}/mo
                       </span>
                     </div>
@@ -313,20 +313,20 @@ export default function MembershipFeeCalculator() {
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white font-black text-sm">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white font-black text-sm">
                         4
                       </div>
                       <div>
                         <h4 className="font-bold text-emerald-900 text-base">
                           Fourthwall
                         </h4>
-                        <span className="text-[11px] text-emerald-600 font-semibold">
+                        <span className="text-[11px] text-emerald-700 font-semibold">
                           0% Platform Cut on Memberships
                         </span>
                       </div>
                     </div>
                     {calculations.fourthwallIsWinner && (
-                      <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-black text-white uppercase">
+                      <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[11px] font-black text-white uppercase">
                         Winner
                       </span>
                     )}

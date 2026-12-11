@@ -273,6 +273,7 @@ export default async function middleware(request: NextRequest) {
   const isPublicDiscoveryApi =
     !isMutation &&
     (pathname === "/api/markdown" ||
+      pathname.startsWith("/api/markdown/") ||
       pathname === "/api/ai-context" ||
       pathname === "/api/tools" ||
       pathname.startsWith("/api/tools/") ||
@@ -400,13 +401,20 @@ export default async function middleware(request: NextRequest) {
     acceptHeader.includes("text/markdown") ||
     acceptHeader.includes("text/x-markdown");
 
-  if (pathname.endsWith(".md")) {
-    const cleanPath = pathname === "/index.md" ? "/" : pathname.slice(0, -3);
-    const dest = new URL(
-      `/api/markdown?path=${encodeURIComponent(cleanPath)}`,
-      request.url,
-    );
-    return NextResponse.rewrite(dest);
+  if (
+    pathname.endsWith(".md") &&
+    pathname !== "/SKILL.md" &&
+    pathname !== "/skill.md"
+  ) {
+    const cleanPath = pathname === "/index.md" ? "/" : pathname.slice(0, -3) || "/";
+    const markdownTarget =
+      cleanPath === "/" ? "/api/markdown" : `/api/markdown${cleanPath}`;
+    const dest = new URL(markdownTarget, request.url);
+    const reqHeaders = new Headers(request.headers);
+    reqHeaders.set("x-markdown-path", cleanPath);
+    const res = NextResponse.rewrite(dest, { request: { headers: reqHeaders } });
+    res.headers.set("Vary", "Accept");
+    return res;
   }
 
   if (
@@ -423,11 +431,14 @@ export default async function middleware(request: NextRequest) {
       pathname === "/faq" ||
       pathname === "/about")
   ) {
-    const dest = new URL(
-      `/api/markdown?path=${encodeURIComponent(pathname)}`,
-      request.url,
-    );
-    return NextResponse.rewrite(dest);
+    const markdownTarget =
+      pathname === "/" ? "/api/markdown" : `/api/markdown${pathname}`;
+    const dest = new URL(markdownTarget, request.url);
+    const reqHeaders = new Headers(request.headers);
+    reqHeaders.set("x-markdown-path", pathname);
+    const res = NextResponse.rewrite(dest, { request: { headers: reqHeaders } });
+    res.headers.set("Vary", "Accept");
+    return res;
   }
 
   // 1. Allow search bots unrestricted access (SEO) — still attach noindex on private paths

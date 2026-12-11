@@ -24,6 +24,7 @@ import { getFAQSchema, getToolListSchema, getBreadcrumbSchema, getGlobalAlternat
 import GeoAeoHead from "@/components/seo/GeoAeoHead";
 import TrustSignals from "@/components/seo/TrustSignals";
 import { GEO_AEO_PRESETS } from "@/config/geo-aeo";
+import { AdSectionIgnore, AdSectionPrioritize } from "@/components/ads/AdSectionTarget";
 import EarningsCalculatorCTA from "@/components/blog/EarningsCalculatorCTA";
 import Hero3DShowcase from "@/components/home/Hero3DShowcase";
 import OmniInputCommandBar from "@/components/home/OmniInputCommandBar";
@@ -57,6 +58,15 @@ export const metadata: Metadata = {
       `${tools.length} free tools: thumbnail downloader, tag generator, earnings calculator, and more. No signup required.`,
     url: siteConfig.url,
     type: "website",
+    images: [
+      {
+        url: `${siteConfig.url}/og-image.png`,
+        width: 1200,
+        height: 630,
+        alt: `${siteConfig.name} - Free AI YouTube Tools for Creators`,
+        type: "image/png",
+      },
+    ],
   },
 };
 
@@ -190,48 +200,48 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(combinedSchema) }}
       />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden py-14 md:py-22">
-        <div className="nebula-bg" />
-
+      {/* Hero — semantic <header> without sibling empty divs keeps Auto Ads from injecting above H1 */}
+      <header className="relative overflow-hidden py-14 md:py-22 nebula-bg-surface">
         <div className="relative w-full min-w-0 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center z-10">
-          <div>
-            <span className="inline-flex items-center gap-2.5 py-2 px-5 rounded-full bg-white/85 backdrop-blur-xl border border-purple-200/80 text-purple-800 text-xs font-black uppercase tracking-[0.18em] mb-7 shadow-[0_8px_20px_-6px_rgba(124,58,237,0.2),inset_0_1px_0_0_#fff]">
-              <FaBrain className="text-pink-600 animate-glow-pulse" />
-              Free Browser YouTube Studio · No Extension · No Signup
-            </span>
-            <h1
-              className="text-3xl sm:text-5xl md:text-6xl font-black text-slate-900 mb-5 tracking-tighter font-outfit leading-[1.06] max-w-5xl mx-auto"
-              data-speakable
-            >
-              Free YouTube Tools:{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-700 via-fuchsia-600 to-pink-600">
-                Thumbnail Downloader
+          <AdSectionIgnore>
+            <div>
+              <span className="inline-flex items-center gap-2.5 py-2 px-5 rounded-full bg-white/85 backdrop-blur-xl border border-purple-200/80 text-purple-800 text-xs font-black uppercase tracking-[0.18em] mb-7 shadow-[0_8px_20px_-6px_rgba(124,58,237,0.2),inset_0_1px_0_0_#fff]">
+                <FaBrain className="text-pink-600 animate-glow-pulse" />
+                Free Browser YouTube Studio · No Extension · No Signup
               </span>
-              , Tags &amp; Earnings Calculator
-            </h1>
-            <p
-              className="text-lg md:text-xl text-slate-600 mb-8 max-w-3xl mx-auto leading-relaxed font-outfit font-medium summary key-facts"
-              data-speakable
-            >
-              {tools.length} free browser tools: download HD &amp; 4K thumbnails, generate viral titles and tags, and estimate
-              Tier-1 AdSense earnings across {countryCPMData.length} countries.
-            </p>
+              <h1
+                className="text-3xl sm:text-5xl md:text-6xl font-black text-slate-900 mb-5 tracking-tighter font-outfit leading-[1.06] max-w-5xl mx-auto"
+                data-speakable
+              >
+                Free YouTube Tools:{" "}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-700 via-fuchsia-600 to-pink-600">
+                  Thumbnail Downloader
+                </span>
+                , Tags &amp; Earnings Calculator
+              </h1>
+              <p
+                className="text-lg md:text-xl text-slate-600 mb-8 max-w-3xl mx-auto leading-relaxed font-outfit font-medium summary key-facts"
+                data-speakable
+              >
+                {tools.length} free browser tools: download HD &amp; 4K thumbnails, generate viral titles and tags, and estimate
+                Tier-1 AdSense earnings across {countryCPMData.length} countries.
+              </p>
 
-            {/* Omni-Input Command Bar + 4 Quick-Trigger Chips */}
-            <OmniInputCommandBar />
+              {/* Omni-Input Command Bar + 4 Quick-Trigger Chips */}
+              <OmniInputCommandBar />
 
-            {/* Interactive Creator Command Studio Showcase */}
-            <Hero3DShowcase />
-          </div>
+              {/* Interactive Creator Command Studio Showcase */}
+              <Hero3DShowcase />
+            </div>
+          </AdSectionIgnore>
 
           {/* Display Ad between Hero Showcase & Telemetry Stat Pods */}
-          <div className="mt-10 max-w-4xl mx-auto">
-            <AdSlot slot="2275881649" preset="leaderboard" />
+          <div className="mt-10 max-w-4xl mx-auto min-h-[100px]">
+            <AdSlot slot="2275881649" preset="leaderboard" lazy={false} />
           </div>
 
           {/* Telemetry Stat Pods */}
-          <div className="mt-10 max-w-6xl mx-auto animate-fade-in-up delay-300">
+          <div className="mt-10 max-w-6xl mx-auto">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 items-stretch">
               {[
                 { value: `${tools.length}`, label: "Free Creator Tools", accent: "from-purple-600 to-fuchsia-600" },
@@ -254,14 +264,15 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </section>
+      </header>
 
       {/* Compact High-CPC Creator Finance Strip near top of page */}
       <section
         aria-labelledby="home-creator-finance-heading"
         className="py-7 bg-white border-y border-emerald-100/90"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <AdSectionPrioritize>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 shrink-0">
@@ -323,7 +334,8 @@ export default function Home() {
               </Link>
             ))}
           </div>
-        </div>
+          </div>
+        </AdSectionPrioritize>
       </section>
 
       {/* Money formula + calculator CTA (high-CPC intent) */}

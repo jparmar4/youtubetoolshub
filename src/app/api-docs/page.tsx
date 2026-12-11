@@ -73,19 +73,35 @@ const endpoints = [
     },
     {
         method: "GET",
+        path: "/api/markdown?path=/tools/youtube-earnings-calculator",
+        summary: "Markdown Content Negotiation",
+        description:
+            "Returns clean token-efficient Markdown for any public tool, blog guide, country calculator, or comparison page. Also reachable via Accept: text/markdown or appending .md.",
+        response: '--- title, description ---\n# Markdown body...',
+    },
+    {
+        method: "POST",
+        path: "/api/mcp",
+        summary: "Model Context Protocol (MCP) JSON-RPC 2.0",
+        description:
+            "Interactive MCP endpoint exposing tools/list, tools/call, resources/list, resources/read, prompts/list, and prompts/get.",
+        response: '{ jsonrpc: "2.0", id, result: { ... } }',
+    },
+    {
+        method: "GET / POST",
         path: "/api/extract-tags",
         summary: "Extract tags from a YouTube video",
         description:
-            "Extracts hidden meta tags from any YouTube video URL. Requires a video URL query parameter.",
-        response: '{ tags: [...], title, channel, ... }',
+            "Extracts public meta tags from any YouTube video (?videoId= or POST { videoId | videoUrl }).",
+        response: '{ success: true, tags: [...], title, channelTitle }',
     },
     {
-        method: "GET",
+        method: "GET / POST",
         path: "/api/channel-id",
         summary: "Find a YouTube channel ID",
         description:
-            "Resolves a YouTube channel URL or handle to its unique channel ID.",
-        response: '{ channel_id, title, ... }',
+            "Resolves a YouTube handle, channel URL, or query (?query= or POST { query | url }) to its canonical UC... channel ID.",
+        response: '{ success: true, channelId, title, statistics }',
     },
     {
         method: "GET",
@@ -99,16 +115,40 @@ const endpoints = [
 
 const aiResources = [
     {
+        name: "AI Capabilities Catalog",
+        path: "/.well-known/ai-catalog.json",
+        description: "Catalog of tools, indexed markets, endpoints, and protocols",
+        icon: <FaPlug className="text-purple-500" />,
+    },
+    {
+        name: "OpenAPI Specification (JSON)",
+        path: "/openapi.json",
+        description: "Machine-readable OpenAPI 3.0.3 JSON specification",
+        icon: <FaCode className="text-blue-500" />,
+    },
+    {
+        name: "OpenAPI Specification (YAML)",
+        path: "/.well-known/openapi.yaml",
+        description: "OpenAPI 3.0 YAML spec with detailed schema models",
+        icon: <FaCode className="text-sky-500" />,
+    },
+    {
+        name: "MCP Server Card",
+        path: "/.well-known/mcp/server-card.json",
+        description: "SEP-1649 Model Context Protocol server card manifest",
+        icon: <FaRobot className="text-indigo-500" />,
+    },
+    {
+        name: "Agent SKILL.md",
+        path: "/SKILL.md",
+        description: "Quick-start operational guide for AI agents and coding assistants",
+        icon: <FaRobot className="text-fuchsia-500" />,
+    },
+    {
         name: "AI Plugin Manifest",
         path: "/.well-known/ai-plugin.json",
         description: "OpenAI-compatible plugin manifest with schema v1",
         icon: <FaPlug className="text-purple-500" />,
-    },
-    {
-        name: "OpenAPI Specification",
-        path: "/.well-known/openapi.yaml",
-        description: "Full OpenAPI 3.0 spec with all endpoint definitions",
-        icon: <FaCode className="text-blue-500" />,
     },
     {
         name: "AI Crawler Guidance",

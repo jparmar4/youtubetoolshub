@@ -86,6 +86,10 @@ const nextConfig = {
         key: "Cloudflare-CDN-Cache-Control",
         value: `public, max-age=${edgeSeconds}, stale-while-revalidate=${swrSeconds}, stale-if-error=${sieSeconds}`,
       },
+      {
+        key: "Vary",
+        value: "Accept",
+      },
     ];
     const noStoreHeaders = [
       {
@@ -324,9 +328,9 @@ const nextConfig = {
       },
 
       // ─── Default API endpoints: non-public APIs should not be indexed ───
-      // Exclude /api/markdown so its handler can emit consistent noindex headers.
+      // Exclude /api/markdown and /api/markdown/* so its handler emits consistent noindex, follow headers.
       {
-        source: "/api/:path((?!markdown$).*)",
+        source: "/api/:path((?!markdown(?:/.*)?$).*)",
         headers: [
           {
             key: "X-Robots-Tag",
@@ -419,6 +423,50 @@ const nextConfig = {
           {
             key: "Content-Type",
             value: "application/json; charset=utf-8",
+          },
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, follow",
+          },
+          {
+            key: "Access-Control-Allow-Origin",
+            value: "*",
+          },
+        ],
+      },
+      {
+        source: "/openapi.json",
+        headers: [
+          {
+            key: "Cache-Control",
+            value:
+              "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
+          },
+          {
+            key: "Content-Type",
+            value: "application/json; charset=utf-8",
+          },
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, follow",
+          },
+          {
+            key: "Access-Control-Allow-Origin",
+            value: "*",
+          },
+        ],
+      },
+      {
+        source: "/SKILL.md",
+        headers: [
+          {
+            key: "Cache-Control",
+            value:
+              "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
+          },
+          {
+            key: "Content-Type",
+            value: "text/markdown; charset=utf-8",
           },
           {
             key: "X-Robots-Tag",
@@ -675,6 +723,10 @@ const nextConfig = {
               "public, max-age=7200, stale-while-revalidate=43200, stale-if-error=86400",
           },
           {
+            key: "X-Robots-Tag",
+            value: "noindex, follow",
+          },
+          {
             key: "Access-Control-Allow-Origin",
             value: "*",
           },
@@ -770,10 +822,6 @@ const nextConfig = {
             ].join(", "),
           },
           {
-            key: "Vary",
-            value: "Accept",
-          },
-          {
             key: "Content-Signal",
             value: "search=yes, ai-input=yes, ai-train=yes",
           },
@@ -806,17 +854,6 @@ const nextConfig = {
         {
           source: "/index.md",
           destination: "/api/markdown?path=/",
-        },
-        {
-          source: "/:path((?!api/|_next/|\\.well-known/|pricing\\.md$|embed/|dashboard|history|sign-in|upgrade|auth/|search|cdn-cgi/).*)",
-          has: [
-            {
-              type: "header",
-              key: "accept",
-              value: ".*text/markdown.*",
-            },
-          ],
-          destination: "/api/markdown?path=/:path",
         },
       ],
     };

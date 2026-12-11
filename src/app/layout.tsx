@@ -146,16 +146,16 @@ export default function RootLayout({
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
-        {/* Edge DNS Preconnects for Global Performance (fonts are self-hosted via next/font) */}
+        {/* Edge DNS Preconnects for Global Performance (<= 3 preconnects per CWV best practices; fonts are self-hosted via next/font) */}
         <link
           rel="preconnect"
           href="https://pagead2.googlesyndication.com"
           crossOrigin="anonymous"
         />
-        <link rel="preconnect" href="https://tpc.googlesyndication.com" />
-        <link rel="preconnect" href="https://scripts.clarity.ms" />
         <link rel="preconnect" href="https://googleads.g.doubleclick.net" />
         <link rel="preconnect" href="https://www.googletagmanager.com" />
+        <link rel="dns-prefetch" href="https://tpc.googlesyndication.com" />
+        <link rel="dns-prefetch" href="https://scripts.clarity.ms" />
         <link rel="dns-prefetch" href="https://ep1.adtrafficquality.google" />
         <link rel="dns-prefetch" href="https://fundingchoicesmessages.google.com" />
         {/*
@@ -220,6 +220,24 @@ export default function RootLayout({
           type="application/json"
           title="AI Context"
           href={`${siteConfig.url}/api/ai-context`}
+        />
+        <link
+          rel="service-desc"
+          type="application/json"
+          title="OpenAPI Specification"
+          href={`${siteConfig.url}/openapi.json`}
+        />
+        <link
+          rel="ard"
+          type="application/ai-catalog+json"
+          title="Agentic Resource Discovery"
+          href={`${siteConfig.url}/.well-known/ard.json`}
+        />
+        <link
+          rel="alternate"
+          type="application/json"
+          title="AI Capabilities Catalog"
+          href={`${siteConfig.url}/.well-known/ai-catalog.json`}
         />
         <link
           rel="alternate"

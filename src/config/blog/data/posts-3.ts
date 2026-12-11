@@ -1238,7 +1238,7 @@ Faceless formats can work when original and policy-compliant: [faceless channel 
 
 ## Shorts vs long-form strategy (the money model)
 
-| | Shorts | Long-form |
+| Factor | Shorts | Long-form |
 |--|--------|-----------|
 | Discovery | Often faster, swipe feed | Search + Suggested + browse |
 | RPM | Usually lower | Usually higher (mid-rolls possible) |

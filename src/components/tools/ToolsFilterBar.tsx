@@ -136,7 +136,7 @@ export default function ToolsFilterBar() {
               aria-pressed={tier1Only}
               className={`cursor-pointer inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl text-xs sm:text-sm font-bold border transition-all ${
                 tier1Only
-                  ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                  ? "bg-emerald-700 text-white border-emerald-700 shadow-sm"
                   : "bg-white text-slate-700 border-slate-200 hover:border-emerald-400 hover:text-emerald-700"
               }`}
             >

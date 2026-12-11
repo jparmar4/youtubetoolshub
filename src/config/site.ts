@@ -121,6 +121,9 @@ export const siteConfig = {
       { name: "Free VidIQ & TubeBuddy Alternative", href: "/alternatives/vidiq-tubebuddy-free-alternative" },
       { name: "Free Viewstats Alternative", href: "/alternatives/viewstats-free-alternative" },
       { name: "Free NexLev Alternative", href: "/alternatives/nexlev-free-alternative" },
+      { name: "Free ThumbnailTest Alternative", href: "/alternatives/thumbnailtest-free-alternative" },
+      { name: "Free Rapidtags Alternative", href: "/alternatives/rapidtags-free-alternative" },
+      { name: "Free Subscribr Alternative", href: "/alternatives/subscribr-free-alternative" },
       { name: "Why Choose Us", href: "/blog/why-youtube-tools-hub" },
       { name: "Link to Us", href: "/resources/link-to-us" },
       {
@@ -136,6 +139,7 @@ export const siteConfig = {
       { name: "YouTube Glossary", href: "/resources/youtube-glossary" },
       { name: "Growth Guides Hub", href: "/blog/category/channel-growth" },
       { name: "YouTube SEO Blog", href: "/blog" },
+      { name: "Public API & MCP Docs", href: "/api-docs" },
       { name: "FAQ", href: "/faq" },
     ],
   },

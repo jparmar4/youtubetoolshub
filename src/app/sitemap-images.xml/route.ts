@@ -2,7 +2,7 @@ import { tools } from "@/config/tools";
 import { getIndexableBlogPosts } from "@/config/blog";
 import { siteConfig } from "@/config/site";
 import { countryCPMData, isCountryEarningsIndexable } from "@/lib/cpm-data";
-import { INDEX_US_STATE_TAX_PAGES } from "@/config/index-policy";
+import { isUsStateTaxIndexable } from "@/config/index-policy";
 import { US_STATE_CREATOR_TAXES } from "@/data/usStateCreatorTaxes";
 import { COMPETITOR_ALTERNATIVES } from "@/data/competitorAlternatives";
 
@@ -125,18 +125,17 @@ ${post.pinterestImage ? `    <image:image>
         );
     }
 
-    // US State Creator Tax OG cards — gated by index policy
-    if (INDEX_US_STATE_TAX_PAGES) {
-        for (const state of US_STATE_CREATOR_TAXES) {
-            entries.push(
-                buildImageUrlEntry(
-                    `${baseUrl}/tools/creator-tax-calculator/${state.slug}`,
-                    `${baseUrl}/tools/creator-tax-calculator/${state.slug}/opengraph-image`,
-                    `${state.stateName} YouTube Creator Tax & S-Corp Calculator`,
-                    `2026 Federal SE tax, ${state.stateName} income tax, LLC fees & S-Corp savings.`,
-                ),
-            );
-        }
+    // US State Creator Tax OG cards — synced with index policy (10 top commercial states)
+    for (const state of US_STATE_CREATOR_TAXES) {
+        if (!isUsStateTaxIndexable(state.slug)) continue;
+        entries.push(
+            buildImageUrlEntry(
+                `${baseUrl}/tools/creator-tax-calculator/${state.slug}`,
+                `${baseUrl}/tools/creator-tax-calculator/${state.slug}/opengraph-image`,
+                `${state.stateName} YouTube Creator Tax & S-Corp Calculator`,
+                `2026 Federal SE tax, ${state.stateName} income tax, LLC fees & S-Corp savings.`,
+            ),
+        );
     }
 
     // Competitor alternative OG cards

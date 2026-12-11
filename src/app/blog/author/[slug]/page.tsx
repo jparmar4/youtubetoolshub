@@ -167,6 +167,7 @@ export default async function AuthorPage({
                             <Link
                                 key={post.slug}
                                 href={`/blog/${post.slug}`}
+                                prefetch={false}
                                 className="group block bg-white rounded-2xl p-5 border border-slate-100 hover:shadow-lg hover:shadow-purple-900/5 hover:border-purple-200 transition-all"
                             >
                                 <div className="flex flex-wrap items-center gap-3 text-xs mb-2">

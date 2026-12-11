@@ -177,6 +177,10 @@ MCP-Endpoint: ${baseUrl}/api/mcp
 Knowledge-Graph: ${baseUrl}/knowledge-graph.jsonld
 AI-Context-JSON: ${baseUrl}/api/ai-context
 OpenAPI-Spec: ${baseUrl}/.well-known/openapi.yaml
+OpenAPI-Spec-JSON: ${baseUrl}/openapi.json
+AI-Catalog: ${baseUrl}/.well-known/ai-catalog.json
+Skill-Manifest: ${baseUrl}/SKILL.md
+API-Docs: ${baseUrl}/api-docs
 Sitemap: ${baseUrl}/sitemap-index.xml
 `;
 

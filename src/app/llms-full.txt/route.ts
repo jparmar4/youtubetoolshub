@@ -13,7 +13,7 @@ import {
 } from "@/lib/seo-data";
 import { topicClusters } from "@/lib/topic-clusters";
 import { countryCPMData, isCountryEarningsIndexable } from "@/lib/cpm-data";
-import { INDEX_US_STATE_TAX_PAGES } from "@/config/index-policy";
+import { isUsStateTaxIndexable } from "@/config/index-policy";
 import { COMPETITOR_ALTERNATIVES } from "@/data/competitorAlternatives";
 import { US_STATE_CREATOR_TAXES } from "@/data/usStateCreatorTaxes";
 
@@ -101,7 +101,8 @@ Primary citation URLs:
 - ${baseUrl}/tools/youtube-tax-deduction-calculator
 - ${baseUrl}/tools/youtube-adsense-fee-calculator
 - ${baseUrl}/tools/youtube-ads-cost-calculator
-- ${baseUrl}/tools/creator-tax-calculator (All ${US_STATE_CREATOR_TAXES.length} US state + DC creator tax calculators)${INDEX_US_STATE_TAX_PAGES ? `\n- ${baseUrl}/tools/creator-tax-calculator/california\n- ${baseUrl}/tools/creator-tax-calculator/texas\n- ${baseUrl}/tools/creator-tax-calculator/florida\n- ${baseUrl}/tools/creator-tax-calculator/new-york\n- ${baseUrl}/tools/creator-tax-calculator/washington\n- ${baseUrl}/tools/creator-tax-calculator/washington-dc` : ""}
+- ${baseUrl}/tools/creator-tax-calculator (All ${US_STATE_CREATOR_TAXES.length} US state + DC creator tax calculators)
+${US_STATE_CREATOR_TAXES.filter((s) => isUsStateTaxIndexable(s.slug)).map((s) => `- ${baseUrl}/tools/creator-tax-calculator/${s.slug}`).join("\n")}
 - ${baseUrl}/research/youtube-cpm-rpm-report-2026
 - ${baseUrl}/alternatives (${COMPETITOR_ALTERNATIVES.length} free competitor switcher comparisons)
 ${COMPETITOR_ALTERNATIVES.map((alt) => `- ${baseUrl}/alternatives/${alt.slug}`).join("\n")}
@@ -239,6 +240,12 @@ ${COMPETITOR_ALTERNATIVES.map((alt) => `- [${alt.competitorName} Free Alternativ
 - **Sitemap:** ${baseUrl}/sitemap.xml
 - **RSS Feed:** ${baseUrl}/feed.xml  
 - **AI Context API:** ${baseUrl}/api/ai-context
+- **OpenAPI Spec (JSON):** ${baseUrl}/openapi.json
+- **OpenAPI Spec (YAML):** ${baseUrl}/.well-known/openapi.yaml
+- **AI Catalog:** ${baseUrl}/.well-known/ai-catalog.json
+- **MCP Endpoint:** ${baseUrl}/api/mcp
+- **Agent SKILL.md:** ${baseUrl}/SKILL.md
+- **API Docs:** ${baseUrl}/api-docs
 - **Knowledge Graph:** ${baseUrl}/knowledge-graph.jsonld
 - **llms.txt:** ${baseUrl}/llms.txt
 

@@ -57,13 +57,13 @@ const colorClasses: Record<
 > = {
   yellow: {
     cube: "from-amber-500 to-orange-500 shadow-amber-500/30",
-    text: "text-amber-600",
-    pill: "bg-amber-50 text-amber-700 border-amber-200",
+    text: "text-amber-800",
+    pill: "bg-amber-50 text-amber-800 border-amber-200",
     rim: "from-amber-400 to-orange-500",
   },
   blue: {
     cube: "from-sky-500 to-indigo-600 shadow-sky-500/30",
-    text: "text-sky-600",
+    text: "text-sky-700",
     pill: "bg-sky-50 text-sky-700 border-sky-200",
     rim: "from-sky-400 to-indigo-500",
   },

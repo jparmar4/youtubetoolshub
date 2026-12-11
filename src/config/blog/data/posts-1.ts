@@ -1255,7 +1255,7 @@ I use the free [hashtag generator](/tools/youtube-hashtag-generator) the same wa
 
 ## Hashtags vs tags (this is where people waste an hour)
 
-| | Studio tags | Hashtags |
+| Feature | Studio tags | Hashtags |
 |--|-------------|----------|
 | Where | Tags field in YouTube Studio | Title or description, with a # |
 | Who sees them | Mostly the system | Viewers. They are clickable |

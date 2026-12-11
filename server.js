@@ -92,6 +92,9 @@ const MIME_TYPES = {
   '.ttf':         'font/ttf',
   '.eot':         'application/vnd.ms-fontobject',
   '.txt':         'text/plain; charset=utf-8',
+  '.md':          'text/markdown; charset=utf-8',
+  '.yaml':        'application/yaml; charset=utf-8',
+  '.yml':         'application/yaml; charset=utf-8',
   '.xml':         'application/xml; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
@@ -212,6 +215,29 @@ http.createServer = function (opts, handler) {
   const o = typeof opts === 'function' ? {} : opts;
 
   return _createServer(o, (req, res) => {
+    // Ensure negotiable HTML pages preserve standalone `Accept` in Vary alongside
+    // Next's internal `Vary: rsc, ..., Accept-Encoding` so CDNs separate HTML vs Markdown.
+    const reqPath = (req.url || '/').split('?')[0];
+    const isNegotiablePage =
+      !reqPath.startsWith('/_next/') &&
+      !reqPath.startsWith('/api/') &&
+      !/\.(?:svg|png|jpe?g|webp|avif|ico|woff2?|css|js|xml|txt|json|yaml|yml|md|webmanifest)$/i.test(reqPath);
+    if (isNegotiablePage) {
+      const hasAcceptToken = (val) =>
+        /(?:^|,\s*)accept(?:\s*,|$)/i.test(Array.isArray(val) ? val.join(', ') : String(val || ''));
+      const withAcceptToken = (val) => {
+        const s = Array.isArray(val) ? val.join(', ') : String(val || '');
+        return hasAcceptToken(s) ? val : (s ? `${s}, Accept` : 'Accept');
+      };
+      const origSetHeader = res.setHeader.bind(res);
+      res.setHeader = function (name, value) {
+        if (String(name).toLowerCase() === 'vary') {
+          return origSetHeader(name, withAcceptToken(value));
+        }
+        return origSetHeader(name, value);
+      };
+    }
+
     // Trust client-IP headers from local loopback or private container/reverse-proxy
     // networks (Hostinger/LiteSpeed/CloudLinux/Docker RFC1918 & IPv6 local hops).
     // Direct public internet connections cannot use these private source addresses.

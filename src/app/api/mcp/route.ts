@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { siteConfig } from "@/config/site";
 import { tools } from "@/config/tools";
 import { countryCPMData } from "@/lib/cpm-data";
+import { GET as getLlmsTxt } from "@/app/llms.txt/route";
+import { GET as getAiContext } from "@/app/api/ai-context/route";
+import { GET as getMarkdown } from "@/app/api/markdown/route";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -740,6 +743,156 @@ export async function POST(request: NextRequest) {
               uri: `${baseUrl}/index.md`,
               name: "YouTube Tools Hub Markdown Homepage",
               mimeType: "text/markdown",
+            },
+          ],
+        },
+      },
+      { headers: CORS_HEADERS },
+    );
+  }
+
+  if (method === "resources/read") {
+    const uri = typeof params.uri === "string" ? params.uri.trim() : "";
+    if (!uri) {
+      return NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32602, message: "Missing required parameter: uri" },
+        },
+        { status: 400, headers: CORS_HEADERS },
+      );
+    }
+
+    let normalizedPath = uri;
+    if (uri.startsWith(baseUrl)) {
+      normalizedPath = uri.slice(baseUrl.length) || "/";
+    } else if (/^https?:\/\//i.test(uri)) {
+      try {
+        normalizedPath = new URL(uri).pathname;
+      } catch {
+        normalizedPath = uri;
+      }
+    }
+    if (!normalizedPath.startsWith("/")) {
+      normalizedPath = `/${normalizedPath}`;
+    }
+
+    if (normalizedPath === "/llms.txt") {
+      const res = await getLlmsTxt();
+      const text = await res.text();
+      return NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            contents: [
+              {
+                uri: `${baseUrl}/llms.txt`,
+                mimeType: "text/plain",
+                text,
+              },
+            ],
+          },
+        },
+        { headers: CORS_HEADERS },
+      );
+    }
+
+    if (normalizedPath === "/api/ai-context") {
+      const res = await getAiContext();
+      const text = await res.text();
+      return NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            contents: [
+              {
+                uri: `${baseUrl}/api/ai-context`,
+                mimeType: "application/json",
+                text,
+              },
+            ],
+          },
+        },
+        { headers: CORS_HEADERS },
+      );
+    }
+
+    if (normalizedPath === "/index.md" || normalizedPath === "/pricing.md") {
+      const targetPath = normalizedPath === "/pricing.md" ? "/pricing" : "/";
+      const mdReq = new NextRequest(
+        `${baseUrl}/api/markdown?path=${encodeURIComponent(targetPath)}`,
+      );
+      const res = await getMarkdown(mdReq);
+      const text = await res.text();
+      return NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            contents: [
+              {
+                uri: `${baseUrl}${normalizedPath}`,
+                mimeType: "text/markdown",
+                text,
+              },
+            ],
+          },
+        },
+        { headers: CORS_HEADERS },
+      );
+    }
+
+    return NextResponse.json(
+      {
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32602, message: `Resource not found: ${uri}` },
+      },
+      { status: 404, headers: CORS_HEADERS },
+    );
+  }
+
+  if (method === "prompts/get") {
+    const promptName = typeof params.name === "string" ? params.name.trim() : "";
+    if (promptName !== "youtube-seo-audit") {
+      return NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32602, message: `Unknown prompt: ${promptName}` },
+        },
+        { status: 404, headers: CORS_HEADERS },
+      );
+    }
+
+    const promptArgs =
+      params.arguments &&
+      typeof params.arguments === "object" &&
+      !Array.isArray(params.arguments)
+        ? (params.arguments as Record<string, unknown>)
+        : {};
+    const topic =
+      typeof promptArgs.topic === "string" && promptArgs.topic.trim()
+        ? promptArgs.topic.trim()
+        : "YouTube channel growth strategy";
+
+    return NextResponse.json(
+      {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          description:
+            "Generate a YouTube video title, tag, thumbnail, and monetization audit using YouTube Tools Hub benchmarks.",
+          messages: [
+            {
+              role: "user",
+              content: {
+                type: "text",
+                text: `Perform a YouTube packaging & SEO audit for "${topic}". Call optimize_title_and_tags to build high-CTR titles and keyword tags, check relevant country RPM rates with get_country_cpm_rates, and recommend relevant free browser tools from list_youtube_tools (https://www.youtubetoolshub.com/tools).`,
+              },
             },
           ],
         },

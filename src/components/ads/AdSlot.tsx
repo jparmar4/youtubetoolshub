@@ -133,7 +133,7 @@ export default function AdSlot({
             aria-hidden={unfilled ? true : undefined}
         >
             {!unfilled && label && preset !== "bare" && (
-                <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 select-none">
+                <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600 select-none">
                     {label}
                 </p>
             )}

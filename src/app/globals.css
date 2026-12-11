@@ -150,6 +150,15 @@
   background-size: 100% 100%, 40px 40px, 40px 40px;
 }
 
+.nebula-bg-surface {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(ellipse 65% 50% at 50% 0%, rgba(109, 40, 217, 0.05) 0px, transparent 65%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
 /* Precision financial & KPI numeric utility */
 .tabular-figures,
 .kpi-number,

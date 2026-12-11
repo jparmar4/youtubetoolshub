@@ -86,9 +86,9 @@ export default function CreatorFinanceWorkflowBar({
           <span className="px-2 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-extrabold uppercase tracking-wider">
             Creator Finance
           </span>
-          <h3 className="text-sm sm:text-base font-black text-slate-900 font-outfit">
+          <h2 className="text-sm sm:text-base font-black text-slate-900 font-outfit">
             Continue Your Creator Finance Workflow
-          </h3>
+          </h2>
         </div>
         <span className="text-[11px] font-semibold text-slate-600">
           Pre-filled with {formattedMonthly}/mo · {Math.round(views).toLocaleString("en-US")} views ({normalizedCountry})

@@ -12,7 +12,8 @@ import {
 } from "@/lib/seo-data";
 import { topicClusters } from "@/lib/topic-clusters";
 import { countryCPMData, isCountryEarningsIndexable } from "@/lib/cpm-data";
-import { INDEX_US_STATE_TAX_PAGES } from "@/config/index-policy";
+import { isUsStateTaxIndexable } from "@/config/index-policy";
+import { US_STATE_CREATOR_TAXES } from "@/data/usStateCreatorTaxes";
 import { COMPETITOR_ALTERNATIVES } from "@/data/competitorAlternatives";
 
 export const dynamic = "force-static";
@@ -116,7 +117,9 @@ YouTube payout data.
 - Algorithm guide: ${baseUrl}/resources/youtube-algorithm-guide
 - Creator glossary: ${baseUrl}/resources/youtube-glossary (${glossaryTerms.length} terms defined as direct answers)
 - Competitor alternatives hub (${COMPETITOR_ALTERNATIVES.length} switchers): ${baseUrl}/alternatives
-${COMPETITOR_ALTERNATIVES.map((alt) => `  - Free ${alt.competitorName} alternative: ${baseUrl}/alternatives/${alt.slug}`).join("\n")}${INDEX_US_STATE_TAX_PAGES ? `\n- Top US State Creator Tax Calculators:\n  - California: ${baseUrl}/tools/creator-tax-calculator/california\n  - Texas: ${baseUrl}/tools/creator-tax-calculator/texas\n  - Florida: ${baseUrl}/tools/creator-tax-calculator/florida\n  - New York: ${baseUrl}/tools/creator-tax-calculator/new-york\n  - Washington: ${baseUrl}/tools/creator-tax-calculator/washington\n  - Washington, D.C.: ${baseUrl}/tools/creator-tax-calculator/washington-dc` : ""}
+${COMPETITOR_ALTERNATIVES.map((alt) => `  - Free ${alt.competitorName} alternative: ${baseUrl}/alternatives/${alt.slug}`).join("\n")}
+- Top Indexed US State Creator Tax Calculators:
+${US_STATE_CREATOR_TAXES.filter((s) => isUsStateTaxIndexable(s.slug)).map((s) => `  - ${s.stateName}: ${baseUrl}/tools/creator-tax-calculator/${s.slug}`).join("\n")}
 - High-CPC Q4 & Creator Finance Guides (2026):
   - Q4 & Black Friday CPM/RPM surge data: ${baseUrl}/blog/youtube-q4-cpm-rpm-surge-2026-black-friday-data
   - Creator business banking & tax credit cards: ${baseUrl}/blog/youtube-creator-business-bank-account-credit-cards-2026
@@ -284,6 +287,11 @@ AI structured data: ${baseUrl}/api/ai-context
 
 - [llms-full.txt](${baseUrl}/llms-full.txt): Expanded AI context with tool and article detail
 - [Markdown Homepage](${baseUrl}/index.md): Clean Markdown representation of the homepage
+- [Agent Skill Instructions](${baseUrl}/SKILL.md): Concise agent playbook for YouTube Tools Hub MCP & APIs
+- [Public API Docs](${baseUrl}/api-docs): Human & machine API reference documentation
+- [OpenAPI 3.0 Spec (JSON)](${baseUrl}/openapi.json): Machine-readable OpenAPI JSON specification
+- [OpenAPI 3.0 Spec (YAML)](${baseUrl}/.well-known/openapi.yaml): Machine-readable OpenAPI YAML specification
+- [AI Capabilities Catalog](${baseUrl}/.well-known/ai-catalog.json): Machine-readable catalog of tools, datasets, and endpoints
 - [MCP Server Card](${baseUrl}/.well-known/mcp/server-card.json): SEP-1649 Model Context Protocol Server Card
 - [MCP Endpoint](${baseUrl}/api/mcp): Model Context Protocol JSON-RPC 2.0 endpoint
 - [Knowledge graph JSON-LD](${baseUrl}/knowledge-graph.jsonld)

@@ -630,6 +630,246 @@ export const COMPETITOR_ALTERNATIVES: CompetitorAlternative[] = [
       },
     ],
   },
+  {
+    slug: "thumbnailtest-free-alternative",
+    competitorName: "ThumbnailTest",
+    pageTitle: "Free ThumbnailTest Alternative (2026): 3-Way Packaging Preview",
+    metaDescription:
+      "Compare YouTube Tools Hub vs ThumbnailTest ($29–$60/mo). Run free 3-way feed packaging checks, 168px glance audits, and title tests in browser.",
+    h1: "The Best Free ThumbnailTest Alternative in 2026",
+    heroSubtitle:
+      "Preview 3 thumbnail and title variations inside realistic YouTube home and suggested feeds, run a 168px mobile legibility critique, and pair natively with YouTube Studio Test & Compare for $0.",
+    competitorStartingPrice: "$29 – $60/mo (Pro / Agency)",
+    competitorAnnualCost: "$348 – $720 / year",
+    ytToolsHubCost: "$0 Forever (Core Tools)",
+    annualSavingsLabel: "Save $348 – $720 / year",
+    embeddedToolSlug: "ab-packaging-studio",
+    embeddedToolTitle: "3-Way Test & Compare Packaging Studio",
+    verdictSummary:
+      "ThumbnailTest automates post-publish live thumbnail rotation tests via YouTube Studio API tokens ($29–$60/mo). However, now that YouTube Studio includes native 'Test & Compare' natively for creators, paying $348–$720/year just to preview packaging before upload is unnecessary. YouTube Tools Hub handles pre-publish 3-way feed previews, 168px mobile vision audits, and AI thumbnail generation free with zero OAuth.",
+    comparisonRows: [
+      {
+        feature: "Annual Subscription Cost",
+        ytToolsHubValue: "$0 / year (Core Suite)",
+        competitorValue: "$348 – $720 / year",
+        winner: "ytToolsHub",
+      },
+      {
+        feature: "3-Way Home & Sidebar Feed Simulator",
+        ytToolsHubValue: "Included Free (Dark & Light Feeds)",
+        competitorValue: "Paid Workspace ($29/mo+)",
+        winner: "ytToolsHub",
+      },
+      {
+        feature: "168px Mobile Glance & Title Overlap Audit",
+        ytToolsHubValue: "Included Free (AI Vision Critique)",
+        competitorValue: "Basic Preview Only",
+        winner: "ytToolsHub",
+      },
+      {
+        feature: "YouTube Channel OAuth Requirement",
+        ytToolsHubValue: "Zero OAuth Tokens Required",
+        competitorValue: "Requires Studio Write Access for Swaps",
+        winner: "ytToolsHub",
+      },
+      {
+        feature: "Post-Publish Hourly Impression Rotation",
+        ytToolsHubValue: "Pair with Free YouTube Studio Test & Compare",
+        competitorValue: "Automated Legacy A/B Rotation",
+        winner: "competitor",
+      },
+    ],
+    bestForYtToolsHub: [
+      "Creators using YouTube Studio's free built-in Test & Compare who want fast pre-upload packaging audits.",
+      "Thumbnail designers checking text readability at 168px mobile feed width before exporting final PNGs.",
+      "Channels protecting Brand Account security by keeping all SEO and packaging workflows OAuth-free.",
+    ],
+    bestForCompetitor: [
+      "Agencies wanting scheduled post-publish hourly swap reports across older catalog videos.",
+    ],
+    faqs: [
+      {
+        question: "Do creators still need paid A/B thumbnail rotation SaaS in 2026?",
+        answer:
+          "For live CTR testing, YouTube Studio's built-in Test & Compare feature runs free three-way native impression splits without third-party API fees. Pre-publish browser tools verify contrast and feed fit before upload.",
+      },
+      {
+        question: "How does YouTube Tools Hub test thumbnails before publishing?",
+        answer:
+          "Use our 3-Way Packaging Studio to drop three thumbnail candidates and titles side-by-side inside simulated desktop and mobile YouTube feeds, then run the 168px Vision Critique check.",
+      },
+      {
+        question: "How much money does switching from ThumbnailTest save?",
+        answer:
+          "Replacing a $29–$60/month subscription with free browser packaging tools plus native YouTube Studio Test & Compare saves $348 to $720 per year.",
+      },
+      {
+        question: "Does YouTube Tools Hub ask for channel permissions?",
+        answer:
+          "No. You can test local PNG/JPG/WebP mockups and video URLs directly in your browser without signing into Google.",
+      },
+    ],
+  },
+  {
+    slug: "rapidtags-free-alternative",
+    competitorName: "Rapidtags",
+    pageTitle: "Best Rapidtags Alternative (2026) — Full YouTube SEO & Tags",
+    metaDescription:
+      "Compare YouTube Tools Hub vs Rapidtags. Generate YouTube tags, CTR titles, descriptions, and transcript keywords in one browser toolkit—no login.",
+    h1: "A Complete Free Rapidtags Alternative for 2026",
+    heroSubtitle:
+      "Rapidtags gives you basic tags—then leaves you stranded for titles, descriptions, spoken transcript keywords, and revenue modeling. Build an entire YouTube launch workflow in one free workspace.",
+    competitorStartingPrice: "$0 (Single Tag Tool)",
+    competitorAnnualCost: "$0 (No Packaging or Revenue Tools)",
+    ytToolsHubCost: "$0 Forever (Full Suite)",
+    annualSavingsLabel: "Full SEO + Packaging + RPM Workflow",
+    embeddedToolSlug: "youtube-tag-generator",
+    embeddedToolTitle: "Free YouTube SEO Tag Generator & Extractor",
+    verdictSummary:
+      "Rapidtags is well known as a lightweight single-purpose YouTube tag generator. Yet YouTube Studio explicitly treats video tags primarily as spelling helpers while leaning on titles, descriptions, spoken transcripts, and packaging CTR for ranking. YouTube Tools Hub pairs tag generation and competitor tag extraction with AI titles, timestamps, transcript keyword mining, and 52-country RPM calculators in one browser suite.",
+    comparisonRows: [
+      {
+        feature: "500-Char Tag Generation & Competitor Extraction",
+        ytToolsHubValue: "Included Free (Generator + Extractor)",
+        competitorValue: "Basic Tag Generator Only",
+        winner: "ytToolsHub",
+      },
+      {
+        feature: "Titles, Descriptions, Hashtags & Chapters",
+        ytToolsHubValue: "All Included in Unified Studio",
+        competitorValue: "Not Included",
+        winner: "ytToolsHub",
+      },
+      {
+        feature: "Spoken Transcript Keyword Mining",
+        ytToolsHubValue: "Included Free (Transcript Downloader)",
+        competitorValue: "Not Included",
+        winner: "ytToolsHub",
+      },
+      {
+        feature: "Country CPM/RPM & Sponsorship Calculators",
+        ytToolsHubValue: "52 Countries + Niche Multipliers",
+        competitorValue: "Not Included",
+        winner: "ytToolsHub",
+      },
+      {
+        feature: "Minimal Single-Box Tag Lookup Speed",
+        ytToolsHubValue: "Instant Lookup (1-Click Copy)",
+        competitorValue: "Focused Single-Function Page",
+        winner: "competitor",
+      },
+    ],
+    bestForYtToolsHub: [
+      "Creators preparing complete upload metadata (titles, descriptions, chapters, tags, hashtags) in one workflow.",
+      "Channels researching both competitor video tags and top-ranking video transcripts.",
+      "Youtubers optimizing high-RPM Tier-1 topics rather than relying on tags alone.",
+    ],
+    bestForCompetitor: [
+      "Quick one-off keyword list copy when you do not need title, packaging, or monetization workflows.",
+    ],
+    faqs: [
+      {
+        question: "Do YouTube tags still help rankings in 2026?",
+        answer:
+          "YouTube tags carry minimal weight compared to video titles, thumbnails, and spoken transcripts, helping mainly with common misspellings and topic disambiguation within the 500-character limit.",
+      },
+      {
+        question: "What makes YouTube Tools Hub a stronger Rapidtags alternative?",
+        answer:
+          "Alongside one-click 500-character tags and competitor tag extraction, you get AI title variations, description builders, chapter generators, and RPM calculators on the same site.",
+      },
+      {
+        question: "Can I extract existing tags from competitor YouTube videos?",
+        answer:
+          "Yes. Use our YouTube Tag Extractor right in your browser by pasting any public watch or Shorts URL—no extension required.",
+      },
+      {
+        question: "Do I need an account to copy tags?",
+        answer:
+          "No signup or credit card is needed for tag generation, tag extraction, or copy-to-clipboard actions.",
+      },
+    ],
+  },
+  {
+    slug: "subscribr-free-alternative",
+    competitorName: "Subscribr",
+    pageTitle: "Free Subscribr Alternative (2026): Script Hooks & Retention",
+    metaDescription:
+      "Switch from Subscribr ($29–$59/mo) to free YouTube script hooks, first-30s retention audits, and outlier idea generation directly in your browser.",
+    h1: "The Best Free Subscribr Alternative in 2026",
+    heroSubtitle:
+      "Craft retention-focused openings, audit your title-to-hook alignment in 30 seconds, and extract winning video formats without paying $29–$59/month for Subscribr.",
+    competitorStartingPrice: "$29 – $59/mo",
+    competitorAnnualCost: "$348 – $708 / year",
+    ytToolsHubCost: "$0 Forever (Core Tools)",
+    annualSavingsLabel: "Save $348 – $708 / year",
+    embeddedToolSlug: "youtube-intro-script-generator",
+    embeddedToolTitle: "Free YouTube Intro & Script Hook Generator",
+    verdictSummary:
+      "Subscribr streamlines research-to-draft YouTube scriptwriting by pulling video transcripts and training on channel voice profiles ($29–$59/mo). For creators who prefer full editorial control over their voice while keeping overhead at $0, YouTube Tools Hub pairs intro script generators, First 30s Hook & Promise audits, transcript extractors, and outlier scanners for free.",
+    comparisonRows: [
+      {
+        feature: "Annual Software Cost",
+        ytToolsHubValue: "$0 / year (Core Suite)",
+        competitorValue: "$348 – $708 / year",
+        winner: "ytToolsHub",
+      },
+      {
+        feature: "Intro Hook Generation & First 30s Audit",
+        ytToolsHubValue: "Script Generator + Hook Auditor Free",
+        competitorValue: "Included ($29/mo+)",
+        winner: "ytToolsHub",
+      },
+      {
+        feature: "Competitor Transcript Extraction",
+        ytToolsHubValue: "Unlimited Free Plaintext & SRT Export",
+        competitorValue: "Credit-Metered Research Runs",
+        winner: "ytToolsHub",
+      },
+      {
+        feature: "Outlier Validation & Packaging Checks",
+        ytToolsHubValue: "Outlier Scanner + 3-Way Packaging",
+        competitorValue: "Script Ideation Focus Only",
+        winner: "ytToolsHub",
+      },
+      {
+        feature: "Persistent Multi-Project Voice RAG Library",
+        ytToolsHubValue: "Prompt-Guided Per-Video Tone",
+        competitorValue: "Saved Channel Voice Profiles",
+        winner: "competitor",
+      },
+    ],
+    bestForYtToolsHub: [
+      "Independent creators who write in their own natural voice and only want sharp hooks, outlines, and transcript research.",
+      "Channels bootstrapping production who would rather spend $350–$700/yr on audio gear or editing than writing subscriptions.",
+      "Writers combining packaging verification (title + thumbnail + intro alignment) before filming.",
+    ],
+    bestForCompetitor: [
+      "Full-time scriptwriting agencies managing voice templates for five or more ghostwritten channels simultaneously.",
+    ],
+    faqs: [
+      {
+        question: "How can I audit my YouTube script hook for free like Subscribr?",
+        answer:
+          "Paste your planned video title and opening 75 words into our First 30s Hook & Promise Auditor alongside our Intro Script Generator to ensure viewers get instant payoff matching the thumbnail promise.",
+      },
+      {
+        question: "Can I study winning competitor scripts without Subscribr?",
+        answer:
+          "Yes. Export plain-text transcripts cleanly with our YouTube Transcript Downloader, highlight pacing pivots, and spot topic gaps.",
+      },
+      {
+        question: "How much does switching from Subscribr save creators annually?",
+        answer:
+          "You save roughly $348 to $708 per year compared to recurring script SaaS plans while keeping ownership of your channel workflow.",
+      },
+      {
+        question: "Does YouTube Tools Hub limit transcript downloads with a credit paywall?",
+        answer:
+          "No—core transcript export and intro hook tools remain freely accessible directly in your web browser.",
+      },
+    ],
+  },
 ];
 
 export function getCompetitorAlternativeBySlug(

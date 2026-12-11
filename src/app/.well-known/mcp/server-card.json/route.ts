@@ -306,7 +306,7 @@ export async function GET() {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control":
         "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
-      "X-Robots-Tag": "index, follow, noarchive",
+      "X-Robots-Tag": "noindex, follow",
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
     },

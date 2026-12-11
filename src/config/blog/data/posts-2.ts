@@ -817,13 +817,13 @@ I've spent time testing ten of the most widely used AI scriptwriting tools avail
 
 > [!IMPORTANT]
 > **Quick Answer — Best AI Scriptwriting Tools for YouTube in 2026:**
-> The best AI video scriptwriting tool depends on budget and workflow. For **$0 with no signup**, [YouTube Tools Hub's AI Script Generator](/tools/youtube-script-generator) drafts YouTube-structured hooks, outlines, and talking points directly in the browser. Paid suites like **ChatGPT Plus ($20/mo)**, **Jasper AI ($49/mo)**, and **Descript ($24/mo)** add custom brand voices and timeline editing.
+> The best AI video scriptwriting tool depends on budget and workflow. For **$0 with no signup**, [YouTube Tools Hub's AI Script Generator](/tools/youtube-intro-script-generator) drafts YouTube-structured hooks, outlines, and talking points directly in the browser. Paid suites like **ChatGPT Plus ($20/mo)**, **Jasper AI ($49/mo)**, and **Descript ($24/mo)** add custom brand voices and timeline editing.
 
 ### 2026 AI Video Scriptwriting Tools: Pricing & Comparison
 
 | Tool | Free Plan (2026) | Paid Starting Price | Signup Required? | Best For |
 |---|---|---|---|---|
-| **[YouTube Tools Hub](/tools/youtube-script-generator)** | **$0 (Browser-based)** | Optional Pro ($6/mo) | **No** | Fast $0 YouTube hooks, outlines & scripts with zero login |
+| **[YouTube Tools Hub](/tools/youtube-intro-script-generator)** | **$0 (Browser-based)** | Optional Pro ($6/mo) | **No** | Fast $0 YouTube hooks, outlines & scripts with zero login |
 | **ChatGPT (GPT-4o)** | $0 (rate-limited) | $20/mo (Plus) | Yes | Most flexible custom prompting & tone control |
 | **Jasper AI** | 7-day trial | $49/mo (Creator) | Yes | High-volume teams needing strict brand voice |
 | **Copy.ai** | $0 (2,000 words/mo) | $49/mo (Starter) | Yes | Short-form Shorts hooks & intro variations |

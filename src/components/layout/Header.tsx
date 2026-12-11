@@ -307,14 +307,13 @@ function Header() {
                     <button
                       type="button"
                       onClick={() => setIsCommandOpen(true)}
-                      aria-label="Search tools (Command K)"
                       className="h-9 inline-flex items-center gap-2 px-2.5 sm:px-3 rounded-full bg-slate-50 hover:bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-medium transition-colors cursor-pointer shadow-2xs sm:w-44 lg:w-48 group shrink-0"
                     >
-                      <FaSearch aria-hidden="true" className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-slate-500 group-hover:text-purple-700 transition-colors shrink-0" />
-                      <span className="hidden sm:inline truncate text-slate-500 text-left flex-1">
-                        Search...
+                      <FaSearch aria-hidden="true" className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-slate-600 group-hover:text-purple-700 transition-colors shrink-0" />
+                      <span className="sr-only sm:not-sr-only sm:inline truncate text-slate-600 text-left flex-1">
+                        Search tools
                       </span>
-                      <kbd aria-hidden="true" className="hidden sm:inline-flex items-center text-[11px] font-bold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded shrink-0">
+                      <kbd aria-hidden="true" className="hidden sm:inline-flex items-center text-[11px] font-bold text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded shrink-0">
                         ⌘K
                       </kbd>
                     </button>

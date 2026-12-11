@@ -120,7 +120,7 @@ export default function PricingClient() {
                                     }`}
                             >
                                 Yearly
-                                <span className="ml-2 text-xs bg-emerald-600 text-white px-2 py-0.5 rounded-full">
+                                <span className="ml-2 text-xs bg-emerald-700 text-white px-2 py-0.5 rounded-full">
                                     Save 17%
                                 </span>
                             </button>

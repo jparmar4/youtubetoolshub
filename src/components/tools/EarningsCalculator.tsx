@@ -458,7 +458,7 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                   onClick={() => handleNicheMultiplier(n.id, n.factor)}
                   className={`cursor-pointer px-2.5 py-1 text-xs font-semibold rounded-lg border transition-all ${
                     nicheId === n.id
-                      ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                      ? "bg-emerald-700 text-white border-emerald-700 shadow-xs"
                       : "bg-white border-slate-200 text-slate-700 hover:border-emerald-400 hover:bg-emerald-50"
                   }`}
                 >

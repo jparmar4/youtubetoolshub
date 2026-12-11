@@ -304,7 +304,7 @@ Audited with: https://www.youtubetoolshub.com/tools/youtube-adsense-fee-calculat
                   <button
                     type="button"
                     onClick={handleCopyBreakdown}
-                    className="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-md shadow-emerald-600/30"
+                    className="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white transition-all shadow-md shadow-emerald-600/30"
                   >
                     {copied ? (
                       <>

@@ -795,7 +795,9 @@ export function processContent(
                                 <tr>
                                     {headers.map((header, i) => (
                                         <th scope="col" key={i}>
-                                            {parseInlineMarkdown(header, `th-${key}-${i}`, false)}
+                                            {header
+                                                ? parseInlineMarkdown(header, `th-${key}-${i}`, false)
+                                                : <span className="sr-only">{i === 0 ? "Metric" : `Column ${i + 1}`}</span>}
                                         </th>
                                     ))}
                                 </tr>
