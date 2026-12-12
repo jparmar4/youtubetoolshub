@@ -212,7 +212,7 @@ export default function Footer() {
             <p className="text-slate-500 text-sm">
               © <CurrentYear /> {siteConfig.name}. All rights reserved.
             </p>
-            <nav aria-label="Site languages" className="flex items-center gap-3 text-xs font-semibold">
+            <nav aria-label="Site languages" className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs font-semibold">
               <Link href="/" hrefLang="en" className="text-slate-400 hover:text-white transition-colors">
                 English
               </Link>
@@ -223,6 +223,18 @@ export default function Footer() {
               <span className="text-slate-700" aria-hidden="true">·</span>
               <Link href="/pt" hrefLang="pt" lang="pt" className="text-slate-400 hover:text-white transition-colors">
                 Português
+              </Link>
+              <span className="text-slate-700" aria-hidden="true">·</span>
+              <Link href="/de" hrefLang="de" lang="de" className="text-slate-400 hover:text-white transition-colors">
+                Deutsch
+              </Link>
+              <span className="text-slate-700" aria-hidden="true">·</span>
+              <Link href="/fr" hrefLang="fr" lang="fr" className="text-slate-400 hover:text-white transition-colors">
+                Français
+              </Link>
+              <span className="text-slate-700" aria-hidden="true">·</span>
+              <Link href="/hi" hrefLang="hi" lang="hi" className="text-slate-400 hover:text-white transition-colors">
+                हिन्दी
               </Link>
             </nav>
             <p className="text-slate-400 text-sm flex items-center gap-1">

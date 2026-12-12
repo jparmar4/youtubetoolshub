@@ -148,6 +148,44 @@ export default async function LocalizedCpmRatesPage({
   };
   const graph = combineSchemasToGraph(faqSchema, breadcrumbSchema, datasetSchema);
 
+  const ui = {
+    es: {
+      simTitle: "Simula los ingresos de tu canal por país",
+      simDesc: "Abre nuestra calculadora gratuita e introduce tus vistas o @handle.",
+      openCalc: "Abrir Calculadora",
+      faqHeading: "Preguntas Frecuentes",
+      recLabel: "Recomendado para creadores",
+    },
+    pt: {
+      simTitle: "Simule a receita do seu canal por país",
+      simDesc: "Abra nossa calculadora gratuita e digite suas views ou @handle.",
+      openCalc: "Abrir Calculadora",
+      faqHeading: "Perguntas Frequentes",
+      recLabel: "Recomendado para criadores",
+    },
+    de: {
+      simTitle: "Berechne die Einnahmen deines Kanals pro Land",
+      simDesc: "Öffne unseren kostenlosen Rechner und gib Aufrufe oder @Handle ein.",
+      openCalc: "Rechner öffnen",
+      faqHeading: "Häufig gestellte Fragen",
+      recLabel: "Empfohlen für Creator",
+    },
+    fr: {
+      simTitle: "Simulez les revenus de votre chaîne par pays",
+      simDesc: "Ouvrez le calculateur gratuit et saisissez vos vues ou votre @handle.",
+      openCalc: "Ouvrir le Calculateur",
+      faqHeading: "Questions Fréquentes",
+      recLabel: "Recommandé pour les créateurs",
+    },
+    hi: {
+      simTitle: "अपने चैनल की देश-अनुसार कमाई कैलकुलेट करें",
+      simDesc: "हमारा मुफ़्त कैलकुलेटर खोलें और views या @handle से कमाई देखें।",
+      openCalc: "कैलकुलेटर खोलें",
+      faqHeading: "अक्सर पूछे जाने वाले सवाल (FAQ)",
+      recLabel: "क्रिएटर्स के लिए उपयोगी",
+    },
+  }[lang];
+
   return (
     <>
       <LocaleDocumentSync lang={hub.htmlLang} />
@@ -227,14 +265,10 @@ export default async function LocalizedCpmRatesPage({
               </div>
               <div>
                 <h2 className="text-xl font-black text-slate-900 font-outfit">
-                  {lang === "es"
-                    ? "Simula los ingresos de tu canal por país"
-                    : "Simule a receita do seu canal por país"}
+                  {ui.simTitle}
                 </h2>
                 <p className="text-sm text-slate-600 mt-1">
-                  {lang === "es"
-                    ? "Abre nuestra calculadora gratuita e introduce tus vistas o @handle."
-                    : "Abra nossa calculadora gratuita e digite suas views ou @handle."}
+                  {ui.simDesc}
                 </p>
               </div>
             </div>
@@ -242,9 +276,7 @@ export default async function LocalizedCpmRatesPage({
               href={`/${lang}/tools/youtube-earnings-calculator`}
               className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold shrink-0 transition-colors"
             >
-              <span>
-                {lang === "es" ? "Abrir Calculadora" : "Abrir Calculadora"}
-              </span>
+              <span>{ui.openCalc}</span>
               <FaArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </aside>
@@ -268,7 +300,7 @@ export default async function LocalizedCpmRatesPage({
 
           <section data-speakable>
             <h2 className="text-2xl font-black text-slate-900 mb-5 font-outfit">
-              {lang === "es" ? "Preguntas Frecuentes" : "Perguntas Frequentes"}
+              {ui.faqHeading}
             </h2>
             <FaqAccordion items={cfg.faqs} headingLevel="h3" />
           </section>
@@ -276,7 +308,7 @@ export default async function LocalizedCpmRatesPage({
           <AdSlot
             slot={AD_SLOTS.MULTIPLEX}
             preset="multiplex"
-            label={lang === "es" ? "Recomendado para creadores" : "Recomendado para criadores"}
+            label={ui.recLabel}
           />
         </div>
       </div>

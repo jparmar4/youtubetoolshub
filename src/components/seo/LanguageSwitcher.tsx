@@ -12,6 +12,9 @@ const LOCALES: Array<{ code: "en" | WaveLocale; label: string; shortLabel: strin
   { code: "en", label: "English", shortLabel: "EN" },
   { code: "es", label: "Español", shortLabel: "ES" },
   { code: "pt", label: "Português", shortLabel: "PT" },
+  { code: "de", label: "Deutsch", shortLabel: "DE" },
+  { code: "fr", label: "Français", shortLabel: "FR" },
+  { code: "hi", label: "हिन्दी", shortLabel: "HI" },
 ];
 
 function buildHref(basePath: string, code: "en" | WaveLocale): string {

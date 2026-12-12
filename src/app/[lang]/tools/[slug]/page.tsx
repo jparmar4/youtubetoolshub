@@ -135,6 +135,54 @@ export default async function LocalizedToolPage({
   };
   const graph = combineSchemasToGraph(softwareSchema, faqSchema, breadcrumbSchema);
 
+  const ui = {
+    es: {
+      freeNoPass: "100 % Gratis · Sin contraseña",
+      cpmCta: "Ver Tabla CPM 2026 →",
+      faqHeading: "Preguntas Frecuentes",
+      helpfulTitle: "¿Te resultó útil esta herramienta?",
+      helpfulDesc: "Compártela con otros creadores o vuelve a la versión en inglés.",
+      moreTools: "Más herramientas en español",
+      seeAll: "Ver todas →",
+    },
+    pt: {
+      freeNoPass: "100 % Grátis · Sem senha",
+      cpmCta: "Ver Tabela CPM 2026 →",
+      faqHeading: "Perguntas Frequentes",
+      helpfulTitle: "Esta ferramenta foi útil?",
+      helpfulDesc: "Compartilhe com outros criadores ou acesse a versão em inglês.",
+      moreTools: "Mais ferramentas em português",
+      seeAll: "Ver todas →",
+    },
+    de: {
+      freeNoPass: "100 % Gratis · Ohne Passwort",
+      cpmCta: "CPM-Tabelle 2026 →",
+      faqHeading: "Häufig gestellte Fragen",
+      helpfulTitle: "War dieses Tool hilfreich?",
+      helpfulDesc: "Teile es mit Creatorn oder wechsle zur englischen Vollversion.",
+      moreTools: "Weitere Tools auf Deutsch",
+      seeAll: "Alle ansehen →",
+    },
+    fr: {
+      freeNoPass: "100 % Gratuit · Sans mot de passe",
+      cpmCta: "Tableau CPM 2026 →",
+      faqHeading: "Questions Fréquentes",
+      helpfulTitle: "Cet outil vous a aidé ?",
+      helpfulDesc: "Partagez-le avec d’autres créateurs ou accédez à la version anglaise.",
+      moreTools: "Autres outils en français",
+      seeAll: "Tout voir →",
+    },
+    hi: {
+      freeNoPass: "100% मुफ़्त · बिना पासवर्ड",
+      cpmCta: "CPM टेबल 2026 देखें →",
+      faqHeading: "अक्सर पूछे जाने वाले सवाल (FAQ)",
+      helpfulTitle: "क्या यह टूल आपके काम आया?",
+      helpfulDesc: "अन्य क्रिएटर्स के साथ शेयर करें या इंग्लिश वर्ज़न देखें।",
+      moreTools: "अन्य हिंदी YouTube टूल्स",
+      seeAll: "सभी देखें →",
+    },
+  }[lang];
+
   return (
     <>
       <LocaleDocumentSync lang={hub.htmlLang} />
@@ -192,19 +240,13 @@ export default async function LocalizedToolPage({
           <div className="mt-5 pt-4 border-t border-slate-200/80 flex flex-wrap items-center gap-2.5 text-xs">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 border border-purple-200/80 text-purple-700 font-bold shadow-2xs">
               <FaLock className="w-3 h-3 shrink-0" aria-hidden="true" />
-              <span>
-                {lang === "es"
-                  ? "100 % Gratis · Sin contraseña"
-                  : "100 % Grátis · Sem senha"}
-              </span>
+              <span>{ui.freeNoPass}</span>
             </span>
             <Link
               href={`/${lang}/resources/youtube-cpm-rates`}
               className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 font-bold hover:bg-emerald-100 transition-colors"
             >
-              <span>
-                {lang === "es" ? "Ver Tabla CPM 2026 →" : "Ver Tabela CPM 2026 →"}
-              </span>
+              <span>{ui.cpmCta}</span>
             </Link>
           </div>
         }
@@ -212,11 +254,7 @@ export default async function LocalizedToolPage({
         consoleBadge={localized.consoleBadge}
         workspace={<ToolComponentRenderer slug={baseTool.slug} />}
         faqs={localized.faqs}
-        faqHeading={
-          lang === "es"
-            ? "Preguntas Frecuentes"
-            : "Perguntas Frequentes"
-        }
+        faqHeading={ui.faqHeading}
         sidebarSlug={baseTool.slug}
         afterFaqSlot={
           <AdSectionIgnore>
@@ -224,14 +262,10 @@ export default async function LocalizedToolPage({
               <div className="card-3d rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>
                   <p className="text-slate-900 font-extrabold">
-                    {lang === "es"
-                      ? "¿Te resultó útil esta herramienta?"
-                      : "Esta ferramenta foi útil?"}
+                    {ui.helpfulTitle}
                   </p>
                   <p className="text-xs text-slate-600">
-                    {lang === "es"
-                      ? "Compártela con otros creadores o vuelve a la versión en inglés."
-                      : "Compartilhe com outros criadores ou acesse a versão em inglês."}
+                    {ui.helpfulDesc}
                   </p>
                 </div>
                 <ShareButtons
@@ -245,15 +279,13 @@ export default async function LocalizedToolPage({
               <div className="card-3d rounded-3xl p-6 sm:p-8">
                 <div className="flex items-center justify-between gap-3 mb-5">
                   <h2 className="text-xl font-black text-slate-900 font-outfit">
-                    {lang === "es"
-                      ? "Más herramientas en español"
-                      : "Mais ferramentas em português"}
+                    {ui.moreTools}
                   </h2>
                   <Link
                     href={`/${lang}`}
                     className="text-xs font-extrabold text-purple-700 hover:text-purple-900"
                   >
-                    {lang === "es" ? "Ver todas →" : "Ver todas →"}
+                    {ui.seeAll}
                   </Link>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

@@ -246,10 +246,9 @@ function withOptionalNoIndex(
     // follow allowed so link equity can still pass from app/search UI
     response.headers.set("X-Robots-Tag", "noindex, follow");
   }
-  if (pathname === "/es" || pathname.startsWith("/es/")) {
-    response.headers.set("Content-Language", "es");
-  } else if (pathname === "/pt" || pathname.startsWith("/pt/")) {
-    response.headers.set("Content-Language", "pt");
+  const localeMatch = pathname.match(/^\/(es|pt|de|fr|hi)(?:\/|$)/);
+  if (localeMatch) {
+    response.headers.set("Content-Language", localeMatch[1]);
   }
   return response;
 }

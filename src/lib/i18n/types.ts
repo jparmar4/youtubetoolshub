@@ -1,4 +1,4 @@
-export type WaveLocale = "es" | "pt";
+export type WaveLocale = "es" | "pt" | "de" | "fr" | "hi";
 
 export interface LocalizedFaqItem {
   question: string;
@@ -32,8 +32,8 @@ export interface LocalizedToolContent {
 
 export interface LocalizedHubConfig {
   locale: WaveLocale;
-  htmlLang: "es" | "pt";
-  ogLocale: "es_ES" | "pt_BR";
+  htmlLang: "es" | "pt" | "de" | "fr" | "hi";
+  ogLocale: "es_ES" | "pt_BR" | "de_DE" | "fr_FR" | "hi_IN";
   label: string;
   seoTitle: string;
   seoDescription: string;
@@ -59,7 +59,7 @@ export interface LocalizedHubConfig {
 
 export interface LocalizedCpmPageConfig {
   locale: WaveLocale;
-  ogLocale: "es_ES" | "pt_BR";
+  ogLocale: "es_ES" | "pt_BR" | "de_DE" | "fr_FR" | "hi_IN";
   seoTitle: string;
   seoDescription: string;
   badge: string;

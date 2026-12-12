@@ -1,7 +1,7 @@
 import { countryCPMData } from "@/lib/cpm-data";
-import type { LocalizedCpmPageConfig, LocalizedHubConfig, WaveLocale } from "./types";
+import type { LocalizedCpmPageConfig, LocalizedHubConfig } from "./types";
 
-export const WAVE1_HUB_CONFIG: Record<WaveLocale, LocalizedHubConfig> = {
+export const WAVE1_HUB_CONFIG: Record<"es" | "pt", LocalizedHubConfig> = {
   es: {
     locale: "es",
     htmlLang: "es",
@@ -130,7 +130,7 @@ export const WAVE1_HUB_CONFIG: Record<WaveLocale, LocalizedHubConfig> = {
   },
 };
 
-export const WAVE1_CPM_CONFIG: Record<WaveLocale, LocalizedCpmPageConfig> = {
+export const WAVE1_CPM_CONFIG: Record<"es" | "pt", LocalizedCpmPageConfig> = {
   es: {
     locale: "es",
     ogLocale: "es_ES",

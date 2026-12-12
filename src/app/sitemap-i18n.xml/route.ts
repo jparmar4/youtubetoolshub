@@ -4,10 +4,11 @@ import {
   SUPPORTED_WAVE_LOCALES,
   WAVE1_BASE_PATHS,
 } from "@/lib/i18n-wave1";
+import type { WaveLocale } from "@/lib/i18n/types";
 
 export const dynamic = "force-static";
 
-function toAbsUrl(locale: "en" | "es" | "pt", basePath: string): string {
+function toAbsUrl(locale: "en" | WaveLocale, basePath: string): string {
   const clean = basePath === "/" ? "" : basePath;
   if (locale === "en") return clean ? `${siteConfig.url}${clean}` : siteConfig.url;
   return `${siteConfig.url}/${locale}${clean}`;
@@ -30,18 +31,21 @@ export async function GET() {
     for (const basePath of WAVE1_BASE_PATHS) {
       const locUrl = toAbsUrl(locale, basePath);
       const enUrl = toAbsUrl("en", basePath);
-      const esUrl = toAbsUrl("es", basePath);
-      const ptUrl = toAbsUrl("pt", basePath);
+      const altLinks = [
+        `    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(enUrl)}" />`,
+        ...SUPPORTED_WAVE_LOCALES.map(
+          (altLocale) =>
+            `    <xhtml:link rel="alternate" hreflang="${altLocale}" href="${escapeXml(toAbsUrl(altLocale, basePath))}" />`,
+        ),
+        `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(enUrl)}" />`,
+      ].join("\n");
 
       urlBlocks.push(`  <url>
     <loc>${escapeXml(locUrl)}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>${basePath === "/" || basePath === "/resources/youtube-cpm-rates" ? "0.9" : "0.8"}</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(enUrl)}" />
-    <xhtml:link rel="alternate" hreflang="es" href="${escapeXml(esUrl)}" />
-    <xhtml:link rel="alternate" hreflang="pt" href="${escapeXml(ptUrl)}" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(enUrl)}" />
+${altLinks}
   </url>`);
     }
   }

@@ -2,10 +2,43 @@ import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
 import { ES_TOOLS } from "./i18n/tools-es";
 import { PT_TOOLS } from "./i18n/tools-pt";
+import { DE_TOOLS } from "./i18n/tools-de";
+import { FR_TOOLS } from "./i18n/tools-fr";
+import { HI_TOOLS } from "./i18n/tools-hi";
 import { WAVE1_CPM_CONFIG, WAVE1_HUB_CONFIG } from "./i18n/pages-es-pt";
-import type { LocalizedToolContent, WaveLocale } from "./i18n/types";
+import { WAVE2_CPM_CONFIG, WAVE2_HUB_CONFIG } from "./i18n/pages-wave2";
+import type {
+  LocalizedCpmPageConfig,
+  LocalizedHubConfig,
+  LocalizedToolContent,
+  WaveLocale,
+} from "./i18n/types";
 
-export const SUPPORTED_WAVE_LOCALES: readonly WaveLocale[] = ["es", "pt"] as const;
+export const SUPPORTED_WAVE_LOCALES: readonly WaveLocale[] = [
+  "es",
+  "pt",
+  "de",
+  "fr",
+  "hi",
+] as const;
+
+const TOOLS_BY_LOCALE: Record<WaveLocale, Record<string, LocalizedToolContent>> = {
+  es: ES_TOOLS,
+  pt: PT_TOOLS,
+  de: DE_TOOLS,
+  fr: FR_TOOLS,
+  hi: HI_TOOLS,
+};
+
+const HUBS_BY_LOCALE: Record<WaveLocale, LocalizedHubConfig> = {
+  ...WAVE1_HUB_CONFIG,
+  ...WAVE2_HUB_CONFIG,
+};
+
+const CPM_BY_LOCALE: Record<WaveLocale, LocalizedCpmPageConfig> = {
+  ...WAVE1_CPM_CONFIG,
+  ...WAVE2_CPM_CONFIG,
+};
 
 export const WAVE1_TOOL_SLUGS = [
   "youtube-earnings-calculator",
@@ -33,7 +66,7 @@ const WAVE1_ALLOWED_PATH_SET = new Set<string>(
 );
 
 export function isWaveLocale(val: string): val is WaveLocale {
-  return val === "es" || val === "pt";
+  return (SUPPORTED_WAVE_LOCALES as readonly string[]).includes(val);
 }
 
 export function isWave1AllowedPath(pathname: string): boolean {
@@ -50,7 +83,7 @@ export function getLocalizedTool(
   locale: WaveLocale,
   slug: string,
 ): LocalizedToolContent | undefined {
-  return locale === "es" ? ES_TOOLS[slug] : PT_TOOLS[slug];
+  return TOOLS_BY_LOCALE[locale]?.[slug];
 }
 
 export function getAllLocalizedTools(locale: WaveLocale): LocalizedToolContent[] {
@@ -59,12 +92,12 @@ export function getAllLocalizedTools(locale: WaveLocale): LocalizedToolContent[]
   );
 }
 
-export function getLocalizedHub(locale: WaveLocale) {
-  return WAVE1_HUB_CONFIG[locale];
+export function getLocalizedHub(locale: WaveLocale): LocalizedHubConfig {
+  return HUBS_BY_LOCALE[locale];
 }
 
-export function getLocalizedCpmPage(locale: WaveLocale) {
-  return WAVE1_CPM_CONFIG[locale];
+export function getLocalizedCpmPage(locale: WaveLocale): LocalizedCpmPageConfig {
+  return CPM_BY_LOCALE[locale];
 }
 
 function buildLocaleUrl(locale: "en" | WaveLocale, basePath: string): string {
@@ -74,7 +107,7 @@ function buildLocaleUrl(locale: "en" | WaveLocale, basePath: string): string {
 }
 
 /**
- * Generates canonical + full reciprocal hreflang map for a localized `/es` or `/pt` page.
+ * Generates canonical + full reciprocal hreflang map across all live localized hubs.
  */
 export function getWave1Alternates(
   locale: WaveLocale,
@@ -82,24 +115,23 @@ export function getWave1Alternates(
 ): NonNullable<Metadata["alternates"]> {
   const clean = basePath === "" ? "/" : basePath;
   const enUrl = clean === "/" ? siteConfig.url : `${siteConfig.url}${clean}`;
-  const esUrl = buildLocaleUrl("es", clean);
-  const ptUrl = buildLocaleUrl("pt", clean);
-  const canonicalUrl = locale === "es" ? esUrl : ptUrl;
+  const languages: Record<string, string> = {
+    en: enUrl,
+    "x-default": enUrl,
+  };
+  for (const loc of SUPPORTED_WAVE_LOCALES) {
+    languages[loc] = buildLocaleUrl(loc, clean);
+  }
 
   return {
-    canonical: canonicalUrl,
-    languages: {
-      en: enUrl,
-      es: esUrl,
-      pt: ptUrl,
-      "x-default": enUrl,
-    },
+    canonical: buildLocaleUrl(locale, clean),
+    languages,
   };
 }
 
 /**
- * Attaches reciprocal `es` and `pt` hreflang entries onto an English page's alternates
- * ONLY when that exact route has a live localized translation in Wave-1.
+ * Attaches reciprocal localized hreflang entries onto an English page's alternates
+ * ONLY when that exact route has live translated editions.
  */
 export function withWave1Alternates(
   basePath: string,
@@ -109,13 +141,16 @@ export function withWave1Alternates(
   const clean = basePath === "" ? "/" : basePath;
   const existingLanguages =
     (baseAlternates?.languages as Record<string, string> | undefined) ?? {};
+  const added: Record<string, string> = {};
+  for (const loc of SUPPORTED_WAVE_LOCALES) {
+    added[loc] = buildLocaleUrl(loc, clean);
+  }
 
   return {
     ...baseAlternates,
     languages: {
       ...existingLanguages,
-      es: buildLocaleUrl("es", clean),
-      pt: buildLocaleUrl("pt", clean),
+      ...added,
     },
   };
 }

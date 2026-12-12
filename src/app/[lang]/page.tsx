@@ -265,7 +265,15 @@ export default async function LocalizedHubPage({
 
           <section data-speakable>
             <h2 className="text-2xl font-black text-slate-900 mb-5 font-outfit">
-              {lang === "es" ? "Preguntas Frecuentes" : "Perguntas Frequentes"}
+              {
+                {
+                  es: "Preguntas Frecuentes",
+                  pt: "Perguntas Frequentes",
+                  de: "Häufig gestellte Fragen",
+                  fr: "Questions Fréquentes",
+                  hi: "अक्सर पूछे जाने वाले सवाल (FAQ)",
+                }[lang]
+              }
             </h2>
             <FaqAccordion items={hub.faqs} headingLevel="h3" />
           </section>
