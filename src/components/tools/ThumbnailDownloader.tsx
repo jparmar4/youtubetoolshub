@@ -7,7 +7,7 @@ import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { extractVideoId, getThumbnailUrls } from "@/lib/utils";
-import { FaDownload, FaImage, FaEye } from "react-icons/fa";
+import { FaDownload, FaImage, FaEye, FaCopy, FaCheck } from "react-icons/fa";
 import { saveHistory } from "@/lib/history";
 import CreatorSoftwareCard from "@/components/ads/CreatorSoftwareCard";
 import Link from "next/link";
@@ -25,6 +25,20 @@ export default function ThumbnailDownloader() {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [activePreset, setActivePreset] = useState<string | null>(null);
+    const [darkPreview, setDarkPreview] = useState(false);
+    const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+
+    const handleCopyUrl = async (targetUrl: string) => {
+        try {
+            await navigator.clipboard.writeText(targetUrl);
+            setCopiedUrl(targetUrl);
+            setTimeout(() => {
+                setCopiedUrl((current) => (current === targetUrl ? null : current));
+            }, 2000);
+        } catch {
+            // Clipboard unavailable in restricted context
+        }
+    };
 
     const handleFetch = () => {
         setError("");
@@ -123,13 +137,21 @@ export default function ThumbnailDownloader() {
                         Supports regular videos, Shorts, youtu.be links, and live replays. Downloads
                         public thumbnail images YouTube already hosts — no account required.
                     </p>
-                    <Link
-                        href="/tools/youtube-thumbnail-feed-previewer"
-                        className="inline-flex shrink-0 items-center gap-1.5 font-bold text-red-600 hover:text-red-700"
-                    >
-                        <FaEye />
-                        <span>Preview in YouTube Feed →</span>
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-4">
+                        <Link
+                            href="/tools/youtube-thumbnail-feed-previewer"
+                            className="inline-flex shrink-0 items-center gap-1.5 font-bold text-red-600 hover:text-red-700"
+                        >
+                            <FaEye />
+                            <span>Preview in YouTube Feed →</span>
+                        </Link>
+                        <Link
+                            href="/tools/thumbnail-critique"
+                            className="inline-flex shrink-0 items-center gap-1.5 font-bold text-slate-700 hover:text-slate-900"
+                        >
+                            <span>AI Vision Critique →</span>
+                        </Link>
+                    </div>
                 </div>
 
                 {/* Empty state before first fetch */}
@@ -144,18 +166,44 @@ export default function ThumbnailDownloader() {
                 {/* Results Section */}
                 {thumbnails && (
                     <div className="space-y-6">
-                        <h3 className="text-lg font-semibold text-slate-900">
-                            Available Thumbnails
-                        </h3>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <h3 className="text-lg font-semibold text-slate-900">
+                                Available Thumbnails
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setDarkPreview((prev) => !prev)}
+                                aria-pressed={darkPreview}
+                                className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                    darkPreview
+                                        ? "border-neutral-800 bg-[#0f0f0f] text-white"
+                                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                                }`}
+                            >
+                                <FaEye aria-hidden="true" />
+                                <span>
+                                    {darkPreview ? "YouTube Dark Mode (#0F0F0F): On" : "Test YouTube Dark Mode (#0F0F0F)"}
+                                </span>
+                            </button>
+                        </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             {thumbnails.map((thumb) => {
                                 const isUnavailable = failedQualities.has(thumb.quality);
+                                const isCopied = copiedUrl === thumb.url;
                                 return (
                                     <div
                                         key={thumb.quality}
-                                        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:shadow-md transition-shadow"
+                                        className={`rounded-2xl border p-4 shadow-xs transition-all ${
+                                            darkPreview
+                                                ? "border-neutral-800 bg-[#0f0f0f] text-white hover:border-neutral-700"
+                                                : "border-slate-200 bg-white hover:shadow-md"
+                                        }`}
                                     >
-                                        <div className="aspect-video mb-4 rounded-lg overflow-hidden bg-slate-200">
+                                        <div
+                                            className={`aspect-video mb-4 rounded-lg overflow-hidden ${
+                                                darkPreview ? "bg-neutral-900" : "bg-slate-200"
+                                            }`}
+                                        >
                                             {/* eslint-disable-next-line @next/next/no-img-element */}
                                             <img
                                                 key={thumb.url}
@@ -176,12 +224,20 @@ export default function ThumbnailDownloader() {
                                                 }}
                                             />
                                         </div>
-                                        <div className="flex items-center justify-between gap-3">
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
                                             <div>
-                                                <p className="font-semibold text-slate-900">
+                                                <p
+                                                    className={`font-semibold ${
+                                                        darkPreview ? "text-white" : "text-slate-900"
+                                                    }`}
+                                                >
                                                     {thumb.quality}
                                                 </p>
-                                                <p className="text-sm text-slate-600">
+                                                <p
+                                                    className={`text-sm ${
+                                                        darkPreview ? "text-neutral-400" : "text-slate-600"
+                                                    }`}
+                                                >
                                                     {isUnavailable
                                                         ? `${thumb.dimension} (Not provided for this video)`
                                                         : thumb.dimension}
@@ -191,20 +247,48 @@ export default function ThumbnailDownloader() {
                                                 <button
                                                     type="button"
                                                     disabled
-                                                    className="inline-flex items-center gap-2 px-4 py-2 bg-slate-200 text-slate-500 font-semibold rounded-lg cursor-not-allowed"
+                                                    className={`inline-flex items-center gap-2 px-4 py-2 font-semibold rounded-lg cursor-not-allowed ${
+                                                        darkPreview
+                                                            ? "bg-neutral-800 text-neutral-500"
+                                                            : "bg-slate-200 text-slate-500"
+                                                    }`}
                                                 >
                                                     Unavailable
                                                 </button>
                                             ) : (
-                                                <a
-                                                    href={`/api/download-image?url=${encodeURIComponent(thumb.url)}&filename=${encodeURIComponent(`youtube-thumbnail-${thumb.quality.toLowerCase().replace(/\s+/g, "-")}.jpg`)}`}
-                                                    download={`youtube-thumbnail-${thumb.quality.toLowerCase().replace(/\s+/g, "-")}.jpg`}
-                                                    rel="nofollow"
-                                                    className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-lg transition-colors shadow-sm"
-                                                >
-                                                    <FaDownload />
-                                                    Download
-                                                </a>
+                                                <div className="flex items-center gap-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => void handleCopyUrl(thumb.url)}
+                                                        title="Copy direct image URL"
+                                                        className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border transition-colors ${
+                                                            darkPreview
+                                                                ? "border-neutral-700 bg-neutral-900 text-neutral-200 hover:bg-neutral-800"
+                                                                : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                                                        }`}
+                                                    >
+                                                        {isCopied ? (
+                                                            <>
+                                                                <FaCheck className="text-emerald-500" />
+                                                                <span>Copied</span>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <FaCopy />
+                                                                <span>Copy URL</span>
+                                                            </>
+                                                        )}
+                                                    </button>
+                                                    <a
+                                                        href={`/api/download-image?url=${encodeURIComponent(thumb.url)}&filename=${encodeURIComponent(`youtube-thumbnail-${thumb.quality.toLowerCase().replace(/\s+/g, "-")}.jpg`)}`}
+                                                        download={`youtube-thumbnail-${thumb.quality.toLowerCase().replace(/\s+/g, "-")}.jpg`}
+                                                        rel="nofollow"
+                                                        className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-lg transition-colors shadow-sm"
+                                                    >
+                                                        <FaDownload />
+                                                        Download
+                                                    </a>
+                                                </div>
                                             )}
                                         </div>
                                     </div>

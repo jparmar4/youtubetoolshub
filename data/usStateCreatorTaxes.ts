@@ -902,7 +902,14 @@ export function buildStateCreatorTaxMetadata(state: UsStateCreatorTax): {
   title: string;
   description: string;
 } {
-  const title = `${state.stateName} YouTube Creator Tax & S-Corp Calculator (2026) — LLC Fees & Write-Offs`;
+  const full = `${state.stateName} YouTube Creator Tax & S-Corp Calculator (2026)`;
+  const medium = `${state.stateName} YouTube Tax & S-Corp Calculator (2026)`;
+  const title =
+    full.length <= 62
+      ? full
+      : medium.length <= 62
+        ? medium
+        : `${state.stateName} YouTube Tax Calculator (2026)`;
   const taxTag =
     state.topIncomeTaxRate === 0
       ? "0% state tax"

@@ -32,12 +32,19 @@ export const INDEX_TOOL_COMPARISON_PAGES = false;
 export const INDEX_TIER2_COUNTRY_PAGES = true;
 
 /**
- * Tier-3 country calculators that earned proven Page-1 Google Search Console
- * rankings and clicks (Nov 2026 GSC audit: Egypt Pos 5.24 / 407 imps, Indonesia
- * Pos 5.28 / 134 imps, South Africa Pos 7.81 / 97 imps). Keep these proven
- * localized calculators indexed while untested Tier-3 markets stay noindexed.
+ * High-volume Tier-3 country calculators with verified Search Console traction
+ * (`EG` Pos 5.24, `ID` Pos 5.28, `ZA` Pos 7.81) plus enriched major creator
+ * markets (`IN`, `BR`, `MX`, `PH`) carrying bespoke treaty withholding & tax data.
  */
-export const INDEXED_TIER3_COUNTRY_CODES = new Set<string>(["EG", "ID", "ZA"]);
+export const INDEXED_TIER3_COUNTRY_CODES = new Set<string>([
+  "EG",
+  "ID",
+  "ZA",
+  "IN",
+  "BR",
+  "MX",
+  "PH",
+]);
 
 /**
  * US state creator-tax pages: keep the global toggle false so all 51 templates

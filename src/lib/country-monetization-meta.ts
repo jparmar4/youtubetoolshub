@@ -562,6 +562,68 @@ const COUNTRY_META: Record<string, CountryMonetizationMeta> = {
     marketInsight:
       "English-language Malaysian tech & finance videos consistently attract high-paying Singaporean spillover traffic.",
   },
+
+  // ── ENRICHED HIGH-VOLUME TIER-3 MARKETS ─────────────────────────────────────
+  IN: {
+    usWithholdingRate: "15% Treaty (Form W-8BEN Art. 12)",
+    usTaxNote:
+      "Under India–US DTAA Article 12(2)(a)(ii), Indian creators who submit Form W-8BEN with their Indian PAN drop US copyright royalty withholding from 30% to 15% on US-sourced views (Indian and rest-of-world views remain 0% US withholding).",
+    localTaxAuthority: "Income Tax Department (ITR-3 / 44ADA) & GST (₹20L Threshold)",
+    localTaxNote:
+      "YouTube AdSense & sponsorships count as business/profession income in INR; many solo creators qualify under Section 44ADA presumptive taxation, while GST export LUT applies once aggregate turnover crosses ₹20 lakh.",
+    adsenseThreshold: "$100 USD equiv.",
+    payoutMethod: "SWIFT Wire / Local INR Bank Settlement via AdSense",
+    topLocalNiches: ["Mutual Funds, Nifty & Trading Apps", "Coding, AI Tools & JEE/UPSC EdTech", "Smartphones, Laptops & SaaS Tutorials"],
+    seasonalityNote:
+      "Massive domestic peaks during Flipkart/Amazon Diwali Festive Sales (Oct–Nov) plus Q4 global US/UK campaigns for English-language channels.",
+    marketInsight:
+      "World's largest YouTube audience by volume; English-language Indian tutorials and dev channels capture hybrid Indian scale plus 5x–15x higher US/UK/SG Tier-1 RPM.",
+  },
+  BR: {
+    usWithholdingRate: "30% Non-Treaty Default (Form W-8BEN)",
+    usTaxNote:
+      "Because no bilateral US–Brazil income tax treaty is currently in force, submit Form W-8BEN to establish non-US status (preventing global backup withholding) while US-viewer royalties face the standard 30% Chapter 3 rate.",
+    localTaxAuthority: "Receita Federal (MEI / Simples Nacional CNPJ & IRPF)",
+    localTaxNote:
+      "Full-time Brazilian creators commonly invoice foreign AdSense/Google Ireland settlements under a Simples Nacional CNPJ with a dedicated FX account to minimize bank spread.",
+    adsenseThreshold: "$100 USD equiv.",
+    payoutMethod: "International SWIFT Wire in BRL / USD Settlement",
+    topLocalNiches: ["FIIs, Tesouro Direto & Nubank Finance", "E-Commerce, AI & Tech Reviews", "Gaming & Mobile Live Streams"],
+    seasonalityNote:
+      "Sharp Q4 surge during Black Friday Brasil and Natal retail sprints, followed by Jan–Feb Carnival slowdowns.",
+    marketInsight:
+      "Brazil leads Latin America in watch hours; sponsored creator integrations and affiliate products frequently multiply base AdSense payouts 3x–5x.",
+  },
+  MX: {
+    usWithholdingRate: "10% Treaty (Form W-8BEN Art. 12)",
+    usTaxNote:
+      "Under Article 12 of the US–Mexico tax treaty, filing Form W-8BEN lowers US-viewer copyright royalty withholding to 10% (down from 30%), while Mexico and LATAM views stay at 0%.",
+    localTaxAuthority: "SAT Mexico (RESICO / Personas Físicas con Actividad Empresarial)",
+    localTaxNote:
+      "Mexican creators frequently leverage SAT's RESICO simplified tax regime (1%–2.5% brackets up to MXN $3.5M/yr) while declaring foreign-source AdSense payouts cleanly.",
+    adsenseThreshold: "$100 USD equiv.",
+    payoutMethod: "Local Mexican Bank EFT (CLABE) in MXN",
+    topLocalNiches: ["CETES, Sofipos & Credit Cards", "Automotive, AI & Software Tutorials", "US/Mexico Bilingual Travel & Tech"],
+    seasonalityNote:
+      "Strong peaks around Hot Sale (May), El Buen Fin (November), and US Hispanic Q4 holiday campaigns.",
+    marketInsight:
+      "Mexican channels organically attract bilingual US Hispanic viewership, boosting effective blended RPM far above Spanish-only LATAM baselines.",
+  },
+  PH: {
+    usWithholdingRate: "15% Treaty (Form W-8BEN)",
+    usTaxNote:
+      "Under the Philippines–US income tax treaty, submitting Form W-8BEN reduces US-viewer copyright royalty withholding to 15% (with 0% on qualifying non-US Services) instead of the 30% default.",
+    localTaxAuthority: "BIR (Form 1701 Self-Employed / 8% Flat Income Option)",
+    localTaxNote:
+      "Register with the Bureau of Internal Revenue as self-employed/professional; creators earning under ₱3M annually often compare the 8% flat gross rate against graduated deductions.",
+    adsenseThreshold: "$100 USD equiv.",
+    payoutMethod: "Philippine Bank Wire Transfer / PHP EFT",
+    topLocalNiches: ["MP2, Digital Banks & REITs", "Freelancing, VA & Remote Tech Skills", "Budget Smartphones, PC Builds & Gaming"],
+    seasonalityNote:
+      "Longest Q4 ad lift globally starting with Philippine 'Ber Months' (Sept–Dec) plus 11.11 / 12.12 Lazada & Shopee campaigns.",
+    marketInsight:
+      "High English fluency lets Filipino tech, freelancing, and SaaS tutorials rank globally and earn strong US, Australian, and Singaporean AdSense traffic.",
+  },
 };
 
 export function getCountryMonetizationMeta(

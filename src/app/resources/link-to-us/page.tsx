@@ -25,7 +25,7 @@ import LiveCalculatorEmbedBuilder, {
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Embed YouTube Calculators & Cite 2026–2027 CPM Data | YouTube Tools Hub",
+    absolute: "Embed YouTube Calculators & Cite 2026 CPM Data",
   },
   description:
     "Generate interactive YouTube calculator embeds with live previews and copy APA, MLA, Markdown, and HTML citations for our 2026–2027 CPM research.",

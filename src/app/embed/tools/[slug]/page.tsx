@@ -29,8 +29,14 @@ export async function generateMetadata({
     };
   }
 
+  const rawTitle = `${tool.name} (Embed)`;
+  const safeTitle =
+    rawTitle.length <= 62
+      ? rawTitle
+      : `${rawTitle.slice(0, 59).replace(/\s+\S*$/, "")}…`;
+
   return {
-    title: `${tool.name} (Embed Widget) | YouTube Tools Hub`,
+    title: { absolute: safeTitle },
     description: tool.shortDescription,
     robots: {
       index: false,

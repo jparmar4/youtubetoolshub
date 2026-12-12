@@ -3646,9 +3646,12 @@ const rawTools: RawTool[] = [
         isAI: false,
         isFeatured: true,
         keywords: [
+            "youtube shorts money calculator",
+            "shorts earnings calculator",
             "youtube shorts vs long form money",
             "how many shorts views equal 1 long form view",
             "youtube shorts rpm vs long form rpm",
+            "how much do youtube shorts pay per million views",
             "is youtube shorts worth it for money",
             "shorts vs long form revenue comparison",
             "youtube creator hourly wage calculator",
@@ -3858,7 +3861,7 @@ const rawTools: RawTool[] = [
     {
         slug: "thumbnail-critique",
         name: "AI Thumbnail Vision Critique & Glance Test",
-        seoTitle: "AI Thumbnail Vision Critique & Glance Test (Mobile Feed CTR Audit)",
+        seoTitle: "AI Thumbnail Vision Critique & Glance Test (2026)",
         seoDescription: "Upload a thumbnail or paste a YouTube URL for Vision AI critique. Test 168px mobile feed readability, 1.5s glance blur, word count, and title synergy.",
         description: "Audit YouTube thumbnails for 1.5-second glance clarity, 168px mobile feed legibility, text word count, and title-thumbnail redundancy using Vision AI.",
         shortDescription: "Audit thumbnail CTR, mobile 168px legibility & title redundancy",
@@ -3935,7 +3938,7 @@ const rawTools: RawTool[] = [
     {
         slug: "ab-packaging-studio",
         name: '3-Way "Test & Compare" Packaging Studio',
-        seoTitle: "3-Way YouTube Test & Compare Packaging Studio (A/B Title & Thumbnail Concepts)",
+        seoTitle: "3-Way YouTube Packaging Studio (A/B Title & Thumbnails)",
         seoDescription: "Design 3 psychologically distinct thumbnail + title variants (Curiosity Gap, Outcome & Proof, Contrarian) built for YouTube Studio Test & Compare.",
         description: "Generate 3 distinct packaging directions (Curiosity Gap, Outcome & Proof, Contrarian Warning) with overlay copy, visual direction, and AI image prompts.",
         shortDescription: "Generate 3 A/B thumbnail & title variants for Test & Compare",
@@ -4012,7 +4015,7 @@ const rawTools: RawTool[] = [
     {
         slug: "channel-outlier-scanner",
         name: "Channel @Handle Outlier & Viral Multiplier Scanner",
-        seoTitle: "YouTube Channel @Handle Outlier & Viral Multiplier Scanner (Free Tool)",
+        seoTitle: "YouTube @Handle Outlier & Viral Scanner (Free Tool)",
         seoDescription: "Scan any YouTube @ChannelHandle or URL to compute median baseline views, discover 2.0x+ viral outlier videos, exclude Shorts, and remix winning titles.",
         description: "Scan any @handle or channel URL via quota-efficient YouTube uploads feed + XML fallback to spot 2.0x+ breakout outliers against median channel views.",
         shortDescription: "Scan any @handle for median views & 2x+ viral outlier videos",
@@ -4089,7 +4092,7 @@ const rawTools: RawTool[] = [
     {
         slug: "hook-auditor",
         name: "First 30-Second Hook & Promise Auditor",
-        seoTitle: "First 30-Second YouTube Hook & Promise Auditor (Retention Script Analyzer)",
+        seoTitle: "First 30-Second YouTube Hook & Promise Auditor",
         seoDescription: "Audit your YouTube intro script against your title promise, flag fluff phrases, score 30s retention risk, and generate 3 high-retention rewrites.",
         description: "Verify sentence-1 click promise confirmation, highlight retention-killing throat-clearing clichés, score 0–100 drop-off risk, and get 3 high-retention hook rewrites.",
         shortDescription: "Audit sentence-1 click promise, flag fluff & rewrite intro hooks",
@@ -4166,7 +4169,7 @@ const rawTools: RawTool[] = [
     {
         slug: "youtube-loudness-checker",
         name: "YouTube -14 LUFS Audio Loudness & Clipping Checker",
-        seoTitle: "YouTube -14 LUFS Audio Loudness & Clipping Checker (Free Browser Analyzer)",
+        seoTitle: "YouTube -14 LUFS Audio Loudness Checker (Free Tool)",
         seoDescription: "Measure voiceover LUFS, True Peak dBTP, and clipped peaks in your browser via WebAudio. Get exact Premiere, DaVinci Resolve & CapCut gain fixes for -14 LUFS.",
         description: "Analyze .MP3, .WAV, or .M4A voiceover files 100% locally in your browser using the WebAudio API. Measure integrated LUFS against YouTube's -14 LUFS spec, inspect True Peak clipping warnings, and view DAW gain prescriptions.",
         shortDescription: "Check -14 LUFS loudness, true peaks & clipping 100% in browser",
@@ -4243,7 +4246,7 @@ const rawTools: RawTool[] = [
     {
         slug: "shorts-series-planner",
         name: 'Episodic Shorts "Watch Series" Binge Planner',
-        seoTitle: 'Episodic Shorts "Watch Series" Binge Planner (2026 Multi-Part Script AI)',
+        seoTitle: "Episodic Shorts Watch Series Script Planner (Free)",
         seoDescription: "Plan 3, 5, or 7 sequential YouTube Shorts engineered for YouTube's Watch Series pill. Generates 2-second opening hooks, 3-beat scripts & binge cliffhanger bridges.",
         description: "Turn one topic into a 3, 5, or 7-part episodic YouTube Shorts mini-series built specifically to connect viewer sessions through YouTube's 'Watch Series' link.",
         shortDescription: "Script bingeable 3, 5, or 7-part Shorts series with cliffhanger bridges",
@@ -4319,7 +4322,7 @@ const rawTools: RawTool[] = [
     {
         slug: "creator-partnership-boost-calculator",
         name: 'Sponsorship & Creator Partnership "Ad Boost" Rate Calculator',
-        seoTitle: 'YouTube Sponsorship & Creator Partnership "Ad Boost" Calculator (2026)',
+        seoTitle: "YouTube Sponsorship & Ad Boost Calculator (2026)",
         seoDescription: "Calculate organic sponsorship fees plus YouTube Creator Partnerships paid ad whitelisting rates (30/60/90 days) adjusted for Niche CPM and Tier-1 geography.",
         description: "Price both your base organic YouTube sponsorship integration AND paid Creator Partnerships Ad-Boost licensing rights, complete with Tier-1 weighting and a pre-filled brand usage clause.",
         shortDescription: "Price organic sponsorships + paid Ad Boost whitelisting licenses",

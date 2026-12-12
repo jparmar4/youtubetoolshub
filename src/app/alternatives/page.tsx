@@ -14,7 +14,7 @@ import { AD_SLOTS } from "@/lib/adsense";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Free Creator Tool Alternatives vs 1of10, Pikzels, SocialBlade & VidIQ (2026)",
+    absolute: "Free YouTube Tool Alternatives vs VidIQ & 1of10 (2026)",
   },
   description:
     "Compare free browser-based YouTube tools against paid $20–$99/mo subscriptions including 1of10, Pikzels, SocialBlade, VidIQ, and TubeBuddy.",

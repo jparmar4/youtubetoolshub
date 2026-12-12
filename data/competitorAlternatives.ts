@@ -29,7 +29,7 @@ export const COMPETITOR_ALTERNATIVES: CompetitorAlternative[] = [
   {
     slug: "1of10-free-alternative",
     competitorName: "1of10",
-    pageTitle: "Best Free 1of10 Alternative (2026) — Outlier Finder & Title Generator | YouTube Tools Hub",
+    pageTitle: "Best Free 1of10 Alternative (2026): Outlier & Title Tool",
     metaDescription:
       "Free 1of10 alternative for 2026: scan channel outlier videos, calculate viral multipliers, and generate AI titles & thumbnails with no credit card.",
     h1: "The Best Free 1of10 Alternative in 2026",
@@ -106,7 +106,7 @@ export const COMPETITOR_ALTERNATIVES: CompetitorAlternative[] = [
   {
     slug: "pikzels-free-alternative",
     competitorName: "Pikzels",
-    pageTitle: "Best Free Pikzels Alternative (2026) — AI Thumbnail Studio & Critique | YouTube Tools Hub",
+    pageTitle: "Free Pikzels Alternative (2026): AI Thumbnails & Critique",
     metaDescription:
       "Compare YouTube Tools Hub vs Pikzels in 2026. Generate AI thumbnail concepts, test 168px mobile readability, preview safe zones, and download 4K thumbnails free.",
     h1: "The Best Free Pikzels Alternative in 2026",
@@ -176,7 +176,7 @@ export const COMPETITOR_ALTERNATIVES: CompetitorAlternative[] = [
   {
     slug: "socialblade-alternative",
     competitorName: "SocialBlade",
-    pageTitle: "Best Modern SocialBlade Alternative (2026) — Accurate RPM & Channel Valuation | YouTube Tools Hub",
+    pageTitle: "Modern SocialBlade Alternative (2026): Accurate RPM Tool",
     metaDescription:
       "Tired of wide $100–$50,000 SocialBlade estimates? Model 52-country 2026 YouTube RPMs, brand sponsorship rates, and 28x channel valuations free.",
     h1: "A More Accurate SocialBlade Alternative for 2026",
@@ -246,7 +246,7 @@ export const COMPETITOR_ALTERNATIVES: CompetitorAlternative[] = [
   {
     slug: "vidiq-tubebuddy-free-alternative",
     competitorName: "VidIQ & TubeBuddy",
-    pageTitle: "Best Free VidIQ & TubeBuddy Alternative (2026) — No Extension Needed | YouTube Tools Hub",
+    pageTitle: "Free VidIQ & TubeBuddy Alternative (2026) — No Extension",
     metaDescription:
       "Compare YouTube Tools Hub vs VidIQ and TubeBuddy in 2026. Run browser-based SEO, title, tag, thumbnail, and earnings tools without OAuth extensions.",
     h1: "The Best Free VidIQ & TubeBuddy Alternative (No Extension Required)",

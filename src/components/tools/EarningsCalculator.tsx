@@ -108,6 +108,21 @@ export default function EarningsCalculator({
   const [copied, setCopied] = useState(false);
   const [copiedReddit, setCopiedReddit] = useState(false);
   const [copyError, setCopyError] = useState("");
+  const [channelInput, setChannelInput] = useState("");
+  const [channelLoading, setChannelLoading] = useState(false);
+  const [channelError, setChannelError] = useState("");
+  const [channelEstimate, setChannelEstimate] = useState<{
+    title: string;
+    handle: string;
+    subscribers: number | null;
+    estMonthlyViews: number;
+    medianViewsPerVideo: number;
+    uploadsPerMonth: number;
+    shortsShare: number;
+    sampleCount: number;
+    dataSource: "youtube-api" | "rss-fallback";
+    methodLabel: string;
+  } | null>(null);
   const [adResult, setAdResult] = useState<{
     monthly: number;
     yearly: number;
@@ -220,6 +235,110 @@ export default function EarningsCalculator({
 
   const handleCalculateAds = () => {
     handleCalculateWithValues(views, rpm);
+  };
+
+  const formatCompactMetric = (n: number): string => {
+    if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1)}B`;
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+    if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+    return n.toLocaleString();
+  };
+
+  const handleChannelLookup = async () => {
+    const query = channelInput.trim();
+    if (!query || channelLoading) return;
+    setChannelLoading(true);
+    setChannelError("");
+
+    try {
+      const response = await fetch(
+        `/api/channel-outlier-scanner?handle=${encodeURIComponent(query)}`
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        setChannelError(data?.error || "Could not look up that channel. Try @handle or channel URL.");
+        setChannelEstimate(null);
+        return;
+      }
+
+      const videos: Array<{
+        views: number;
+        publishedAt: string;
+        isShort: boolean;
+      }> = Array.isArray(data?.videos) ? data.videos : [];
+
+      const positiveViews = videos
+        .map((v) => Number(v.views))
+        .filter((v) => Number.isFinite(v) && v >= 0)
+        .sort((a, b) => a - b);
+
+      let medianViews = 0;
+      if (positiveViews.length > 0) {
+        const mid = Math.floor(positiveViews.length / 2);
+        medianViews =
+          positiveViews.length % 2 === 0
+            ? Math.round((positiveViews[mid - 1] + positiveViews[mid]) / 2)
+            : positiveViews[mid];
+      }
+
+      const timestamps = videos
+        .map((v) => Date.parse(v.publishedAt))
+        .filter((t) => Number.isFinite(t))
+        .sort((a, b) => a - b);
+
+      const now = Date.now();
+      const recent30Count = timestamps.filter((t) => now - t <= 30 * 86_400_000).length;
+      let uploadsPerMonth = 4;
+      if (timestamps.length >= 2) {
+        const spanDays = Math.max(7, (timestamps[timestamps.length - 1] - timestamps[0]) / 86_400_000);
+        const rawRate = (timestamps.length / spanDays) * 30;
+        const blendedRate = recent30Count > 0 ? Math.max(recent30Count, rawRate) : rawRate;
+        uploadsPerMonth = Math.min(60, Math.max(1, Math.round(blendedRate * 10) / 10));
+      } else if (recent30Count > 0) {
+        uploadsPerMonth = recent30Count;
+      }
+
+      const shortsCount = videos.filter((v) => Boolean(v.isShort)).length;
+      const shortsShare = videos.length > 0 ? shortsCount / videos.length : 0;
+
+      let estMonthlyViews = Math.round(medianViews * uploadsPerMonth);
+      let methodLabel = "Median recent views × observed cadence";
+
+      const totalViews = typeof data?.channel?.totalViews === "number" ? data.channel.totalViews : null;
+      const totalVideos = typeof data?.channel?.totalVideos === "number" ? data.channel.totalVideos : null;
+      if (estMonthlyViews <= 0 && totalViews && totalVideos && totalVideos > 0) {
+        estMonthlyViews = Math.max(1000, Math.round((totalViews / totalVideos) * uploadsPerMonth));
+        methodLabel = "Lifetime channel average × upload cadence";
+      }
+
+      if (estMonthlyViews <= 0) {
+        setChannelError("No public view metrics were returned for that channel yet.");
+        setChannelEstimate(null);
+        return;
+      }
+
+      const nextViewsStr = estMonthlyViews.toString();
+      setViews(nextViewsStr);
+      handleCalculateWithValues(nextViewsStr, rpm);
+
+      setChannelEstimate({
+        title: data?.channel?.title || query,
+        handle: data?.channel?.handle || "",
+        subscribers: typeof data?.channel?.subscribers === "number" ? data.channel.subscribers : null,
+        estMonthlyViews,
+        medianViewsPerVideo: medianViews,
+        uploadsPerMonth,
+        shortsShare,
+        sampleCount: videos.length,
+        dataSource: data?.dataSource === "rss-fallback" ? "rss-fallback" : "youtube-api",
+        methodLabel,
+      });
+    } catch {
+      setChannelError("Network error while fetching public channel stats. Please try again.");
+      setChannelEstimate(null);
+    } finally {
+      setChannelLoading(false);
+    }
   };
 
   const handleViewPreset = (val: number) => {
@@ -375,6 +494,90 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
             RPM to match your Studio Analytics.
           </p>
         )}
+
+        {/* Live @Handle / Channel URL Quick-Fill */}
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/90 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <label
+              htmlFor="channel-quick-fill"
+              className="text-xs font-bold uppercase tracking-wider text-slate-700"
+            >
+              Auto-Estimate from @Handle or Channel URL
+            </label>
+            <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+              Public stats · No login required
+            </span>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <input
+              id="channel-quick-fill"
+              type="text"
+              placeholder="e.g., @MrBeast or youtube.com/@veritasium"
+              value={channelInput}
+              onChange={(e) => setChannelInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void handleChannelLookup();
+                }
+              }}
+              className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+            />
+            <button
+              type="button"
+              onClick={() => void handleChannelLookup()}
+              disabled={channelLoading || !channelInput.trim()}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {channelLoading ? "Scanning..." : "Auto-Fill Views"}
+            </button>
+          </div>
+          {channelError && (
+            <p role="alert" className="mt-2 text-xs font-medium text-red-600">
+              {channelError}
+            </p>
+          )}
+          {channelEstimate && (
+            <div className="mt-3 rounded-xl border border-emerald-200 bg-white p-3 text-xs text-slate-700 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-slate-900">{channelEstimate.title}</span>
+                  {channelEstimate.handle && (
+                    <span className="text-slate-500">{channelEstimate.handle}</span>
+                  )}
+                  {channelEstimate.subscribers !== null && (
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
+                      {formatCompactMetric(channelEstimate.subscribers)} subs
+                    </span>
+                  )}
+                </div>
+                <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-semibold text-emerald-700">
+                  {channelEstimate.dataSource === "rss-fallback" ? "Public RSS Fallback" : "YouTube Data API"}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-slate-600">
+                <span>
+                  {channelEstimate.methodLabel}:{" "}
+                  <strong>{formatCompactMetric(channelEstimate.medianViewsPerVideo)}</strong> views ×{" "}
+                  <strong>{channelEstimate.uploadsPerMonth}</strong>/mo ≈{" "}
+                  <strong className="text-slate-900">
+                    {channelEstimate.estMonthlyViews.toLocaleString()} monthly views
+                  </strong>{" "}
+                  ({channelEstimate.sampleCount} recent uploads)
+                </span>
+                {channelEstimate.shortsShare >= 0.7 && (
+                  <button
+                    type="button"
+                    onClick={() => handleRpmPreset(0.07)}
+                    className="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 transition-colors"
+                  >
+                    Shorts-heavy ({Math.round(channelEstimate.shortsShare * 100)}%) · Apply $0.07 Shorts RPM
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Input Controls */}
         <form

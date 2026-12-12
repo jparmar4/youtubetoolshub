@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
 import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
-import { INDEX_TIER2_COUNTRY_PAGES } from "@/config/index-policy";
+import { INDEXED_TIER3_COUNTRY_CODES, INDEX_TIER2_COUNTRY_PAGES } from "@/config/index-policy";
 
 /** Shared robots metadata for app UI / thin pages that must stay out of Google index */
 export const noIndexRobots: NonNullable<Metadata["robots"]> = {
@@ -598,10 +598,16 @@ const TIER2_ENGLISH_EARNINGS_HREFLANG: Record<string, string> = {
  * Pointing hreflang at noindex Tier-2/3 country templates breaks the entire
  * hreflang cluster in Google Search Console.
  */
-const ENGLISH_EARNINGS_HREFLANG: Record<string, string> =
-  INDEX_TIER2_COUNTRY_PAGES
-    ? { ...TIER1_ENGLISH_EARNINGS_HREFLANG, ...TIER2_ENGLISH_EARNINGS_HREFLANG }
-    : TIER1_ENGLISH_EARNINGS_HREFLANG;
+const ENGLISH_EARNINGS_HREFLANG: Record<string, string> = {
+  ...TIER1_ENGLISH_EARNINGS_HREFLANG,
+  ...(INDEX_TIER2_COUNTRY_PAGES ? TIER2_ENGLISH_EARNINGS_HREFLANG : {}),
+  ...(INDEXED_TIER3_COUNTRY_CODES.has("IN")
+    ? { "en-IN": "/tools/youtube-earnings-calculator/india" }
+    : {}),
+  ...(INDEXED_TIER3_COUNTRY_CODES.has("PH")
+    ? { "en-PH": "/tools/youtube-earnings-calculator/philippines" }
+    : {}),
+};
 
 const ENGLISH_EARNINGS_SLUGS = new Set(
   Object.entries(ENGLISH_EARNINGS_HREFLANG)

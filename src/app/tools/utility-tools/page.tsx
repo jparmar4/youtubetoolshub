@@ -16,7 +16,9 @@ import { AD_SLOTS } from "@/lib/adsense";
 const utilityTools = getToolsByCategory("utilities");
 
 export const metadata: Metadata = {
-    title: `YouTube Utility & Productivity Tools — ${utilityTools.length} Free Tools (2026)`,
+    title: {
+        absolute: `YouTube Utility & Productivity Tools (${utilityTools.length} Free Tools)`,
+    },
     description: "The ultimate YouTube productivity toolkit for 2026. Calculate playlist length, pick contest winners, audit channel health, and more. Free professional utility suite.",
     keywords: ["youtube utility tools", "playlist length calculator", "youtube comment picker", "channel health auditor", "youtube automation 2026", "creator productivity tools"],
     openGraph: {

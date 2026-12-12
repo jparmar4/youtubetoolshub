@@ -19,7 +19,9 @@ import { FaDollarSign, FaChartBar } from "react-icons/fa";
 const analyticsTools = getToolsByCategory("analytics-earnings");
 
 export const metadata: Metadata = {
-    title: `YouTube Analytics, Revenue & Tax Calculators — ${analyticsTools.length} Free Tools (2026)`,
+    title: {
+        absolute: `YouTube Analytics & Tax Calculators (${analyticsTools.length} Free Tools)`,
+    },
     description: `${analyticsTools.length} free YouTube analytics, revenue, sponsorship, channel valuation, S-Corp tax, and AdSense banking calculators for Tier-1 and global creators in 2026.`,
     keywords: ["youtube earnings calculator", "youtube sponsorship calculator", "youtube channel valuation calculator", "youtube llc vs s corp calculator", "engagement rate benchmarks 2026", "youtube monetization tools", "cpm by niche 2026", "youtube roi calculator"],
     openGraph: {
