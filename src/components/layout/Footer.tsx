@@ -7,6 +7,7 @@ import {
   FaFacebook,
   FaTwitter,
   FaPinterest,
+  FaMedium,
   FaHeart,
 } from "react-icons/fa";
 import { siteConfig } from "@/config/site";
@@ -20,6 +21,7 @@ const SOCIAL_LINK_META: Record<string, { Icon: typeof FaTelegram; hoverClass: st
   facebook: { Icon: FaFacebook, hoverClass: "hover:bg-[#1877F2]" },
   twitter: { Icon: FaTwitter, hoverClass: "hover:bg-[#1DA1F2]" },
   pinterest: { Icon: FaPinterest, hoverClass: "hover:bg-[#E60023]" },
+  medium: { Icon: FaMedium, hoverClass: "hover:bg-[#1a8917]" },
 };
 
 const popularTools = [

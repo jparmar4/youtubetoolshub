@@ -126,7 +126,7 @@ Free Ads Cost Calculator → https://www.youtubetoolshub.com/tools/youtube-ads-c
 
 ## Board architecture (Tier-1 Pinterest SEO)
 
-Create these 6 keyword-rich public boards under `https://www.pinterest.com/youtubetoolshub/`:
+Create these 6 keyword-rich public boards under `https://www.pinterest.com/jitu4ulove/`:
 
 1. **YouTube Monetization & RPM Calculators** — Link to `/tools/youtube-earnings-calculator`, `/resources/youtube-cpm-rates`, `/research/youtube-cpm-rpm-report-2026`, `/resources/youtube-monetization-guide`, `/tools/youtube-sponsorship-calculator`
 2. **YouTube Thumbnail Design & Sizes** — Link to `/blog/youtube-thumbnail-size-2026`, `/blog/youtube-banner-size-2026`, `/tools/youtube-thumbnail-downloader`, `/tools/ab-packaging-studio`, `/tools/youtube-thumbnail-feed-previewer`
@@ -170,10 +170,5 @@ Create these 6 keyword-rich public boards under `https://www.pinterest.com/youtu
 
 ## Rich Pins Verification
 
-- Site already has `p:domain_verify` (`7a89fa765200911761904c63c0b70f34`) in `src/app/layout.tsx`, plus Article Open Graph (`og:type="article"`, `article:author`, `article:published_time`, `article:modified_time`, `article:section`) and `pinterest:media` meta tags across blog articles, research/resource pillars, and every `/tools/<slug>` page.
-- Validate live URLs at `https://developers.pinterest.com/tools/url-debugger/`:
-  - `https://www.youtubetoolshub.com/blog/youtube-thumbnail-size-2026`
-  - `https://www.youtubetoolshub.com/resources/youtube-cpm-rates`
-  - `https://www.youtubetoolshub.com/resources/youtube-monetization-guide`
-  - `https://www.youtubetoolshub.com/research/youtube-cpm-rpm-report-2026`
-  - `https://www.youtubetoolshub.com/tools/youtube-earnings-calculator`
+- Site already has `p:domain_verify` (`7a89fa765200911761904c63c0b70f34`) in `src/app/layout.tsx` and is confirmed **Claimed** in Pinterest Business (`https://in.pinterest.com/settings/claim/`), plus Article Open Graph (`og:type="article"`, `article:author`, `article:published_time`, `article:modified_time`, `article:section`) and `pinterest:media` meta tags across blog articles, research/resource pillars, and every `/tools/<slug>` page.
+- Note: the legacy `/tools/url-debugger/` URL now redirects to `https://developers.pinterest.com/docs/web-features/rich-pins-overview/`; Rich Pins apply automatically for claimed domains. Manage bulk RSS ingestion (`https://www.youtubetoolshub.com/pinterest-feed.xml`) under `https://in.pinterest.com/settings/bulk-create-pins/`.

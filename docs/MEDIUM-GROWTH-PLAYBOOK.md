@@ -20,10 +20,11 @@ This playbook drives **Tier-1 organic search traffic**, **Medium internal distri
 
 ## 2. Profile Optimization Checklist
 
-- **Profile Name:** `YouTube Tools Hub` (or `Jitu — YouTube Tools Hub`)
-- **Bio (160 chars):**
-  `Free browser-based YouTube creator suite (no login, no Chrome extension): HD thumbnails, 52-country RPM calculators, SEO generators & creator tax math → https://www.youtubetoolshub.com`
-- **Pinned First Story:** *How Much YouTube Pays for 1 Million Views in 2026 (By Country & Niche)*
+- **Active Account:** `@jitu4ulove` (`https://medium.com/@jitu4ulove`)
+- **Bio (151/160 chars, live):**
+  `Free browser YouTube creator suite (no login): HD thumbnails, 52-country RPM calculators, SEO generators & tax tools -> https://www.youtubetoolshub.com`
+- **Live Published Story:** `https://medium.com/@jitu4ulove/how-much-youtube-pays-for-1-million-views-in-2026-by-country-niche-8763faee7e0c`
+- **Canonical Import Draft (`rel="canonical"` intact):** `https://medium.com/p/f83eb47b7df2/edit` (`research/youtube-cpm-rpm-report-2026`)
 - **Recommended Tags (max 5 per story on Medium):**
   - Money / RPM stories: `YouTube`, `Creator Economy`, `Monetization`, `Digital Marketing`, `Personal Finance`
   - Workflow / SaaS comparisons: `YouTube`, `Content Creation`, `Productivity`, `SEO`, `Video Marketing`

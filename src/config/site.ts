@@ -108,8 +108,13 @@ export const siteConfig = {
       },
       {
         name: "Pinterest",
-        href: "https://pinterest.com/youtubetoolshub",
+        href: "https://www.pinterest.com/jitu4ulove/",
         icon: "pinterest",
+      },
+      {
+        name: "Medium",
+        href: "https://medium.com/@jitu4ulove",
+        icon: "medium",
       },
     ],
     resources: [
