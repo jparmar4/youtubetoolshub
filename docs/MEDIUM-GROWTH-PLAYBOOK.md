@@ -23,8 +23,8 @@ This playbook drives **Tier-1 organic search traffic**, **Medium internal distri
 - **Active Account:** `@jitu4ulove` (`https://medium.com/@jitu4ulove`)
 - **Bio (151/160 chars, live):**
   `Free browser YouTube creator suite (no login): HD thumbnails, 52-country RPM calculators, SEO generators & tax tools -> https://www.youtubetoolshub.com`
-- **Live Published Story:** `https://medium.com/@jitu4ulove/how-much-youtube-pays-for-1-million-views-in-2026-by-country-niche-8763faee7e0c`
-- **Canonical Import Draft (`rel="canonical"` intact):** `https://medium.com/p/f83eb47b7df2/edit` (`research/youtube-cpm-rpm-report-2026`)
+- **Live Published Story #1:** `https://medium.com/@jitu4ulove/how-much-youtube-pays-for-1-million-views-in-2026-by-country-niche-8763faee7e0c`
+- **Live Published Canonical Story #2 (`rel="canonical"` → `/research/youtube-cpm-rpm-report-2026`):** `https://medium.com/@jitu4ulove/2026-youtube-creator-economy-cpm-rpm-benchmark-report-f83eb47b7df2`
 - **Recommended Tags (max 5 per story on Medium):**
   - Money / RPM stories: `YouTube`, `Creator Economy`, `Monetization`, `Digital Marketing`, `Personal Finance`
   - Workflow / SaaS comparisons: `YouTube`, `Content Creation`, `Productivity`, `SEO`, `Video Marketing`

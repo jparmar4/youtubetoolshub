@@ -1208,10 +1208,20 @@ const nextConfig = {
         destination: "/blog/how-to-download-youtube-thumbnail-2026",
         permanent: true,
       },
-      // Legacy money calculator path (broken internal links historically used this)
+      // Legacy money calculator & broken internal link paths
       {
         source: "/tools/youtube-money-calculator",
         destination: "/tools/youtube-earnings-calculator",
+        permanent: true,
+      },
+      {
+        source: "/tools/youtube-banner-downloader",
+        destination: "/tools/youtube-banner-logo-maker",
+        permanent: true,
+      },
+      {
+        source: "/youtube-banner-downloader",
+        destination: "/tools/youtube-banner-logo-maker",
         permanent: true,
       },
       // Common country slug aliases → canonical calculator country pages
