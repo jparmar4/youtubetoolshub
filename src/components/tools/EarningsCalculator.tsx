@@ -16,6 +16,7 @@ import {
   FaBolt,
   FaPrint,
   FaGlobeAmericas,
+  FaRedditAlien,
 } from "react-icons/fa";
 import { formatCurrency, calculateEarnings } from "@/lib/utils";
 import { parseCalculatorInput } from "@/lib/calculator-input";
@@ -105,6 +106,7 @@ export default function EarningsCalculator({
     usePreferredCurrency(currency);
   const [adError, setAdError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [copiedReddit, setCopiedReddit] = useState(false);
   const [copyError, setCopyError] = useState("");
   const [adResult, setAdResult] = useState<{
     monthly: number;
@@ -242,9 +244,28 @@ export default function EarningsCalculator({
     handleCalculateWithValues(views, str);
   };
 
-  const handleCopySummary = async () => {
+  const writeSummaryToClipboard = async (
+    textToCopy: string,
+    setSuccess: (value: boolean) => void,
+  ) => {
     if (!adResult) return;
     setCopyError("");
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 2500);
+      trackToolCompleted({
+        tool_slug: "youtube-earnings-calculator",
+        country: countryCode || inferCountryCodeFromCurrency(activeCurrency),
+      });
+    } catch {
+      setSuccess(false);
+      setCopyError("Could not copy summary. Please copy the revenue figures manually.");
+    }
+  };
+
+  const handleCopySummary = async () => {
+    if (!adResult) return;
     const summary = `📊 YouTube Earnings Estimate (2026):
 • Monthly Views: ${adResult.viewsNum.toLocaleString()}
 • Effective RPM: ${formatCurrency(adResult.rpmNum * currentRate, activeCurrency)}
@@ -254,18 +275,23 @@ export default function EarningsCalculator({
 • Estimated Channel Asset Value: ${formatCurrency(adResult.channelValuationMin * currentRate, activeCurrency)} – ${formatCurrency(adResult.channelValuationMax * currentRate, activeCurrency)}
 Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-earnings-calculator`;
 
-    try {
-      await navigator.clipboard.writeText(summary);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-      trackToolCompleted({
-        tool_slug: "youtube-earnings-calculator",
-        country: countryCode || inferCountryCodeFromCurrency(activeCurrency),
-      });
-    } catch {
-      setCopied(false);
-      setCopyError("Could not copy summary. Please copy the revenue figures manually.");
-    }
+    await writeSummaryToClipboard(summary, setCopied);
+  };
+
+  const handleCopyRedditMarkdown = async () => {
+    if (!adResult) return;
+    const md = `| Metric | 2026 Estimate |
+|---|---|
+| Monthly Views | ${adResult.viewsNum.toLocaleString()} |
+| Effective RPM | ${formatCurrency(adResult.rpmNum * currentRate, activeCurrency)} |
+| Monthly AdSense | ${formatCurrency(adResult.monthly * currentRate, activeCurrency)} |
+| Yearly Run Rate | ${formatCurrency(adResult.yearly * currentRate, activeCurrency)} |
+| Brand Deal Range | ${formatCurrency(adResult.sponsorEstMin * currentRate, activeCurrency)} – ${formatCurrency(adResult.sponsorEstMax * currentRate, activeCurrency)} / video |
+| Channel Valuation | ${formatCurrency(adResult.channelValuationMin * currentRate, activeCurrency)} – ${formatCurrency(adResult.channelValuationMax * currentRate, activeCurrency)} |
+
+*Calculated via [YouTube Earnings Calculator](https://www.youtubetoolshub.com/tools/youtube-earnings-calculator)*`;
+
+    await writeSummaryToClipboard(md, setCopiedReddit);
   };
 
   const handlePrintMediaKit = () => {
@@ -601,6 +627,14 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                     >
                       {copied ? <FaCheck className="w-3.5 h-3.5" /> : <FaCopy className="w-3.5 h-3.5" />}
                       <span>{copied ? "Copied!" : "Copy Summary"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyRedditMarkdown}
+                      className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-orange-50 border border-orange-200 text-orange-800 hover:bg-orange-100 text-xs font-bold transition-colors shadow-xs"
+                    >
+                      {copiedReddit ? <FaCheck className="w-3.5 h-3.5 text-orange-700" /> : <FaRedditAlien className="w-3.5 h-3.5 text-orange-600" />}
+                      <span>{copiedReddit ? "Copied MD!" : "Copy Reddit Table"}</span>
                     </button>
                     <button
                       type="button"

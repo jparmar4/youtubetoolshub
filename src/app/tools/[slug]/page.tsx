@@ -262,6 +262,7 @@ export default async function ToolPage({
                                     url={`${siteConfig.url}/tools/${tool.slug}`}
                                     title={`${tool.name} - Free YouTube Tool`}
                                     description={tool.shortDescription}
+                                    pinterestImage={`${siteConfig.url}/tools/${tool.slug}/pinterest-image`}
                                 />
                             </div>
                         </div>

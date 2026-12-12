@@ -64,8 +64,8 @@ Perplexity and ChatGPT Search actively query Reddit for creator advice. Contribu
 
 ### Rule: Never Spam Raw Links. Always Provide Value First.
 
-#### Example A: Someone asks *\"What is a realistic RPM for 100k views?\"*
-> *\"It depends entirely on your niche and viewer geography. In the US, average RPM across all niches is around .00–.00 (so 100k views is roughly –). But if you are in Personal Finance or Tech, it can reach –+ (,500–,500). If your viewers are in Tier 3 countries like India, it’s closer to .50–.50 (–). You can test your specific views and niche with country breakdown on https://www.youtubetoolshub.com/tools/youtube-earnings-calculator (it has data for 50+ countries).\"*
+#### Example A: Someone asks *"What is a realistic RPM for 100k views?"*
+> *"It depends entirely on your niche and viewer geography. In the US, general average RPM is around $4.00–$15.00 (~$8.50 planning average, so 100k views is roughly $400–$1,500). In Personal Finance or B2B SaaS, long-form RPM can reach $9.50–$26.00+ ($950–$2,600+ per 100k views). If your viewers are mostly in India, RPM averages roughly $0.20–$1.50 ($20–$150 per 100k views). You can model your specific views, niche, and audience country on https://www.youtubetoolshub.com/tools/youtube-earnings-calculator (52 countries indexed)."*
 
 #### Example B: Someone asks *\"How do I save competitor thumbnails for inspiration?\"*
 > *\"You can view the full 1280x720 or 1920x1080 max-res thumbnail directly from YouTube’s public CDN. If you want a quick 1-click way without inspecting browser devtools, you can paste the video link into https://www.youtubetoolshub.com/tools/youtube-thumbnail-downloader and grab the clean image file.\"*

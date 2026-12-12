@@ -8,10 +8,12 @@ interface ShareButtonsProps {
     title: string;
     description?: string;
     pinterestImage?: string;
+    redditMarkdown?: string;
 }
 
-export default function ShareButtons({ url, title, description, pinterestImage }: ShareButtonsProps) {
+export default function ShareButtons({ url, title, description, pinterestImage, redditMarkdown }: ShareButtonsProps) {
     const [copied, setCopied] = useState(false);
+    const [copiedReddit, setCopiedReddit] = useState(false);
 
     const encodedUrl = encodeURIComponent(url);
     const encodedTitle = encodeURIComponent(title);
@@ -84,6 +86,19 @@ export default function ShareButtons({ url, title, description, pinterestImage }
         }
     };
 
+    const handleCopyRedditMarkdown = async () => {
+        const snippet =
+            redditMarkdown ||
+            `[**${title}**](${url})${description ? ` — ${description}` : ""}`;
+        try {
+            await navigator.clipboard.writeText(snippet);
+            setCopiedReddit(true);
+            setTimeout(() => setCopiedReddit(false), 2000);
+        } catch (err) {
+            console.error("Failed to copy Reddit markdown:", err);
+        }
+    };
+
     return (
         <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium text-slate-500 mr-1">Share:</span>
@@ -106,6 +121,22 @@ export default function ShareButtons({ url, title, description, pinterestImage }
             })}
 
             <button
+                type="button"
+                onClick={handleCopyRedditMarkdown}
+                className={`px-3 min-h-11 inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-all duration-200 hover:scale-105 ${
+                    copiedReddit
+                        ? "bg-orange-600 text-white shadow-lg shadow-orange-500/30"
+                        : "bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100"
+                }`}
+                aria-label={copiedReddit ? "Reddit Markdown copied!" : "Copy formatted Reddit Markdown"}
+                title="Copy formatted Reddit Markdown"
+            >
+                {copiedReddit ? <FaCheck className="w-3.5 h-3.5" /> : <FaRedditAlien className="w-3.5 h-3.5" />}
+                <span>{copiedReddit ? "Copied!" : "Reddit MD"}</span>
+            </button>
+
+            <button
+                type="button"
                 onClick={handleShare}
                 className={`p-2.5 min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl transition-all duration-200 hover:scale-110 ${
                     copied

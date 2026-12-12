@@ -18,6 +18,7 @@ import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
 import { AdSectionIgnore, AdSectionPrioritize } from "@/components/ads/AdSectionTarget";
 import HighRpmSidebar from "@/components/tools/HighRpmSidebar";
 import { AD_SLOTS } from "@/lib/adsense";
+import ShareButtons from "@/components/ui/ShareButtons";
 
 import {
     FaCheckCircle,
@@ -935,6 +936,21 @@ export default function YouTubeMonetizationGuidePage() {
                                 </Link>
                             </div>
                         </section>
+                    </AdSectionIgnore>
+
+                    <AdSectionIgnore>
+                        <div className="card-3d rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div>
+                                <p className="text-slate-900 font-extrabold">Share this 2026 YouTube Monetization Guide</p>
+                                <p className="text-xs text-slate-600">Includes YPP eligibility rules, 55/45 AdSense math, and 8 creator income streams.</p>
+                            </div>
+                            <ShareButtons
+                                url={`${siteConfig.url}/resources/youtube-monetization-guide`}
+                                title="YouTube Monetization Guide 2026 — YPP Rules & RPM"
+                                description="Partner Program requirements (1k subs + 4k hours or 10M Shorts), CPM vs RPM, and 8 creator income streams."
+                                pinterestImage={`${siteConfig.url}/resources/youtube-monetization-guide/pinterest-image`}
+                            />
+                        </div>
                     </AdSectionIgnore>
 
                         </div>

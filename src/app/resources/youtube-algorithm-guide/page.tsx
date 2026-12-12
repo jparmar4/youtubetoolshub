@@ -17,6 +17,7 @@ import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
 import { AdSectionIgnore, AdSectionPrioritize } from "@/components/ads/AdSectionTarget";
 import HighRpmSidebar from "@/components/tools/HighRpmSidebar";
 import { AD_SLOTS } from "@/lib/adsense";
+import ShareButtons from "@/components/ui/ShareButtons";
 
 import {
     FaSearch,
@@ -940,6 +941,21 @@ export default function YouTubeAlgorithmGuidePage() {
                                 </Link>
                             </div>
                         </section>
+                    </AdSectionIgnore>
+
+                    <AdSectionIgnore>
+                        <div className="card-3d rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div>
+                                <p className="text-slate-900 font-extrabold">Share this 2026 YouTube Algorithm Guide</p>
+                                <p className="text-xs text-slate-600">Covers Home, Search, Suggested, and Shorts ranking signals.</p>
+                            </div>
+                            <ShareButtons
+                                url={`${siteConfig.url}/resources/youtube-algorithm-guide`}
+                                title="How the YouTube Algorithm Works in 2026 (Creator Guide)"
+                                description="The 7 ranking factors across YouTube Home, Search, Suggested, and Shorts feeds."
+                                pinterestImage={`${siteConfig.url}/resources/youtube-algorithm-guide/pinterest-image`}
+                            />
+                        </div>
                     </AdSectionIgnore>
 
                         </div>

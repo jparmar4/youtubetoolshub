@@ -27,6 +27,7 @@ import QuickAnswerCapsule from "@/components/seo/QuickAnswerCapsule";
 import FaqAccordion from "@/components/ui/FaqAccordion";
 import HighRpmSidebar from "@/components/tools/HighRpmSidebar";
 import AdSlot from "@/components/ads/AdSlot";
+import ShareButtons from "@/components/ui/ShareButtons";
 import { AdSectionIgnore, AdSectionPrioritize } from "@/components/ads/AdSectionTarget";
 import { AD_SLOTS } from "@/lib/adsense";
 
@@ -698,6 +699,22 @@ export default function YouTubeCpmRpmBenchmarkReport2026() {
                 </h2>
                 <FaqAccordion items={REPORT_FAQS} headingLevel="h3" />
               </section>
+
+              <AdSectionIgnore>
+                <div className="card-3d rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div>
+                    <p className="text-slate-900 font-extrabold">Cite or share this 2026 CPM &amp; RPM benchmark study</p>
+                    <p className="text-xs text-slate-600">Copy a clean Reddit Markdown summary table or share directly.</p>
+                  </div>
+                  <ShareButtons
+                    url={REPORT_URL}
+                    title={`2026 YouTube Pay Per 1,000 Views (${countryCPMData.length}-Country CPM & RPM Study)`}
+                    description={`Audited 2026 benchmarks covering ${countryCPMData.length} countries, Long-Form vs Shorts RPM, and Top 12 high-CPM niches.`}
+                    pinterestImage={`${siteConfig.url}/research/youtube-cpm-rpm-report-2026/pinterest-image`}
+                    redditMarkdown={`**2026 YouTube Pay Per 1,000 Views (${countryCPMData.length}-Country Benchmark Summary):**\n\n| Market / Format | Avg Advertiser CPM | Est. Creator RPM |\n|---|---|---|\n| United States (Long-Form) | $8.00–$25.00 ($14.50 avg) | $4.00–$15.00 ($8.50 avg) |\n| AU / CA / UK (Tier-1) | $6.00–$22.00 | $3.00–$12.00 ($6.50–$7.20 avg) |\n| India | $0.50–$3.00 ($1.50 avg) | $0.20–$1.50 ($0.80 avg) |\n| YouTube Shorts (Tier-1 Pool) | Pooled | $0.03–$0.08 |\n| Finance / B2B SaaS (US Long-Form) | $16.00–$48.00 | $8.80–$26.00 |\n\n*Full 2026 dataset (${countryCPMData.length} countries): [YouTube CPM/RPM Report 2026](${REPORT_URL})*`}
+                  />
+                </div>
+              </AdSectionIgnore>
             </div>
 
             <HighRpmSidebar

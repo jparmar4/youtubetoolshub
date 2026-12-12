@@ -353,6 +353,8 @@ export default function YouTubeTranscriptDownloaderPage() {
                 <ShareButtons
                   url={pageUrl}
                   title="YouTube Transcript Downloader & Keyword Extractor"
+                  description="Extract clean YouTube transcripts as TXT, SRT, or CSV with spoken keyword frequency analysis."
+                  pinterestImage={`${siteConfig.url}${pagePath}/pinterest-image`}
                 />
               </div>
             </div>

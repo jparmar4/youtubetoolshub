@@ -113,6 +113,7 @@ const BOT_USER_AGENTS = [
   "discordbot",
   "pinterestbot",
   "redditbot",
+  "embedly",
   // SEO & verification tools
   "semrushbot",
   "ahrefsbot",

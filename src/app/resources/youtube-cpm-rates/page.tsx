@@ -18,6 +18,7 @@ import HighRpmSidebar from "@/components/tools/HighRpmSidebar";
 import { AD_SLOTS } from "@/lib/adsense";
 import EarningsCalculatorCTA from "@/components/blog/EarningsCalculatorCTA";
 import NicheProfitabilityHeatmap from "@/components/tools/NicheProfitabilityHeatmap";
+import ShareButtons from "@/components/ui/ShareButtons";
 
 export const metadata: Metadata = {
     title: {
@@ -595,6 +596,22 @@ export default function YouTubeCPMRatesPage() {
                                 </p>
                             </section>
                             </AdSectionPrioritize>
+
+                            <AdSectionIgnore>
+                                <div className="card-3d rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                                    <div>
+                                        <p className="text-slate-900 font-extrabold">Share or cite this {countryCPMData.length}-country CPM table</p>
+                                        <p className="text-xs text-slate-600">Copy a clean Reddit Markdown benchmark table for creator threads.</p>
+                                    </div>
+                                    <ShareButtons
+                                        url={`${siteConfig.url}/resources/youtube-cpm-rates`}
+                                        title={`YouTube CPM & RPM Rates by Country 2026 (${countryCPMData.length} Markets)`}
+                                        description={`2026 YouTube CPM & RPM planning ranges across ${countryCPMData.length} countries and 12 niches.`}
+                                        pinterestImage={`${siteConfig.url}/resources/youtube-cpm-rates/pinterest-image`}
+                                        redditMarkdown={`**2026 YouTube CPM & RPM Planning Ranges by Country:**\n\n| Country | CPM Range | Typical Creator RPM |\n|---|---|---|\n| United States | $8.00–$25.00 ($14.50 avg) | $4.00–$15.00 ($8.50 avg) |\n| Switzerland | $7.00–$21.00 ($13.50 avg) | $3.50–$12.00 ($7.80 avg) |\n| Australia | $7.50–$22.00 ($13.00 avg) | $3.50–$12.00 ($7.20 avg) |\n| Canada | $6.50–$20.00 ($12.00 avg) | $3.20–$11.00 ($7.00 avg) |\n| United Kingdom | $6.00–$18.00 ($11.00 avg) | $3.00–$10.00 ($6.50 avg) |\n| India | $0.50–$3.00 ($1.50 avg) | $0.20–$1.50 ($0.80 avg) |\n\n*Live searchable table (${countryCPMData.length} countries): [YouTube CPM Rates 2026](${siteConfig.url}/resources/youtube-cpm-rates)*`}
+                                    />
+                                </div>
+                            </AdSectionIgnore>
                         </div>
 
                         <HighRpmSidebar
