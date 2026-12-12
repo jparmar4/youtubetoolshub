@@ -10,6 +10,7 @@ import {
   getBreadcrumbSchema,
   getGlobalAlternates,
 } from "@/lib/seo";
+import { withWave1Alternates } from "@/lib/i18n-wave1";
 import GeoAeoHead from "@/components/seo/GeoAeoHead";
 import { GEO_AEO_PRESETS } from "@/config/geo-aeo";
 import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
@@ -50,7 +51,7 @@ export const metadata: Metadata = {
     "youtube closed captions download",
     "free youtube transcript extractor",
   ],
-  alternates: getGlobalAlternates(pagePath),
+  alternates: withWave1Alternates(pagePath, getGlobalAlternates(pagePath)),
   openGraph: {
     title: "YouTube Transcript Downloader & Keyword Extractor (Free, 2026)",
     description:

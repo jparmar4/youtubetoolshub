@@ -28,6 +28,13 @@ export const INDEXNOW_PRIORITY_PATHS = [
   "/resources/youtube-algorithm-guide",
   "/resources/youtube-creator-statistics",
   "/resources/link-to-us",
+  // Wave-1 Multilingual Hubs (Spanish & Portuguese Flagship Pages)
+  "/es",
+  "/pt",
+  "/es/tools/youtube-earnings-calculator",
+  "/pt/tools/youtube-earnings-calculator",
+  "/es/resources/youtube-cpm-rates",
+  "/pt/resources/youtube-cpm-rates",
 ] as const;
 
 interface IndexNowParams {

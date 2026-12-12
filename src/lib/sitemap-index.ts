@@ -31,5 +31,9 @@ export function getSitemapIndexXml(): string {
     <loc>${siteConfig.url}/sitemap-news.xml</loc>
     <lastmod>${lastmod}</lastmod>
   </sitemap>
+  <sitemap>
+    <loc>${siteConfig.url}/sitemap-i18n.xml</loc>
+    <lastmod>${lastmod}</lastmod>
+  </sitemap>
 </sitemapindex>`;
 }

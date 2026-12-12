@@ -4,6 +4,7 @@ import { siteConfig } from "@/config/site";
 import { INDEX_TIER2_COUNTRY_PAGES } from "@/config/index-policy";
 import { countryCPMData, TIERS } from "@/lib/cpm-data";
 import { combineSchemasToGraph, getFAQSchema, getHowToSchema, getBreadcrumbSchema, getDatasetSchema, getGlobalAlternates } from "@/lib/seo";
+import { withWave1Alternates } from "@/lib/i18n-wave1";
 import { DATA_LAST_REVIEWED, speakableAnswers, citableFacts } from "@/lib/seo-data";
 import GeoAeoHead from "@/components/seo/GeoAeoHead";
 import { GEO_AEO_PRESETS } from "@/config/geo-aeo";
@@ -41,7 +42,7 @@ export const metadata: Metadata = {
         "youtube cpm calculator",
         "youtube rpm vs cpm",
     ],
-    alternates: getGlobalAlternates("/resources/youtube-cpm-rates"),
+    alternates: withWave1Alternates("/resources/youtube-cpm-rates", getGlobalAlternates("/resources/youtube-cpm-rates")),
     robots: {
         index: true,
         follow: true,

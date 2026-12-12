@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getToolBySlug, tools, toolCategories } from "@/config/tools";
 import { getBreadcrumbSchema, getSoftwareApplicationSchema, getFAQSchema, getHowToSchema, getGlobalAlternates } from "@/lib/seo";
+import { withWave1Alternates } from "@/lib/i18n-wave1";
 import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
 import { siteConfig } from "@/config/site";
 import { countryCPMData } from "@/lib/cpm-data";
@@ -90,7 +91,7 @@ export async function generateMetadata({
             description: tool.seoDescription || tool.description,
             images: [`${siteConfig.url}/tools/${tool.slug}/opengraph-image`],
         },
-        alternates: getGlobalAlternates(`/tools/${tool.slug}`),
+        alternates: withWave1Alternates(`/tools/${tool.slug}`, getGlobalAlternates(`/tools/${tool.slug}`)),
         other: {
             "primaryTopic": tool.name,
             "abstract": tool.seoDescription || tool.description,

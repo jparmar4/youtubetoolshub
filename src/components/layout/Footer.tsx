@@ -212,6 +212,19 @@ export default function Footer() {
             <p className="text-slate-500 text-sm">
               © <CurrentYear /> {siteConfig.name}. All rights reserved.
             </p>
+            <nav aria-label="Site languages" className="flex items-center gap-3 text-xs font-semibold">
+              <Link href="/" hrefLang="en" className="text-slate-400 hover:text-white transition-colors">
+                English
+              </Link>
+              <span className="text-slate-700" aria-hidden="true">·</span>
+              <Link href="/es" hrefLang="es" lang="es" className="text-slate-400 hover:text-white transition-colors">
+                Español
+              </Link>
+              <span className="text-slate-700" aria-hidden="true">·</span>
+              <Link href="/pt" hrefLang="pt" lang="pt" className="text-slate-400 hover:text-white transition-colors">
+                Português
+              </Link>
+            </nav>
             <p className="text-slate-400 text-sm flex items-center gap-1">
               Made with <FaHeart className="text-purple-500" /> for YouTube Creators Worldwide
             </p>

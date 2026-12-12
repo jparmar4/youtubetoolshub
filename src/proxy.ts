@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { isWave1AllowedPath } from "@/lib/i18n-wave1";
 
 // Comprehensive search engine, AdSense, Google Discover, and AI answer-engine crawlers
 const BOT_USER_AGENTS = [
@@ -245,6 +246,11 @@ function withOptionalNoIndex(
     // follow allowed so link equity can still pass from app/search UI
     response.headers.set("X-Robots-Tag", "noindex, follow");
   }
+  if (pathname === "/es" || pathname.startsWith("/es/")) {
+    response.headers.set("Content-Language", "es");
+  } else if (pathname === "/pt" || pathname.startsWith("/pt/")) {
+    response.headers.set("Content-Language", "pt");
+  }
   return response;
 }
 
@@ -381,20 +387,22 @@ export default async function middleware(request: NextRequest) {
   // + 54 country calculator pages. Only remove a locale from this list when a fully
   // translated page tree exists for it — otherwise it creates thin duplicates.
   const legacyLocales = ["en", "es", "hi", "pt", "de", "fr", "it", "nl", "pl", "ru", "ja", "ko", "ar", "id", "tr", "vi", "th", "zh"];
-  for (const locale of legacyLocales) {
-    if (pathname === `/${locale}` || pathname === `/${locale}/`) {
-      // Fixed origin — never derive Location from the request Host header.
-      const dest = new URL("/", "https://www.youtubetoolshub.com");
-      dest.search = request.nextUrl.search;
-      return NextResponse.redirect(dest, 308);
-    }
-    if (pathname.startsWith(`/${locale}/`)) {
-      const dest = new URL(
-        pathname.replace(`/${locale}`, "") || "/",
-        "https://www.youtubetoolshub.com",
-      );
-      dest.search = request.nextUrl.search;
-      return NextResponse.redirect(dest, 308);
+  if (!isWave1AllowedPath(pathname)) {
+    for (const locale of legacyLocales) {
+      if (pathname === `/${locale}` || pathname === `/${locale}/`) {
+        // Fixed origin — never derive Location from the request Host header.
+        const dest = new URL("/", "https://www.youtubetoolshub.com");
+        dest.search = request.nextUrl.search;
+        return NextResponse.redirect(dest, 308);
+      }
+      if (pathname.startsWith(`/${locale}/`)) {
+        const dest = new URL(
+          pathname.replace(`/${locale}`, "") || "/",
+          "https://www.youtubetoolshub.com",
+        );
+        dest.search = request.nextUrl.search;
+        return NextResponse.redirect(dest, 308);
+      }
     }
   }
 

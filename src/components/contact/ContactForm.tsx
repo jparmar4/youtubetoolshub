@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Input, Textarea } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import FaqAccordion from "@/components/ui/FaqAccordion";
@@ -299,7 +300,7 @@ export default function ContactForm() {
 
                                             <p className="text-center text-slate-500 text-sm">
                                                 By submitting, you agree to our{" "}
-                                                <a href="/privacy-policy" className="text-purple-600 hover:text-purple-700 hover:underline font-medium transition-colors">Privacy Policy</a>
+                                                <Link href="/privacy-policy" className="text-purple-600 hover:text-purple-700 hover:underline font-medium transition-colors">Privacy Policy</Link>
                                             </p>
                                         </form>
                                     </>

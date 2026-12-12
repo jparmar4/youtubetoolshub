@@ -13,6 +13,7 @@ import {
   getDatasetSchema,
   getCountryEarningsAlternates,
 } from "@/lib/seo";
+import { withWave1Alternates } from "@/lib/i18n-wave1";
 import GeoAeoHead from "@/components/seo/GeoAeoHead";
 import { GEO_AEO_PRESETS } from "@/config/geo-aeo";
 import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
@@ -59,7 +60,7 @@ export const metadata: Metadata = {
     "how much youtube pays per view",
     "youtube income estimator",
   ],
-  alternates: getCountryEarningsAlternates(),
+  alternates: withWave1Alternates("/tools/youtube-earnings-calculator", getCountryEarningsAlternates()),
   openGraph: {
     title: "YouTube Earnings Calculator 2026 | Free RPM & CPM Estimator",
     description:

@@ -7,6 +7,7 @@ import { FaHistory, FaTrash, FaTimes, FaCopy, FaCheck } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
 import { formatDate } from "@/lib/utils";
 import Image from "next/image";
+import Link from "next/link";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null;
@@ -95,9 +96,9 @@ export default function ToolHistory({ toolSlug }: { toolSlug: string }) {
 
                 {history.length > 6 && (
                     <div className="text-center mt-6">
-                        <a href="/history" className="text-sm font-medium text-blue-600 hover:underline">
+                        <Link href="/history" className="text-sm font-medium text-blue-600 hover:underline">
                             View All History →
-                        </a>
+                        </Link>
                     </div>
                 )}
             </div>

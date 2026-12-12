@@ -21,6 +21,7 @@ import AdSlot from "@/components/ads/AdSlot";
 import { AD_SLOTS } from "@/lib/adsense";
 import { Metadata } from "next";
 import { getFAQSchema, getToolListSchema, getBreadcrumbSchema, getGlobalAlternates, getMainEntitySchema } from "@/lib/seo";
+import { withWave1Alternates } from "@/lib/i18n-wave1";
 import GeoAeoHead from "@/components/seo/GeoAeoHead";
 import TrustSignals from "@/components/seo/TrustSignals";
 import { GEO_AEO_PRESETS } from "@/config/geo-aeo";
@@ -51,7 +52,7 @@ export const metadata: Metadata = {
     "tubebuddy alternative free",
     "vidiq alternative free",
   ],
-  alternates: getGlobalAlternates("/"),
+  alternates: withWave1Alternates("/", getGlobalAlternates("/")),
   openGraph: {
     title: { absolute: "Free YouTube Tools for Creators | YouTube Tools Hub" },
     description:

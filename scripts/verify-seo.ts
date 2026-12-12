@@ -10,6 +10,13 @@ import {
 import { COMPETITOR_ALTERNATIVES } from "../data/competitorAlternatives";
 import { getIndexableBlogPosts } from "../src/config/blog";
 import { getCoverDimensions } from "../src/config/blog/image-dimensions";
+import {
+  SUPPORTED_WAVE_LOCALES,
+  WAVE1_TOOL_SLUGS,
+  getLocalizedCpmPage,
+  getLocalizedHub,
+  getLocalizedTool,
+} from "../src/lib/i18n-wave1";
 
 const MAX_META_DESCRIPTION_LENGTH = 165;
 const VALID_CATEGORIES = new Set<ToolCategoryId>([
@@ -251,6 +258,45 @@ for (const post of indexablePosts) {
       fail(
         `Blog post "${post.slug}" coverImage "${post.coverImage}" is ${dims.width}px wide (Google Discover requires >= 1200px).`,
       );
+    }
+  }
+}
+
+// 8. Verify Wave-1 Multilingual Hubs (/es and /pt)
+for (const locale of SUPPORTED_WAVE_LOCALES) {
+  const hub = getLocalizedHub(locale);
+  if (!hub.seoTitle.trim() || hub.seoTitle.length > 62) {
+    fail(`Localized hub "${locale}" seoTitle is ${hub.seoTitle.length} chars (must be 1..62): "${hub.seoTitle}"`);
+  }
+  if (!hub.seoDescription.trim() || hub.seoDescription.length >= MAX_META_DESCRIPTION_LENGTH) {
+    fail(`Localized hub "${locale}" seoDescription is ${hub.seoDescription.length} chars (must be < ${MAX_META_DESCRIPTION_LENGTH}).`);
+  }
+
+  const cpm = getLocalizedCpmPage(locale);
+  if (!cpm.seoTitle.trim() || cpm.seoTitle.length > 62) {
+    fail(`Localized CPM "${locale}" seoTitle is ${cpm.seoTitle.length} chars (must be 1..62): "${cpm.seoTitle}"`);
+  }
+  if (!cpm.seoDescription.trim() || cpm.seoDescription.length >= MAX_META_DESCRIPTION_LENGTH) {
+    fail(`Localized CPM "${locale}" seoDescription is ${cpm.seoDescription.length} chars (must be < ${MAX_META_DESCRIPTION_LENGTH}).`);
+  }
+
+  for (const slug of WAVE1_TOOL_SLUGS) {
+    if (!toolSlugs.has(slug)) {
+      fail(`Wave-1 locale "${locale}" references unknown tool slug "${slug}".`);
+    }
+    const item = getLocalizedTool(locale, slug);
+    if (!item) {
+      fail(`Wave-1 locale "${locale}" is missing translation for "${slug}".`);
+      continue;
+    }
+    if (!item.seoTitle.trim() || item.seoTitle.length > 62) {
+      fail(`Localized tool "${locale}/${slug}" seoTitle is ${item.seoTitle.length} chars (must be 1..62): "${item.seoTitle}"`);
+    }
+    if (!item.seoDescription.trim() || item.seoDescription.length >= MAX_META_DESCRIPTION_LENGTH) {
+      fail(`Localized tool "${locale}/${slug}" seoDescription is ${item.seoDescription.length} chars (must be < ${MAX_META_DESCRIPTION_LENGTH}).`);
+    }
+    if (item.faqs.length < 4) {
+      fail(`Localized tool "${locale}/${slug}" must have at least 4 FAQs.`);
     }
   }
 }

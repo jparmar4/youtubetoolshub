@@ -29,7 +29,8 @@ export default function GeoAeoHead({
   geoTargets,
   disabled = false,
   pathname,
-}: GeoAeoHeadProps & { pathname: string }) {
+  inLanguage,
+}: GeoAeoHeadProps & { pathname: string; inLanguage?: string }) {
   if (disabled) return null;
 
   const suppressedPaths = [
@@ -50,7 +51,7 @@ export default function GeoAeoHead({
     name: title || siteConfig.name,
     url: pageUrl,
     description: description || siteConfig.description,
-    inLanguage: siteConfig.language,
+    inLanguage: inLanguage || siteConfig.language,
     isPartOf: { "@id": `${siteConfig.url}/#website` },
     isAccessibleForFree: true,
     speakable: {
