@@ -3816,6 +3816,9 @@ By implementing JSON-LD schema, optimizing your site structure with \`llms.txt\`
     coverImage: "/images/blog/youtube-monetization-calculator-hero-2026.webp",
     imageAlt:
       "YouTube monetization calculator on a laptop screen showing RPM, monthly views, and projected earnings at a creator's desk",
+    pinterestImage: "/images/blog/youtube-monetization-calculator-pinterest-2026.webp",
+    pinterestImageAlt:
+      "Pinterest guide to YouTube monetization RPM formulas, Tier-1 vs Tier-3 country multipliers, and AdSense estimates",
     faq: [
       {
         question: "What is a YouTube monetization calculator?",
@@ -4364,6 +4367,9 @@ Try the free workflow on your next three uploads. The subscription will still be
     coverImage: "/images/blog/youtube-banner-size-2026-hero.webp",
     imageAlt:
       "Designer's ultrawide monitor showing a purple gradient YouTube channel banner in editing software at dusk, with 2026 banner dimension guide overlay",
+    pinterestImage: "/images/blog/youtube-banner-size-2026-pinterest.webp",
+    pinterestImageAlt:
+      "YouTube banner size 2026 Pinterest dimension sheet showing 2560x1440 TV canvas and 1546x423 mobile safe zone",
 
     howTo: {
       name: "How to Make a YouTube Banner That Fits Every Screen",

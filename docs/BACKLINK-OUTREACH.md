@@ -256,7 +256,7 @@ YouTube Tools Hub
 ```
 
 **Pin / social asset:**  
-`https://www.youtubetoolshub.com/images/blog/youtube-thumbnail-size-guide-2026-pinterest.jpg`  
+`https://www.youtubetoolshub.com/images/blog/youtube-thumbnail-size-guide-2026-pinterest.webp`  
 (1000×1500 style pin — link pin to the blog URL above)
 
 ---

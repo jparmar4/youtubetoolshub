@@ -54,6 +54,8 @@ export const posts1: BlogPost[] = [
     ],
     coverImage: "/images/blog/youtube-description-generator-hero-2026.webp",
     imageAlt: "Modern YouTube creator studio setup with an AI video description generator workspace displayed on an ultrawide monitor with microphone, camera, and content checklist",
+    pinterestImage: "/images/blog/youtube-description-generator-pinterest-2026.webp",
+    pinterestImageAlt: "Pinterest infographic checklist for the 5-zone YouTube video description architecture and SEO optimization framework",
     faq: [
       {
         question: "What is a YouTube description generator and how does it work?",
@@ -415,6 +417,8 @@ To stay ahead of platform updates and algorithmic changes, we recommend consulti
     ],
     coverImage: "/images/blog/youtube-video-ideas-for-every-niche-2026-hero.webp",
     imageAlt: "Modern YouTube creator studio workstation with multi-monitor video idea mindmaps, studio microphone, camera, and content planning notebook",
+    pinterestImage: "/images/blog/youtube-video-ideas-for-every-niche-2026-pinterest.webp",
+    pinterestImageAlt: "Pinterest guide to 200+ high-retention YouTube video ideas across 12 profitable niches for 2026",
     faq: [
       {
         question: "How do I choose the best YouTube video idea as a beginner?",
@@ -927,6 +931,8 @@ YouTube's recommendation system does not demand perfection. It rewards creators 
     ],
     coverImage: "/images/blog/youtube-tags-how-to-find-best-tags-2026-hero.webp",
     imageAlt: "Professional YouTube creator workstation showing video tag research analytics and metadata optimization dashboard on a widescreen curved monitor",
+    pinterestImage: "/images/blog/youtube-tags-how-to-find-best-tags-2026-pinterest.webp",
+    pinterestImageAlt: "Pinterest infographic showing how to find the best YouTube video tags and semantic keyword clusters under 500 characters",
     faq: [
       {
         question: "Do YouTube tags still matter in 2026?",
@@ -1187,6 +1193,9 @@ Ready to optimize your next video? Test our complete suite of [free YouTube SEO 
     coverImage: "/images/blog/youtube-hashtag-generator-hero-2026.webp",
     imageAlt:
       "Creator at a sunlit desk writing hashtag notes in a notebook while reviewing a video draft on a phone and laptop",
+    pinterestImage: "/images/blog/youtube-hashtag-generator-pinterest-2026.webp",
+    pinterestImageAlt:
+      "Pinterest guide comparing YouTube hashtags vs Studio tags with a 3-hashtag setup checklist for 2026",
 
     faq: [
       {
@@ -1375,6 +1384,9 @@ Open the free [YouTube Hashtag Generator](/tools/youtube-hashtag-generator), gen
     coverImage: "/images/blog/youtube-title-generator-hero-2026.webp",
     imageAlt:
       "Creator laptop open to YouTube Studio upload with a bold clickable video title draft, notebook of title ideas, coffee, and analytics monitor in a bright workspace",
+    pinterestImage: "/images/blog/youtube-title-generator-pinterest-2026.webp",
+    pinterestImageAlt:
+      "Pinterest cheat sheet for high-CTR YouTube title formulas, mobile truncation limits, and free generator workflow",
 
     faq: [
       {
@@ -3266,6 +3278,9 @@ Save hours every week by generating tailored, SEO-compliant description drafts u
     coverImage: "/images/blog/youtube-thumbnail-size-guide-2026-hero.webp",
     imageAlt:
       "Creator desk with laptop open to a bold YouTube thumbnail design in Studio, coffee and notes nearby, illustrating ideal YouTube thumbnail size for 2026",
+    pinterestImage: "/images/blog/youtube-thumbnail-size-guide-2026-pinterest.webp",
+    pinterestImageAlt:
+      "YouTube thumbnail size 2026 Pinterest guide showing 3840x2160 and 1280x720 16:9 specs and center safe zones",
 
     faq: [
       {
@@ -3313,7 +3328,7 @@ Save hours every week by generating tailored, SEO-compliant description drafts u
 **Exact YouTube thumbnail size (2026):** YouTube recommends **3840 × 2160** pixels (16:9), with a **minimum width of 640 px**. Formats: **JPG, GIF, or PNG**. File limits: roughly **50 MB on desktop** and **2 MB on mobile** for standard video thumbnails. Keep faces and text in a **center safe zone**. For research or recovery, use the free [YouTube Thumbnail Downloader](/tools/youtube-thumbnail-downloader) and check crop overlays with our [Thumbnail Feed Previewer](/tools/youtube-thumbnail-feed-previewer).
 :::
 
-![YouTube thumbnail size 2026 pin graphic showing 3840 by 2160 official recommendation and center safe zone](/images/blog/youtube-thumbnail-size-guide-2026-pinterest.jpg)
+![YouTube thumbnail size 2026 pin graphic showing 3840 by 2160 official recommendation and center safe zone](/images/blog/youtube-thumbnail-size-guide-2026-pinterest.webp)
 
 ::: KEY-TAKEAWAYS
 - Official recommended resolution is **3840 × 2160** (16:9); minimum width is **640 px**

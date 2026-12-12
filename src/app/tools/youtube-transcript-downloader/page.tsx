@@ -75,6 +75,9 @@ export const metadata: Metadata = {
       `${siteConfig.url}/images/blog/youtube-transcript-downloader-keyword-extractor-hero.webp`,
     ],
   },
+  other: {
+    "pinterest:media": `${siteConfig.url}${pagePath}/pinterest-image`,
+  },
   robots: {
     index: true,
     follow: true,

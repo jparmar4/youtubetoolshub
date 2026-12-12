@@ -177,6 +177,12 @@ export default function RootLayout({
           title="YouTube Tools Hub Atom Feed"
           href={`${siteConfig.url}/atom.xml`}
         />
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="YouTube Tools Hub Pinterest Pins"
+          href={`${siteConfig.url}/pinterest-feed.xml`}
+        />
 
         {/* AI Crawler Discovery Links */}
         <link

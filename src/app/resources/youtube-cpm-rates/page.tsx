@@ -57,6 +57,10 @@ export const metadata: Metadata = {
         description:
             `Complete YouTube CPM and RPM data for ${countryCPMData.length} countries. Finance, Tech, Gaming niche breakdowns. Updated for 2026.`,
         type: "article",
+        publishedTime: "2026-01-15T00:00:00.000Z",
+        modifiedTime: `${DATA_LAST_REVIEWED}T00:00:00.000Z`,
+        authors: [siteConfig.editorial.name],
+        section: "Monetization Data",
         url: `${siteConfig.url}/resources/youtube-cpm-rates`,
         images: [
             {
@@ -75,6 +79,10 @@ export const metadata: Metadata = {
         images: [`${siteConfig.url}/resources/youtube-cpm-rates/opengraph-image`],
     },
     other: {
+        "article:author": siteConfig.editorial.name,
+        "article:published_time": "2026-01-15T00:00:00.000Z",
+        "article:modified_time": `${DATA_LAST_REVIEWED}T00:00:00.000Z`,
+        "article:section": "Monetization Data",
         "pinterest:media": `${siteConfig.url}/resources/youtube-cpm-rates/pinterest-image`,
     },
 };

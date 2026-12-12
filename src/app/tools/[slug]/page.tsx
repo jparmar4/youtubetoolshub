@@ -94,6 +94,7 @@ export async function generateMetadata({
         other: {
             "primaryTopic": tool.name,
             "abstract": tool.seoDescription || tool.description,
+            "pinterest:media": `${siteConfig.url}/tools/${tool.slug}/pinterest-image`,
             "key-facts": [
                 `${tool.name} is free to use`,
                 tool.isAI ? "Uses AI-assisted generation" : "Runs as a focused creator utility",

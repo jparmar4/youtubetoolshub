@@ -227,6 +227,10 @@
     "width": 1600,
     "height": 900
   },
+  "/images/blog/youtube-banner-size-2026-pinterest.webp": {
+    "width": 1000,
+    "height": 1500
+  },
   "/images/blog/youtube-business-ideas-2026-blueprint.webp": {
     "width": 1500,
     "height": 844
@@ -275,6 +279,10 @@
     "width": 1920,
     "height": 1080
   },
+  "/images/blog/youtube-description-generator-pinterest-2026.webp": {
+    "width": 1000,
+    "height": 1500
+  },
   "/images/blog/youtube-earnings-breakdown.webp": {
     "width": 1280,
     "height": 720
@@ -287,6 +295,10 @@
     "width": 1920,
     "height": 1080
   },
+  "/images/blog/youtube-hashtag-generator-pinterest-2026.webp": {
+    "width": 1000,
+    "height": 1410
+  },
   "/images/blog/youtube-memberships-pricing-setup-guide-2026-hero.webp": {
     "width": 1500,
     "height": 844
@@ -294,6 +306,10 @@
   "/images/blog/youtube-monetization-calculator-hero-2026.webp": {
     "width": 1376,
     "height": 768
+  },
+  "/images/blog/youtube-monetization-calculator-pinterest-2026.webp": {
+    "width": 848,
+    "height": 1264
   },
   "/images/blog/youtube-money-per-subscriber-guide-2026.webp": {
     "width": 1280,
@@ -379,6 +395,10 @@
     "width": 1280,
     "height": 720
   },
+  "/images/blog/youtube-tags-how-to-find-best-tags-2026-pinterest.webp": {
+    "width": 1000,
+    "height": 1500
+  },
   "/images/blog/youtube-thumbnail-ab-test-hero.webp": {
     "width": 1280,
     "height": 720
@@ -391,9 +411,17 @@
     "width": 1600,
     "height": 900
   },
+  "/images/blog/youtube-thumbnail-size-guide-2026-pinterest.webp": {
+    "width": 1000,
+    "height": 1500
+  },
   "/images/blog/youtube-title-generator-hero-2026.webp": {
     "width": 1920,
     "height": 1080
+  },
+  "/images/blog/youtube-title-generator-pinterest-2026.webp": {
+    "width": 1000,
+    "height": 1500
   },
   "/images/blog/youtube-transcript-downloader-guide-pinterest.webp": {
     "width": 848,
@@ -406,6 +434,10 @@
   "/images/blog/youtube-video-ideas-for-every-niche-2026-hero.webp": {
     "width": 1376,
     "height": 768
+  },
+  "/images/blog/youtube-video-ideas-for-every-niche-2026-pinterest.webp": {
+    "width": 848,
+    "height": 1264
   },
   "/images/blog/youtube-video-summary-generator-hero.webp": {
     "width": 1376,

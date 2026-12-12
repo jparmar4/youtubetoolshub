@@ -65,6 +65,10 @@ export const metadata: Metadata = {
       "Audited HTML benchmark tables covering 52 countries, Long-Form vs Shorts RPM, and Top 12 high-CPM niches.",
     url: REPORT_URL,
     type: "article",
+    publishedTime: "2026-01-15T00:00:00.000Z",
+    modifiedTime: `${REPORT_LAST_MODIFIED}T00:00:00.000Z`,
+    authors: [siteConfig.editorial.name],
+    section: "Research & Benchmarks",
     images: [
       {
         url: `${siteConfig.url}/research/youtube-cpm-rpm-report-2026/opengraph-image`,
@@ -73,6 +77,13 @@ export const metadata: Metadata = {
         alt: "2026 YouTube Creator Economy & CPM/RPM Benchmark Report",
       },
     ],
+  },
+  other: {
+    "article:author": siteConfig.editorial.name,
+    "article:published_time": "2026-01-15T00:00:00.000Z",
+    "article:modified_time": `${REPORT_LAST_MODIFIED}T00:00:00.000Z`,
+    "article:section": "Research & Benchmarks",
+    "pinterest:media": `${siteConfig.url}/research/youtube-cpm-rpm-report-2026/pinterest-image`,
   },
   twitter: {
     card: "summary_large_image",

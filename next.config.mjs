@@ -701,6 +701,31 @@ const nextConfig = {
           },
         ],
       },
+      {
+        source: "/pinterest-feed.xml",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, s-maxage=1200, stale-while-revalidate=86400",
+          },
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+          },
+          {
+            key: "Content-Type",
+            value: "application/xml; charset=utf-8",
+          },
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, follow",
+          },
+        ],
+      },
 
       // ─── Ads.txt: long cache (changes rarely) ───
       {

@@ -80,8 +80,19 @@ export const metadata: Metadata = {
         description:
             "Master the YouTube algorithm in 2026. The 7 ranking factors, recommendation system breakdown, and proven SEO strategies to grow your channel.",
         type: "article",
+        publishedTime: "2026-01-15T00:00:00.000Z",
+        modifiedTime: `${DATA_LAST_REVIEWED}T00:00:00.000Z`,
+        authors: [siteConfig.editorial.name],
+        section: "YouTube SEO",
         url: `${siteConfig.url}/resources/youtube-algorithm-guide`,
         images: [{ url: `${siteConfig.url}/resources/youtube-algorithm-guide/opengraph-image`, width: 1200, height: 675, alt: "YouTube Algorithm Guide 2026" }],
+    },
+    other: {
+        "article:author": siteConfig.editorial.name,
+        "article:published_time": "2026-01-15T00:00:00.000Z",
+        "article:modified_time": `${DATA_LAST_REVIEWED}T00:00:00.000Z`,
+        "article:section": "YouTube SEO",
+        "pinterest:media": `${siteConfig.url}/resources/youtube-algorithm-guide/pinterest-image`,
     },
     twitter: {
         card: "summary_large_image",

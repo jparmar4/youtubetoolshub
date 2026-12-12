@@ -291,6 +291,7 @@ export default async function middleware(request: NextRequest) {
       pathname.endsWith(".md") ||
       pathname === "/knowledge-graph.jsonld" ||
       pathname === "/feed.xml" ||
+      pathname === "/pinterest-feed.xml" ||
       pathname === "/atom.xml" ||
       pathname.startsWith("/.well-known/") ||
       /^\/sitemap[-_a-z0-9]*\.xml$/i.test(pathname));

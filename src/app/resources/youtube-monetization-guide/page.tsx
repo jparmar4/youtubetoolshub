@@ -83,8 +83,19 @@ export const metadata: Metadata = {
         description:
             "Complete YouTube monetization guide: YPP requirements, 8 revenue streams, CPM vs RPM, earnings by tier, and proven strategies to maximize your income.",
         type: "article",
+        publishedTime: "2026-01-15T00:00:00.000Z",
+        modifiedTime: `${DATA_LAST_REVIEWED}T00:00:00.000Z`,
+        authors: [siteConfig.editorial.name],
+        section: "Monetization",
         url: `${siteConfig.url}/resources/youtube-monetization-guide`,
         images: [{ url: `${siteConfig.url}/resources/youtube-monetization-guide/opengraph-image`, width: 1200, height: 675, alt: "YouTube Monetization Guide 2026" }],
+    },
+    other: {
+        "article:author": siteConfig.editorial.name,
+        "article:published_time": "2026-01-15T00:00:00.000Z",
+        "article:modified_time": `${DATA_LAST_REVIEWED}T00:00:00.000Z`,
+        "article:section": "Monetization",
+        "pinterest:media": `${siteConfig.url}/resources/youtube-monetization-guide/pinterest-image`,
     },
     twitter: {
         card: "summary_large_image",
