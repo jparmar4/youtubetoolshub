@@ -88,15 +88,18 @@ Then `npm start` (`server.js`) waits until `/api/health` is OK and runs IndexNow
 
 ---
 
-## Pinterest / social share images
+## Pinterest, Reddit & Social Share Assets
 
-| Page | Landscape OG | Tall Pinterest pin |
-|------|----------------|--------------------|
-| Earnings calculator | `/tools/youtube-earnings-calculator/opengraph-image` | `…/pinterest-image` |
-| CPM rates | `/resources/youtube-cpm-rates/opengraph-image` | `…/pinterest-image` |
-| Link to us | `/resources/link-to-us/opengraph-image` | — |
+| Surface / Endpoint | Landscape OG | Vertical 2:3 Pin / Feed |
+|--------------------|--------------|-------------------------|
+| Blog guides (18 infographic pins) | `/images/blog/*-hero*.webp` | `/images/blog/*-pinterest*.webp` |
+| All tools (dynamic + custom) | `/tools/<slug>/opengraph-image` | `/tools/<slug>/pinterest-image` |
+| CPM rates | `/resources/youtube-cpm-rates/opengraph-image` | `/resources/youtube-cpm-rates/pinterest-image` |
+| 2026 CPM/RPM Benchmark Study | `/research/youtube-cpm-rpm-report-2026/opengraph-image` | `/research/youtube-cpm-rpm-report-2026/pinterest-image` |
+| Pinterest RSS Auto-Publish | — | `/pinterest-feed.xml` |
+| Link to us | `/resources/link-to-us/opengraph-image` | Badges, citations & calculator embed |
 
-Copy/titles: `docs/PINTEREST-PINS.md` · also listed on `/resources/link-to-us`.
+Growth playbooks & copy: `docs/PINTEREST-PINS.md`, `docs/MEDIUM-GROWTH-PLAYBOOK.md`, `docs/REDDIT-GROWTH-PLAYBOOK.md` · also listed on `/resources/link-to-us`.
 
 ---
 
@@ -126,16 +129,27 @@ Weekly goal: **~10 Day-0 emails** + due follow-ups; **8–20 quality referring d
 
 ---
 
-## Important product URLs
+## Important product & AI discovery URLs
 
-| Page | Path |
-|------|------|
-| Earnings calculator (pillar) | `/tools/youtube-earnings-calculator` |
-| CPM rates data | `/resources/youtube-cpm-rates` |
-| Link / embed | `/resources/link-to-us` |
-| vs TubeBuddy | `/tools/vs/tubebuddy` |
+| Page / Endpoint | Path |
+|-----------------|------|
 | Tools hub | `/tools` |
+| Earnings calculator (pillar) | `/tools/youtube-earnings-calculator` |
+| 2026 CPM & RPM Benchmark Study | `/research/youtube-cpm-rpm-report-2026` |
+| CPM rates data (52 countries) | `/resources/youtube-cpm-rates` |
+| US State Creator Tax Hub | `/tools/creator-tax-calculator` |
+| Link / embed & citations | `/resources/link-to-us` |
+| Free VidIQ/TubeBuddy alternative | `/alternatives/vidiq-tubebuddy-free-alternative` |
+| Public API & MCP endpoint | `/api-docs` · `/api/mcp` · `/.well-known/mcp/server-card.json` |
+| AI discovery files | `/llms.txt` · `/llms-full.txt` · `/knowledge-graph.jsonld` |
 | Blog | `/blog` |
+
+### Official Channels
+- **Reddit Community:** [r/YouTubeToolsHub](https://www.reddit.com/r/YouTubeToolsHub/)
+- **Medium:** [@jitu4ulove](https://medium.com/@jitu4ulove)
+- **Pinterest:** [@jitu4ulove](https://www.pinterest.com/jitu4ulove/)
+- **X (Twitter):** [@JITU20](https://x.com/JITU20)
+- **Telegram:** [t.me/youtubetoolshub](https://t.me/youtubetoolshub)
 
 Monetization blog posts auto-show the Earnings Calculator CTA (top, mid, bottom).
 

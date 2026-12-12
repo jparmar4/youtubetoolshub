@@ -125,6 +125,7 @@ export async function GET() {
                 jobTitle: siteConfig.editorial.jobTitle,
                 description: siteConfig.editorial.description,
                 url: siteConfig.editorial.url,
+                sameAs: siteConfig.footerLinks.social.map((s) => s.href),
                 worksFor: { "@id": `${baseUrl}/#organization` },
             },
             {

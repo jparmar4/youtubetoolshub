@@ -303,6 +303,12 @@ AI structured data: ${baseUrl}/api/ai-context
 - [MCP Server Card](${baseUrl}/.well-known/mcp/server-card.json): SEP-1649 Model Context Protocol Server Card
 - [MCP Endpoint](${baseUrl}/api/mcp): Model Context Protocol JSON-RPC 2.0 endpoint
 - [Knowledge graph JSON-LD](${baseUrl}/knowledge-graph.jsonld)
+- [Blog RSS Feed](${baseUrl}/feed.xml)
+- [Pinterest 2:3 Pins RSS Feed](${baseUrl}/pinterest-feed.xml)
+
+## Official Community & Social Profiles
+
+${siteConfig.footerLinks.social.map((s) => `- [${s.name}](${s.href})`).join("\n")}
 `;
 
   return new Response(content, {
