@@ -123,6 +123,7 @@ ${US_STATE_CREATOR_TAXES.filter((s) => isUsStateTaxIndexable(s.slug)).map((s) =>
 - Entering 2027 & Q1 Planning Guides:
   - January 2027 YouTube CPM Drop & Recovery Dates: ${baseUrl}/blog/youtube-january-2027-cpm-drop-recovery-data
   - YouTube Monetization Changes Entering 2027: ${baseUrl}/blog/youtube-monetization-2027-changes-rpm-guide
+  - YouTube Comment Picker, Giveaway Rules & 50 Poll Templates: ${baseUrl}/blog/youtube-comment-picker-giveaway-community-polls
   - Q4 & Black Friday CPM/RPM surge data: ${baseUrl}/blog/youtube-q4-cpm-rpm-surge-2026-black-friday-data
   - Creator business banking & tax credit cards: ${baseUrl}/blog/youtube-creator-business-bank-account-credit-cards-2026
   - 1099-NEC & quarterly estimated taxes: ${baseUrl}/blog/youtube-1099-nec-quarterly-estimated-taxes-2026-2027

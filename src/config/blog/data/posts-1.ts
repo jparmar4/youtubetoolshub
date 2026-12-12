@@ -5869,7 +5869,7 @@ Super Thanks is not a monetization slot. You don't "plug it in" and watch number
 
 If your channel engagement is low, Super Thanks will be low. If you're not replying to comments, sending Super Thanks will feel risky to viewers because they don't know if you even see it. If your content isn't generating genuine emotional impact, there's nothing to tip.
 
-Fix the fundamentals first. Understand what your audience cares most about, optimize how you reach more of them using our [YouTube Title Generator](/tools/youtube-title-generator) for better CTR on your video titles, build content that creates real outcomes for real people, and then layer Super Thanks on top of a channel that already has genuine fan energy.
+Fix the fundamentals first. Understand what your audience cares most about, optimize how you reach more of them using our [YouTube Title Generator](/tools/youtube-title-generator) for better CTR on your video titles, celebrate growth responsibly with our [YouTube Giveaway Rules & 50 Community Poll Templates](/blog/youtube-comment-picker-giveaway-community-polls), build content that creates real outcomes for real people, and then layer Super Thanks on top of a channel that already has genuine fan energy.
 
 Do that, and $35 at a time, you'll be pleasantly surprised by how the numbers add up.
 `,

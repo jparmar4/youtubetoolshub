@@ -5831,6 +5831,7 @@ Details: [monetization guide](/resources/youtube-monetization-guide) and [YPP 20
 - [Video ideas generator](/tools/youtube-video-ideas-generator)
 - [Channel audit](/tools/youtube-channel-audit)
 - [Shorts script planner](/tools/youtube-shorts-script-planner)
+- [Random YouTube comment picker](/tools/youtube-comment-picker) & [50 Community Post & giveaway templates](/blog/youtube-comment-picker-giveaway-community-polls)
 `,
     faq: [
       {

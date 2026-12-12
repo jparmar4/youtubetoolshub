@@ -31,6 +31,7 @@ export const INDEXNOW_PRIORITY_PATHS = [
   // Late-2026 -> 2027 Google Discover Editorial Pillars
   "/blog/youtube-january-2027-cpm-drop-recovery-data",
   "/blog/youtube-monetization-2027-changes-rpm-guide",
+  "/blog/youtube-comment-picker-giveaway-community-polls",
   // Wave-1 & Wave-2 Multilingual Hubs (ES, PT, DE, FR, HI Flagship Pages)
   "/es",
   "/pt",
