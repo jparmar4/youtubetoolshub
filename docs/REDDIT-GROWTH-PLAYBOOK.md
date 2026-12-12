@@ -7,7 +7,17 @@ Why Reddit matters for `https://www.youtubetoolshub.com`:
 
 ---
 
-## 1. Golden Anti-Spam Rules (Never Get Banned)
+## 1. Live Accounts & Communities
+
+- **Official Community:** [`r/YouTubeToolsHub`](https://www.reddit.com/r/YouTubeToolsHub/) (Public · Topic: Technology · Sidebar link to `https://www.youtubetoolshub.com/`)
+  - **Pinned Welcome Directory:** [Welcome to r/YouTubeToolsHub — 52 Free Zero-Login Browser Tools](https://www.reddit.com/r/YouTubeToolsHub/comments/1yiyo63/welcome_to_ryoutubetoolshub_52_free_zerologin/)
+- **Creator Account Profile:** [`u/Unusual_Truck_6759`](https://www.reddit.com/user/Unusual_Truck_6759/) (About bio + Custom Social Link active; currently at low karma — earn 25–50+ helpful comment karma before submitting links to external subreddits so AutoModerator doesn't filter posts)
+  - **Pinned CPM/RPM Sheet:** [2026 YouTube CPM & RPM Planning Ranges](https://www.reddit.com/user/Unusual_Truck_6759/comments/1yiydft/2026_youtube_cpm_rpm_planning_ranges_by_country/)
+  - **Creator Taxes Reference:** [US YouTube Creator Taxes 2026 ($75K–$80K S-Corp Rule)](https://www.reddit.com/user/Unusual_Truck_6759/comments/1yiym30/us_youtube_creator_taxes_2026_153_selfemployment/)
+
+---
+
+## 2. Golden Anti-Spam Rules (Never Get Banned)
 
 - **Follow the 90/10 Rule:** At least 9 out of 10 comments should answer the creator's exact question **in full inside the Reddit thread** without linking anywhere.
 - **Full Transparency When Linking Makers/Data:** When referencing `youtubetoolshub.com`, disclose clearly (*"Disclosure: I built this free browser tool..."*) and only link where the community explicitly allows resource sharing or someone directly asks for a calculator/extractor/comparison.
@@ -16,7 +26,7 @@ Why Reddit matters for `https://www.youtubetoolshub.com`:
 
 ---
 
-## 2. Target Subreddits & Rule Fit
+## 3. Target Subreddits & Rule Fit
 
 | Subreddit | Best Angle / Format | Rule Guardrails |
 |---|---|---|
@@ -29,7 +39,7 @@ Why Reddit matters for `https://www.youtubetoolshub.com`:
 
 ---
 
-## 3. Ready-to-Post High-Value Reddit Drafts
+## 4. Ready-to-Post High-Value Reddit Drafts
 
 ### Post A (Creator Finance & Benchmarks — `r/PartneredYoutube` / user profile `u/...`)
 
@@ -107,7 +117,7 @@ Many creators ask when it stops making sense to stay a default sole proprietor /
 
 ---
 
-## 4. High-Intent Comment Templates (Answer First)
+## 5. High-Intent Comment Templates (Answer First)
 
 - **When someone asks *"What is the right YouTube thumbnail size?"*:**
   > YouTube Help currently recommends **3840 × 2160** (16:9), with a minimum width of **640 px**, JPG/GIF/PNG format, and **1280 × 720** still widely used as the minimum crisp HD floor. Keep important text/faces centered so mobile feed timestamps and related-video overlays don't crop edges. Desktop thumbnail uploads allow larger files (up to ~50 MB) while mobile Studio limits are tighter (~2 MB). *(Disclosure: if you want to check how your cover looks next to real feed tiles or pull a reference thumbnail, [YouTube Thumbnail Feed Previewer](https://www.youtubetoolshub.com/tools/youtube-thumbnail-feed-previewer) runs free in the browser without login.)*

@@ -116,6 +116,11 @@ export const siteConfig = {
         href: "https://medium.com/@jitu4ulove",
         icon: "medium",
       },
+      {
+        name: "Reddit",
+        href: "https://www.reddit.com/r/YouTubeToolsHub/",
+        icon: "reddit",
+      },
     ],
     resources: [
       { name: "2026 CPM & RPM Research Report", href: "/research/youtube-cpm-rpm-report-2026" },
