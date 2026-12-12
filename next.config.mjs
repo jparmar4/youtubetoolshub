@@ -169,6 +169,28 @@ const nextConfig = {
           },
         ],
       })),
+      // ─── Static public scripts (e.g., WebMCP browser registry): cache at edge ───
+      {
+        source: "/webmcp-registry.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, must-revalidate",
+          },
+          {
+            key: "CDN-Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800",
+          },
+          {
+            key: "Access-Control-Allow-Origin",
+            value: "*",
+          },
+        ],
+      },
       // Fonts & other public static files: 24h TTL + 7d edge SWR/SIE for global Tier-1 POPs
       {
         source: "/:path*.(svg|jpg|jpeg|png|webp|avif|ico|woff|woff2|ttf|eot)",
@@ -373,13 +395,27 @@ const nextConfig = {
       },
 
       // ─── AI Context & Public Discovery APIs (crawlable via robots.txt Allow, never indexed as SERP pages) ───
-      {
-        source: "/api/ai-context",
+      ...[
+        "/api/ai-context",
+        "/api/tools",
+        "/api/faqs",
+      ].map((source) => ({
+        source,
         headers: [
           {
             key: "Cache-Control",
             value:
               "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
+          },
+          {
+            key: "CDN-Cache-Control",
+            value:
+              "public, max-age=21600, stale-while-revalidate=604800, stale-if-error=604800",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value:
+              "public, max-age=21600, stale-while-revalidate=604800, stale-if-error=604800",
           },
           {
             key: "X-Robots-Tag",
@@ -390,43 +426,7 @@ const nextConfig = {
             value: "*",
           },
         ],
-      },
-      {
-        source: "/api/tools",
-        headers: [
-          {
-            key: "Cache-Control",
-            value:
-              "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
-          },
-          {
-            key: "X-Robots-Tag",
-            value: "noindex, follow",
-          },
-          {
-            key: "Access-Control-Allow-Origin",
-            value: "*",
-          },
-        ],
-      },
-      {
-        source: "/api/faqs",
-        headers: [
-          {
-            key: "Cache-Control",
-            value:
-              "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
-          },
-          {
-            key: "X-Robots-Tag",
-            value: "noindex, follow",
-          },
-          {
-            key: "Access-Control-Allow-Origin",
-            value: "*",
-          },
-        ],
-      },
+      })),
       // /api/markdown headers (noindex, follow + Cache-Control) are set dynamically in route.ts
       {
         source: "/api/mcp",
@@ -467,8 +467,13 @@ const nextConfig = {
           },
         ],
       },
-      {
-        source: "/openapi.json",
+      ...[
+        { source: "/openapi.json", contentType: "application/json; charset=utf-8" },
+        { source: "/knowledge-graph.jsonld", contentType: "application/ld+json; charset=utf-8" },
+        { source: "/SKILL.md", contentType: "text/markdown; charset=utf-8" },
+        { source: "/agents.md", contentType: "text/markdown; charset=utf-8" },
+      ].map(({ source, contentType }) => ({
+        source,
         headers: [
           {
             key: "Cache-Control",
@@ -476,8 +481,18 @@ const nextConfig = {
               "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
           },
           {
+            key: "CDN-Cache-Control",
+            value:
+              "public, max-age=21600, stale-while-revalidate=604800, stale-if-error=604800",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value:
+              "public, max-age=21600, stale-while-revalidate=604800, stale-if-error=604800",
+          },
+          {
             key: "Content-Type",
-            value: "application/json; charset=utf-8",
+            value: contentType,
           },
           {
             key: "X-Robots-Tag",
@@ -488,55 +503,18 @@ const nextConfig = {
             value: "*",
           },
         ],
-      },
-      {
-        source: "/SKILL.md",
-        headers: [
-          {
-            key: "Cache-Control",
-            value:
-              "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
-          },
-          {
-            key: "Content-Type",
-            value: "text/markdown; charset=utf-8",
-          },
-          {
-            key: "X-Robots-Tag",
-            value: "noindex, follow",
-          },
-          {
-            key: "Access-Control-Allow-Origin",
-            value: "*",
-          },
-        ],
-      },
-      {
-        source: "/agents.md",
-        headers: [
-          {
-            key: "Cache-Control",
-            value:
-              "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
-          },
-          {
-            key: "Content-Type",
-            value: "text/markdown; charset=utf-8",
-          },
-          {
-            key: "X-Robots-Tag",
-            value: "noindex, follow",
-          },
-          {
-            key: "Access-Control-Allow-Origin",
-            value: "*",
-          },
-        ],
-      },
+      })),
 
-      // ─── Sitemap: moderate caching, frequent revalidation ───
-      {
-        source: "/sitemap.xml",
+      // ─── Sitemap: moderate caching, frequent revalidation + edge SWR/SIE ───
+      ...[
+        "/sitemap.xml",
+        "/sitemap_index.xml",
+        "/sitemap-index.xml",
+        "/sitemap-news.xml",
+        "/sitemap-images.xml",
+        "/sitemap-i18n.xml",
+      ].map((source) => ({
+        source,
         headers: [
           {
             key: "Cache-Control",
@@ -544,41 +522,23 @@ const nextConfig = {
               "public, max-age=3600, s-maxage=7200, stale-while-revalidate=86400",
           },
           {
-            key: "Content-Type",
-            value: "application/xml; charset=utf-8",
-          },
-        ],
-      },
-      {
-        source: "/sitemap_index.xml",
-        headers: [
-          {
-            key: "Cache-Control",
+            key: "CDN-Cache-Control",
             value:
-              "public, max-age=3600, s-maxage=7200, stale-while-revalidate=86400",
+              "public, max-age=7200, stale-while-revalidate=86400, stale-if-error=604800",
           },
           {
-            key: "Content-Type",
-            value: "application/xml; charset=utf-8",
-          },
-        ],
-      },
-      {
-        source: "/sitemap-index.xml",
-        headers: [
-          {
-            key: "Cache-Control",
+            key: "Cloudflare-CDN-Cache-Control",
             value:
-              "public, max-age=3600, s-maxage=7200, stale-while-revalidate=86400",
+              "public, max-age=7200, stale-while-revalidate=86400, stale-if-error=604800",
           },
           {
             key: "Content-Type",
             value: "application/xml; charset=utf-8",
           },
         ],
-      },
+      })),
 
-      // ─── Robots.txt: moderate caching ───
+      // ─── Robots.txt: moderate caching + edge SWR/SIE ───
       {
         source: "/robots.txt",
         headers: [
@@ -588,6 +548,16 @@ const nextConfig = {
               "public, max-age=3600, s-maxage=7200, stale-while-revalidate=86400",
           },
           {
+            key: "CDN-Cache-Control",
+            value:
+              "public, max-age=21600, stale-while-revalidate=604800, stale-if-error=604800",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value:
+              "public, max-age=21600, stale-while-revalidate=604800, stale-if-error=604800",
+          },
+          {
             key: "X-Robots-Tag",
             value: "index, follow",
           },
@@ -595,13 +565,27 @@ const nextConfig = {
       },
 
       // ─── AI Crawler Discovery Files: crawlable by AI bots, noindex in Google SERPs ───
-      {
-        source: "/llms.txt",
+      ...[
+        "/llms.txt",
+        "/llms-full.txt",
+        "/.well-known/ai.txt",
+      ].map((source) => ({
+        source,
         headers: [
           {
             key: "Cache-Control",
             value:
               "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
+          },
+          {
+            key: "CDN-Cache-Control",
+            value:
+              "public, max-age=21600, stale-while-revalidate=604800, stale-if-error=604800",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value:
+              "public, max-age=21600, stale-while-revalidate=604800, stale-if-error=604800",
           },
           {
             key: "Content-Type",
@@ -611,44 +595,12 @@ const nextConfig = {
             key: "X-Robots-Tag",
             value: "noindex, follow",
           },
-        ],
-      },
-      {
-        source: "/llms-full.txt",
-        headers: [
           {
-            key: "Cache-Control",
-            value:
-              "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
-          },
-          {
-            key: "Content-Type",
-            value: "text/plain; charset=utf-8",
-          },
-          {
-            key: "X-Robots-Tag",
-            value: "noindex, follow",
+            key: "Access-Control-Allow-Origin",
+            value: "*",
           },
         ],
-      },
-      {
-        source: "/.well-known/ai.txt",
-        headers: [
-          {
-            key: "Cache-Control",
-            value:
-              "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
-          },
-          {
-            key: "Content-Type",
-            value: "text/plain; charset=utf-8",
-          },
-          {
-            key: "X-Robots-Tag",
-            value: "noindex, follow",
-          },
-        ],
-      },
+      })),
       {
         source: "/.well-known/authors.txt",
         headers: [
@@ -867,6 +819,16 @@ const nextConfig = {
         "/blog/:path*",
         "/resources/:path*",
         "/research/:path*",
+        "/es",
+        "/es/:path*",
+        "/pt",
+        "/pt/:path*",
+        "/de",
+        "/de/:path*",
+        "/fr",
+        "/fr/:path*",
+        "/hi",
+        "/hi/:path*",
         "/methodology",
         "/alternatives/:path*",
         "/pricing",

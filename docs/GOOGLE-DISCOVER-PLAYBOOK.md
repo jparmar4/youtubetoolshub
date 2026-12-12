@@ -24,25 +24,18 @@ Google enforces strict technical criteria for a site to be eligible for Discover
 
 ---
 
-## 🏛️ 2. The #1 Accelerated Step: Register in Google Publisher Center
+## 🏛️ 2. Google Publisher Center & Automated Feed Discovery
 
-Registering your domain in Google Publisher Center establishes your site as a verified publication in Google's ecosystem, significantly increasing your chances of getting picked up by Google Discover and Google News.
+Registering your domain in Google Publisher Center establishes your verified publication identity and brand assets across Google surfaces.
 
-### Step-by-Step Instructions:
-1. Visit **[Google Publisher Center](https://publishercenter.google.com/)** and sign in with your Google account.
-2. Click **\"Add publication\"**.
-   - **Publication Name:** YouTube Tools Hub
-   - **Primary Website URL:** https://www.youtubetoolshub.com
-   - **Location:** Select your country.
-3. In Publication Settings:
-   - **General:** Add a brief description of the site (e.g., *\"Creator tools, monetization benchmarks, and YouTube SEO strategies\"*).
-   - **Sections:** Add a new section via **RSS Feed**:
-     - Section Title: *YouTube Growth & Monetization*
-     - Feed URL: https://www.youtubetoolshub.com/feed.xml
-     - View Access: *Anyone*
-4. **Visual Styles (Logos)**:
-   - Upload a square logo (512x512 PNG) and a wide rectangular logo (minimum 400px wide).
-5. Click **\"Review and Publish\"** and submit. Approvals typically take 2–4 business days.
+> **Platform Update (March 2025+):** Google News now automatically generates publication pages via crawl signals (`<link rel="alternate" type="application/rss+xml">`, `/feed.xml`, `/atom.xml`, `/sitemap-news.xml`, WebSub pings to `https://pubsubhubbub.appspot.com/`, and `Article` / `ImageObject` JSON-LD). Manual RSS section setup in Publisher Center was retired; **Visual Styles (Logos)** remains configurable under **Publication Settings -> Visual styles**.
+
+### Verified Status (`YouTube Tools Hub`):
+1. **Verified Publication:** `https://publishercenter.google.com/?publication=CAowwNvHDA` (`YouTube Tools Hub` — verified for `https://www.youtubetoolshub.com`).
+2. **Visual Styles Saved:** Square logo (`public/icon-512x512.png`, 512x512 PNG) and wide rectangular logo (`public/og-image.png`, 1200x630 PNG) uploaded and saved.
+3. **2027 Flagship Discover Stories Published (Dec 12, 2026):**
+   - `/blog/youtube-january-2027-cpm-drop-recovery-data` (`1536x864` bespoke hero WebP)
+   - `/blog/youtube-monetization-2027-changes-rpm-guide` (`1536x864` bespoke hero WebP)
 
 ---
 
