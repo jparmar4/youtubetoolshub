@@ -7,10 +7,10 @@ export const WAVE1_HUB_CONFIG: Record<"es" | "pt", LocalizedHubConfig> = {
     htmlLang: "es",
     ogLocale: "es_ES",
     label: "Español",
-    seoTitle: "Herramientas Gratis de YouTube 2026 | YouTube Tools Hub",
+    seoTitle: "Herramientas Gratis de YouTube 2027 | YouTube Tools Hub",
     seoDescription:
       "Suite gratuita en español para creadores: calculadora de dinero y RPM, descargar miniaturas HD, etiquetas SEO, títulos IA y transcripciones sin registro.",
-    badge: "Edición Español · Sin Registro 2026",
+    badge: "Edición Español · Sin Registro 2027",
     headline: "Herramientas Gratis de YouTube para Creadores en Español",
     subheadline:
       "Calcula ingresos reales por país, descarga miniaturas HD/4K, espía etiquetas SEO y redacta títulos y descripciones de alto CTR directamente en tu navegador.",
@@ -19,17 +19,17 @@ export const WAVE1_HUB_CONFIG: Record<"es" | "pt", LocalizedHubConfig> = {
       "YouTube Tools Hub ofrece nuestras 10 herramientas más usadas y la tabla comparativa de CPM/RPM en español sin login ni extensiones de Chrome: calculadora de ingresos AdSense, descargador de miniaturas 4K, extractor de tags, generadores IA y extractor de transcripciones SRT/TXT.",
     quickAnswerBullets: [
       "100 % gratis en navegador — sin conectar tu cuenta de Google ni pedir contraseñas.",
-      "Datos actualizados de CPM/RPM 2026 para España, México, Colombia, Argentina y EE. UU.",
+      "Datos actualizados de CPM/RPM 2027 para España, México, Colombia, Argentina y EE. UU.",
       "Ideal para creadores de videos horizontales, YouTube Shorts y podcasts.",
     ],
     toolsHeading: "Las 10 Herramientas Esenciales en Español",
     toolsSubheading:
-      "Accede directo al espacio de trabajo interactivo con guías locales y preguntas frecuentes actualizadas para 2026.",
-    cpmBannerBadge: `Base de datos 2026 · ${countryCPMData.length} países`,
+      "Accede directo al espacio de trabajo interactivo con guías locales y preguntas frecuentes actualizadas para 2027.",
+    cpmBannerBadge: `Base de datos 2027 · ${countryCPMData.length} países`,
     cpmBannerTitle: "Tabla de CPM y RPM de YouTube por País (España, México, LATAM y EE. UU.)",
     cpmBannerDesc:
       "Compara exactamente cuánto pagan los anunciantes por cada 1,000 vistas en 52 mercados, con retención fiscal W-8BEN y multiplicadores por nicho.",
-    cpmBannerCta: "Ver tabla CPM 2026",
+    cpmBannerCta: "Ver tabla CPM 2027",
     useToolCta: "Abrir herramienta",
     englishNotice:
       "Nota: la interfaz interactiva de cada calculadora funciona al instante en tu navegador con guías y análisis completamente en español. También puedes consultar las 52 herramientas en inglés cuando lo necesites.",
@@ -62,7 +62,7 @@ export const WAVE1_HUB_CONFIG: Record<"es" | "pt", LocalizedHubConfig> = {
       "calculadora dinero youtube españa mexico",
       "descargar miniatura youtube hd",
       "extractor tags youtube",
-      "cpm youtube latam 2026",
+      "cpm youtube latam 2027",
     ],
   },
   pt: {
@@ -70,10 +70,10 @@ export const WAVE1_HUB_CONFIG: Record<"es" | "pt", LocalizedHubConfig> = {
     htmlLang: "pt",
     ogLocale: "pt_BR",
     label: "Português",
-    seoTitle: "Ferramentas Grátis para YouTube 2026 | YouTube Tools Hub",
+    seoTitle: "Ferramentas Grátis para YouTube 2027 | YouTube Tools Hub",
     seoDescription:
       "Ferramentas grátis para youtubers: calculadora de ganhos e RPM, baixar thumbnail HD, extrator de tags, títulos com IA e transcrições sem login.",
-    badge: "Edição Português · Sem Login 2026",
+    badge: "Edição Português · Sem Login 2027",
     headline: "Ferramentas Grátis para Criadores de YouTube em Português",
     subheadline:
       "Calcule receitas reais no Brasil e Portugal, baixe thumbnails em HD/4K, extraia tags SEO ocultas e crie títulos e descrições com alto CTR direto no navegador.",
@@ -82,17 +82,17 @@ export const WAVE1_HUB_CONFIG: Record<"es" | "pt", LocalizedHubConfig> = {
       "Nossa edição em português reúne as 10 ferramentas mais procuradas por criadores e a tabela completa de CPM/RPM por país (Brasil, Portugal, EUA e 52 mercados), sem precisar conectar sua conta Google ou baixar extensões.",
     quickAnswerBullets: [
       "100 % gratuito no navegador — sem login OAuth e sem limite de acesso às calculadoras.",
-      "Estimativas calibradas para Brasil, Portugal e audiência internacional em 2026.",
+      "Estimativas calibradas para Brasil, Portugal e audiência internacional em 2027.",
       "Suporta vídeos horizontais, YouTube Shorts, legendas SRT e simulação de publis.",
     ],
     toolsHeading: "Top 10 Ferramentas em Português",
     toolsSubheading:
-      "Calculadoras, extratores e geradores com guias práticos e FAQs completas para crescer seu canal em 2026.",
-    cpmBannerBadge: `Dataset 2026 · ${countryCPMData.length} países`,
+      "Calculadoras, extratores e geradores com guias práticos e FAQs completas para crescer seu canal em 2027.",
+    cpmBannerBadge: `Dataset 2027 · ${countryCPMData.length} países`,
     cpmBannerTitle: "Tabela Completa de CPM e RPM do YouTube (Brasil, Portugal e Tier 1)",
     cpmBannerDesc:
       "Compare quanto o YouTube paga a cada 1.000 visualizações por mercado, taxas de imposto W-8BEN dos EUA e nichos mais lucrativos.",
-    cpmBannerCta: "Ver tabela CPM 2026",
+    cpmBannerCta: "Ver tabela CPM 2027",
     useToolCta: "Abrir ferramenta",
     englishNotice:
       "Observação: os controles numéricos das calculadoras operam instantaneamente no navegador com suporte total e explicações em português. Acesse também o catálogo completo de 52 utilitários em inglês.",
@@ -125,7 +125,7 @@ export const WAVE1_HUB_CONFIG: Record<"es" | "pt", LocalizedHubConfig> = {
       "calculadora ganhos youtube brasil",
       "baixar thumbnail youtube hd",
       "extrator tags youtube",
-      "cpm youtube brasil 2026",
+      "cpm youtube brasil 2027",
     ],
   },
 };
@@ -134,14 +134,14 @@ export const WAVE1_CPM_CONFIG: Record<"es" | "pt", LocalizedCpmPageConfig> = {
   es: {
     locale: "es",
     ogLocale: "es_ES",
-    seoTitle: "Tasas CPM y RPM de YouTube por País 2026 (52 Países)",
+    seoTitle: "Tasas CPM y RPM de YouTube por País 2027 (52 Países)",
     seoDescription:
-      "Consulta cuánto paga YouTube por 1,000 visitas en España, México, LATAM y EE. UU. Tabla oficial 2026 de CPM, RPM y retención fiscal W-8BEN.",
-    badge: "Reporte Datos 2026 · Actualizado",
-    headline: "Tasas de CPM y RPM de YouTube por País (2026)",
+      "Consulta cuánto paga YouTube por 1,000 visitas en España, México, LATAM y EE. UU. Tabla oficial 2027 de CPM, RPM y retención fiscal W-8BEN.",
+    badge: "Reporte Datos 2027 · Actualizado",
+    headline: "Tasas de CPM y RPM de YouTube por País (2027)",
     subtitle:
       `Compara ingresos reales por cada 1,000 vistas en ${countryCPMData.length} mercados globales — desde EE. UU., Suiza y España hasta México, Colombia, Argentina y Brasil.`,
-    quickAnswerQuestion: "¿Qué países pagan mejor el CPM y RPM en YouTube en 2026?",
+    quickAnswerQuestion: "¿Qué países pagan mejor el CPM y RPM en YouTube en 2027?",
     quickAnswerParagraph:
       "Estados Unidos ($14.50 CPM promedio / ~$7.25 RPM), Noruega ($14.00 CPM), Australia ($13.50 CPM) y Suiza lideran los ingresos globales. En el ámbito hispanohablante destacan España (~$4.80 CPM / ~$2.40 RPM) y México (~$2.20 CPM / ~$1.10 RPM), duplicándose si captas público hispano residente en EE. UU.",
     quickAnswerBullets: [
@@ -195,23 +195,23 @@ export const WAVE1_CPM_CONFIG: Record<"es" | "pt", LocalizedCpmPageConfig> = {
       },
     ],
     keywords: [
-      "youtube cpm por pais 2026",
+      "youtube cpm por pais 2027",
       "cuanto paga youtube españa mexico argentina",
       "paises mejor pagados youtube",
-      "rpm youtube tabla 2026",
+      "rpm youtube tabla 2027",
     ],
   },
   pt: {
     locale: "pt",
     ogLocale: "pt_BR",
-    seoTitle: "Taxas de CPM e RPM do YouTube por País 2026 (Tabela)",
+    seoTitle: "Taxas de CPM e RPM do YouTube por País 2027 (Tabela)",
     seoDescription:
-      "Veja quanto o YouTube paga por 1.000 views no Brasil, Portugal, EUA e 52 países em 2026. Tabela de CPM, RPM por nicho e imposto W-8BEN.",
-    badge: "Relatório de Dados 2026 · Atualizado",
-    headline: "Taxas de CPM e RPM do YouTube por País (2026)",
+      "Veja quanto o YouTube paga por 1.000 views no Brasil, Portugal, EUA e 52 países em 2027. Tabela de CPM, RPM por nicho e imposto W-8BEN.",
+    badge: "Relatório de Dados 2027 · Atualizado",
+    headline: "Taxas de CPM e RPM do YouTube por País (2027)",
     subtitle:
       `Consulte os valores médios por 1.000 visualizações em ${countryCPMData.length} países — comparando Brasil, Portugal, EUA, Suíça e mercados globais.`,
-    quickAnswerQuestion: "Quanto o YouTube paga por 1.000 views por país em 2026?",
+    quickAnswerQuestion: "Quanto o YouTube paga por 1.000 views por país em 2027?",
     quickAnswerParagraph:
       "Estados Unidos ($14,50 CPM / ~$7,25 RPM), Noruega ($14,00 CPM) e Austrália ($13,50 CPM) lideram o ranking global. No mercado lusófono, Portugal registra cerca de $4,20 de CPM (~$2,10 RPM), enquanto o Brasil apresenta média geral de $1,40 CPM (~$0,70–$1,20 RPM em geral e $3–$6+ em finanças/B2B).",
     quickAnswerBullets: [
@@ -265,7 +265,7 @@ export const WAVE1_CPM_CONFIG: Record<"es" | "pt", LocalizedCpmPageConfig> = {
       },
     ],
     keywords: [
-      "tabela cpm youtube brasil portugal 2026",
+      "tabela cpm youtube brasil portugal 2027",
       "paises que pagam mais no youtube",
       "rpm youtube por pais",
       "quanto youtube paga por 1000 views brasil",

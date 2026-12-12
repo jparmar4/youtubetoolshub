@@ -21,7 +21,7 @@ import { AD_SLOTS } from "@/lib/adsense";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "US State YouTube Tax & S-Corp Calculator (2026)",
+    absolute: "US State YouTube Tax & S-Corp Calculator (2026–27)",
   },
   description:
     "Compare 2026 state income tax rates, Secretary of State LLC filing fees, 15.3% Federal SE tax ($184,500 cap), and S-Corp savings across all 50 US states and Washington, D.C.",

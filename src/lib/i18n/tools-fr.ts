@@ -3,18 +3,18 @@ import type { LocalizedToolContent } from "./types";
 export const FR_TOOLS: Record<string, LocalizedToolContent> = {
   "youtube-earnings-calculator": {
     slug: "youtube-earnings-calculator",
-    seoTitle: "Calculateur Revenus YouTube 2026 — RPM & CPM",
+    seoTitle: "Calculateur Revenus YouTube 2027 — RPM & CPM",
     seoDescription:
       "Estimez vos revenus YouTube AdSense selon vos vues, RPM et pays (France, Canada, Suisse, Belgique). Calcul instantané par @handle sans connexion.",
     name: "Calculateur de Revenus et Monétisation YouTube",
-    badge: "Monétisation 2026 · Gratuit",
+    badge: "Monétisation 2027 · Gratuit",
     subtitle:
       "Estimez ce que paie YouTube en France, au Canada, en Belgique et en Suisse par tranche de 1 000 vues, avec remplissage automatique par @handle sans login.",
     consoleTitle: "Simulateur AdSense, RPM & Sponsoring (FR/CA)",
     consoleBadge: "Calcul immédiat",
-    quickAnswerQuestion: "Combien paie YouTube pour 1 000 vues en francophonie en 2026 ?",
+    quickAnswerQuestion: "Combien paie YouTube pour 1 000 vues en francophonie en 2027 ?",
     quickAnswerParagraph:
-      "En 2026, le RPM moyen sur les vidéos longues en France est d’environ $2,50 à $5,80 USD pour 1 000 vues (souvent $4 à $9+ au Canada et en Suisse). Les thématiques finance, B2B et logiciel dépassent fréquemment $10 à $18+ RPM, contre $1 à $2,80 en divertissement ou gaming.",
+      "En 2027, le RPM moyen sur les vidéos longues en France est d’environ $2,50 à $5,80 USD pour 1 000 vues (souvent $4 à $9+ au Canada et en Suisse). Les thématiques finance, B2B et logiciel dépassent fréquemment $10 à $18+ RPM, contre $1 à $2,80 en divertissement ou gaming.",
     quickAnswerBullets: [
       "Formule réelle : Revenus = (Vues mensuelles ÷ 1 000) × RPM.",
       "Saisissez votre @handle ci-dessus pour estimer le volume mensuel automatiquement.",
@@ -23,7 +23,7 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "calculateur revenus youtube",
       "combien gagne un youtubeur france",
-      "youtube rpm france canada 2026",
+      "youtube rpm france canada 2027",
       "calculateur argent youtube vues",
       "simulateur adsense youtube",
     ],
@@ -190,7 +190,7 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-tag-generator": {
     slug: "youtube-tag-generator",
-    seoTitle: "Générateur de Tags YouTube SEO Gratuit (2026)",
+    seoTitle: "Générateur de Tags YouTube SEO Gratuit (2027)",
     seoDescription:
       "Générez des mots-clés longue traîne et tags SEO optimisés pour vos vidéos et YouTube Shorts sous la limite des 500 caractères.",
     name: "Générateur de Tags SEO YouTube",
@@ -201,7 +201,7 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
     consoleBadge: "Format 500 chars",
     quickAnswerQuestion: "Comment choisir les meilleurs tags pour référencer une vidéo YouTube ?",
     quickAnswerParagraph:
-      "Placez d’abord votre mot-clé exact du titre, ajoutez 5 à 8 requêtes de longue traîne (« comment… », « tuto… », « avis 2026 ») puis 2 termes larges de catégorie sans dépasser 500 caractères.",
+      "Placez d’abord votre mot-clé exact du titre, ajoutez 5 à 8 requêtes de longue traîne (« comment… », « tuto… », « avis 2027 ») puis 2 termes larges de catégorie sans dépasser 500 caractères.",
     quickAnswerBullets: [
       "Ciblage précis sur la recherche YouTube et Google Vidéos.",
       "Export prêt à coller directement dans YouTube Studio.",
@@ -210,7 +210,7 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "générateur tags youtube",
       "mots clés youtube seo gratuit",
-      "meilleurs tags youtube 2026",
+      "meilleurs tags youtube 2027",
     ],
     sections: [
       {
@@ -222,7 +222,7 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
     ],
     faqs: [
       {
-        question: "Les tags comptent-ils encore pour le SEO YouTube en 2026 ?",
+        question: "Les tags comptent-ils encore pour le SEO YouTube en 2027 ?",
         answer:
           "Oui en complément du titre et de la transcription : ils aident notamment sur les termes techniques ou anglicismes fréquents.",
       },
@@ -278,7 +278,7 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
     ],
     faqs: [
       {
-        question: "Faut-il inclure l’année 2026 dans le titre ?",
+        question: "Faut-il inclure l’année 2027 dans le titre ?",
         answer:
           "Oui pour les comparatifs de logiciels, tutoriels SEO, matériel ou fiscalité : cela rassure sur la fraîcheur du contenu.",
       },
@@ -310,8 +310,8 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
     subtitle:
       "Créez des descriptions propres qui aident YouTube, Google et les IA à comprendre votre vidéo tout en intégrant chapitres et liens utiles.",
     consoleTitle: "Éditeur de Description & Chapitres",
-    consoleBadge: "Modèle 2026",
-    quickAnswerQuestion: "Comment structurer efficacement une description YouTube en 2026 ?",
+    consoleBadge: "Modèle 2027",
+    quickAnswerQuestion: "Comment structurer efficacement une description YouTube en 2027 ?",
     quickAnswerParagraph:
       "Consacrez les 2 premières lignes (~150 caractères) à résumer le bénéfice principal avec votre mot-clé cible, ajoutez ensuite des chapitres horodatés dès « 00:00 », puis vos liens et 3 hashtags finaux.",
     quickAnswerBullets: [
@@ -358,7 +358,7 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-hashtag-generator": {
     slug: "youtube-hashtag-generator",
-    seoTitle: "Générateur de Hashtags YouTube & Shorts (2026)",
+    seoTitle: "Générateur de Hashtags YouTube & Shorts (2027)",
     seoDescription:
       "Trouvez des #hashtags pertinents pour YouTube Shorts et vidéos longues selon les règles officielles pour élargir votre portée organique.",
     name: "Générateur de Hashtags YouTube & Shorts",
@@ -378,7 +378,7 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "générateur hashtags youtube shorts",
       "meilleurs hashtags youtube france",
-      "hashtags viraux shorts 2026",
+      "hashtags viraux shorts 2027",
     ],
     sections: [
       {
@@ -470,7 +470,7 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-sponsorship-calculator": {
     slug: "youtube-sponsorship-calculator",
-    seoTitle: "Calculateur de Tarifs Sponsoring YouTube 2026",
+    seoTitle: "Calculateur de Tarifs Sponsoring YouTube 2027",
     seoDescription:
       "Estimez combien facturer une intégration sponsorisée ou vidéo dédiée selon vos vues moyennes, votre niche et vos droits d’utilisation.",
     name: "Calculateur de Tarifs Sponsoring YouTube",
@@ -479,9 +479,9 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
       "Évaluez votre juste tarif pour une mention intégrée de 60 secondes ou une vidéo dédiée afin de négocier sereinement avec les marques et agences.",
     consoleTitle: "Simulateur de Devis Sponsoring & Publis",
     consoleBadge: "Inclut modèle pitch",
-    quickAnswerQuestion: "Combien facturer une opération sponsorisée sur YouTube en 2026 ?",
+    quickAnswerQuestion: "Combien facturer une opération sponsorisée sur YouTube en 2027 ?",
     quickAnswerParagraph:
-      "En 2026, les marques travaillent typiquement entre 15 $ et 45 $ de CPM (environ 15 € à 45 € pour 1 000 vues moyennes sur les 10 dernières vidéos) pour une intégration de 60s, et le double à triple pour une vidéo dédiée.",
+      "En 2027, les marques travaillent typiquement entre 15 $ et 45 $ de CPM (environ 15 € à 45 € pour 1 000 vues moyennes sur les 10 dernières vidéos) pour une intégration de 60s, et le double à triple pour une vidéo dédiée.",
     quickAnswerBullets: [
       "Calculé sur la médiane réelle des vues, critère numéro 1 des annonceurs.",
       "Distingue intégration courte (60–90s) et vidéo 100 % dédiée.",
@@ -490,7 +490,7 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "tarif sponsoring youtube france",
       "calculateur placement de produit youtube",
-      "combien facturer une marque youtube 2026",
+      "combien facturer une marque youtube 2027",
     ],
     sections: [
       {
@@ -530,11 +530,11 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
     seoDescription:
       "Comparez directement les gains AdSense des YouTube Shorts face aux vidéos longues horizontales selon votre RPM et vos vues mensuelles.",
     name: "Comparateur Revenus : Shorts vs. Vidéos Longues",
-    badge: "Monétisation 2026 · Gratuit",
+    badge: "Monétisation 2027 · Gratuit",
     subtitle:
       "Visualisez l’écart de revenu par million de vues entre le fil vertical Shorts et vos épisodes longs de plus de 8 minutes.",
     consoleTitle: "Comparateur Shorts vs. Format Long",
-    consoleBadge: "Simulation 2026",
+    consoleBadge: "Simulation 2027",
     quickAnswerQuestion: "Quelle différence de paie entre YouTube Shorts et vidéos classiques ?",
     quickAnswerParagraph:
       "Une vidéo horizontale paie généralement 20 à 100 fois plus par 1 000 vues qu’un YouTube Short. Un million de vues Shorts génère environ 35 €–95 € en francophonie contre 2 000 €–6 000 €+ en format long.",
@@ -546,11 +546,11 @@ export const FR_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "youtube shorts combien ca rapporte",
       "shorts vs video longue revenus youtube",
-      "calculateur youtube shorts france 2026",
+      "calculateur youtube shorts france 2027",
     ],
     sections: [
       {
-        heading: "Construire un entonnoir hybride rentable en 2026",
+        heading: "Construire un entonnoir hybride rentable en 2027",
         paragraphs: [
           "Servez-vous des Shorts pour multiplier la découverte d’abonnés gratuits puis utilisez la fonction « Vidéo associée » vers un épisode long monétisé en format classique.",
         ],

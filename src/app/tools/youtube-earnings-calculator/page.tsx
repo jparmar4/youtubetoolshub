@@ -44,10 +44,10 @@ const pageUrl = `${siteConfig.url}/tools/youtube-earnings-calculator`;
 
 export const metadata: Metadata = {
   title: {
-    absolute: "YouTube Earnings Calculator (2026) — RPM & AdSense",
+    absolute: "YouTube Earnings Calculator (2027) — RPM & AdSense",
   },
   description:
-    `Estimate YouTube AdSense from views and RPM. Compare CPM by country (US, UK, India, ${countryCPMData.length} markets). See 100k and 1M view scenarios. Free, no signup.`,
+    `Estimate 2026–2027 YouTube AdSense from views and RPM across ${countryCPMData.length} markets (US, UK, India). Simulate 100K & 1M views free with no signup.`,
   keywords: [
     "youtube earnings calculator",
     "youtube money calculator",
@@ -55,14 +55,14 @@ export const metadata: Metadata = {
     "youtube cpm calculator",
     "how much does youtube pay per 1000 views",
     "youtube adsense calculator",
-    "youtube revenue calculator 2026",
-    "youtube monetization calculator",
+    "youtube revenue calculator 2027",
+    "youtube monetization calculator 2027",
     "how much youtube pays per view",
     "youtube income estimator",
   ],
   alternates: withWave1Alternates("/tools/youtube-earnings-calculator", getCountryEarningsAlternates()),
   openGraph: {
-    title: "YouTube Earnings Calculator 2026 | Free RPM & CPM Estimator",
+    title: "YouTube Earnings Calculator 2027 | Free RPM & CPM Estimator",
     description:
       `Estimate monthly and yearly YouTube AdSense revenue from views and RPM. Country CPM data for ${countryCPMData.length} markets. Free, no signup.`,
     type: "website",
@@ -71,7 +71,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "YouTube Earnings Calculator 2026",
+    title: "YouTube Earnings Calculator 2027",
     description:
       "Free YouTube money calculator with RPM, CPM by country, and sponsorship estimates.",
   },

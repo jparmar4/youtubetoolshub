@@ -61,14 +61,14 @@ export async function generateMetadata({
     // noindexed. See isCountryEarningsIndexable() in src/lib/cpm-data.ts.
     const indexable = isCountryEarningsIndexable(countryData.code);
     const isPriorityTier1 = PRIORITY_TIER1_CODES.has(countryData.code);
-    const tier1Candidate = `YouTube CPM & 1K–1M Views Pay in ${countryData.name} (2026)`;
-    const globalCandidate = `How Much YouTube Pays in ${countryData.name} (2026): 1K–1M Views`;
+    const tier1Candidate = `YouTube CPM & 1K–1M Views Pay in ${countryData.name} (2027)`;
+    const globalCandidate = `How Much YouTube Pays in ${countryData.name} (2027): 1K–1M Views`;
     const title = isPriorityTier1
-        ? (tier1Candidate.length <= 62 ? tier1Candidate : `YouTube CPM & Pay in ${countryData.name} (2026)`)
+        ? (tier1Candidate.length <= 62 ? tier1Candidate : `YouTube CPM & Pay in ${countryData.name} (2027)`)
         : (globalCandidate.length <= 60 ? globalCandidate : `How Much YouTube Pays in ${countryData.name} (1K–1M Views)`);
     const description = isPriorityTier1
-        ? `Estimate 2026 YouTube CPM & pay per 1,000 views in ${countryData.name} (${countryData.currency}). Compare niche RPMs, 100K/1M payouts & local tax rules—free calculator.`
-        : `See how much YouTube pays in ${countryData.name} (${countryData.currency} & USD) for 1K, 100K & 1M views. Live 2026 CPM/RPM rates, niche payouts & free earnings calculator.`;
+        ? `Estimate 2027 YouTube CPM & pay per 1,000 views in ${countryData.name} (${countryData.currency}). Compare niche RPMs, 100K/1M payouts & local tax rules—free calculator.`
+        : `See how much YouTube pays in ${countryData.name} (${countryData.currency} & USD) for 1K, 100K & 1M views. Live 2027 CPM/RPM rates, niche payouts & free earnings calculator.`;
 
     return {
         title: { absolute: title },

@@ -3,18 +3,18 @@ import type { LocalizedToolContent } from "./types";
 export const PT_TOOLS: Record<string, LocalizedToolContent> = {
   "youtube-earnings-calculator": {
     slug: "youtube-earnings-calculator",
-    seoTitle: "Calculadora de Ganhos do YouTube 2026 — RPM e CPM",
+    seoTitle: "Calculadora de Ganhos do YouTube 2027 — RPM e CPM",
     seoDescription:
       "Calcule receitas reais do YouTube AdSense por visualizações, RPM e país (Brasil, Portugal, EUA). Simule 100 mil e 1M de views grátis sem login.",
     name: "Calculadora de Ganhos e Monetização do YouTube",
-    badge: "Monetização 2026 · Grátis",
+    badge: "Monetização 2027 · Grátis",
     subtitle:
       "Descubra quanto o YouTube paga por visualização, compare RPM do Brasil, Portugal e Estados Unidos e simule patrocínios grátis — sem login.",
     consoleTitle: "Simulador de AdSense, RPM e Publis no YouTube",
     consoleBadge: "Cálculo instantâneo",
-    quickAnswerQuestion: "Quanto o YouTube paga a cada 1.000 visualizações em 2026?",
+    quickAnswerQuestion: "Quanto o YouTube paga a cada 1.000 visualizações em 2027?",
     quickAnswerParagraph:
-      "Em 2026, o YouTube paga entre $0,50 e $15+ USD de RPM líquido por 1.000 visualizações em vídeos longos, dependendo do país e nicho. No Brasil a média varia de $0,70 a $3,50 (finanças pode passar de $5 USD), em Portugal de $2,20 a $5,40, e nos EUA de $6 a $15+.",
+      "Em 2027, o YouTube paga entre $0,50 e $15+ USD de RPM líquido por 1.000 visualizações em vídeos longos, dependendo do país e nicho. No Brasil a média varia de $0,70 a $3,50 (finanças pode passar de $5 USD), em Portugal de $2,20 a $5,40, e nos EUA de $6 a $15+.",
     quickAnswerBullets: [
       "Fórmula oficial: Ganhos = (Visualizações ÷ 1.000) × RPM.",
       "Digite seu @handle acima para estimar views mensais direto de dados públicos.",
@@ -22,7 +22,7 @@ export const PT_TOOLS: Record<string, LocalizedToolContent> = {
     ],
     keywords: [
       "calculadora ganhos youtube",
-      "quanto o youtube paga 2026",
+      "quanto o youtube paga 2027",
       "calculadora rpm cpm brasil",
       "quanto paga youtube por 1000 views",
       "simulador adsense youtube",
@@ -176,7 +176,7 @@ export const PT_TOOLS: Record<string, LocalizedToolContent> = {
     ],
     faqs: [
       {
-        question: "O YouTube ainda usa tags no algoritmo em 2026?",
+        question: "O YouTube ainda usa tags no algoritmo em 2027?",
         answer:
           "Sim, como sinal auxiliar importante para termos frequentemente digitados errado, siglas técnicas e variações regionais entre português do Brasil e europeu.",
       },
@@ -205,7 +205,7 @@ export const PT_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-tag-generator": {
     slug: "youtube-tag-generator",
-    seoTitle: "Gerador de Tags para YouTube SEO Otimizado (2026)",
+    seoTitle: "Gerador de Tags para YouTube SEO Otimizado (2027)",
     seoDescription:
       "Gere palavras-chave e tags de cauda longa para ranquear vídeos e Shorts no YouTube e Google. Copie listas prontas com um clique gratuitamente.",
     name: "Gerador de Tags SEO para YouTube",
@@ -225,7 +225,7 @@ export const PT_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "gerador de tags youtube",
       "gerador de palavras chave youtube",
-      "melhores tags para youtube 2026",
+      "melhores tags para youtube 2027",
     ],
     sections: [
       {
@@ -303,9 +303,9 @@ export const PT_TOOLS: Record<string, LocalizedToolContent> = {
           "Cerca de 55 a 62 caracteres antes dos três pontinhos. Mantenha a informação principal sempre no começo.",
       },
       {
-        question: "Vale a pena colocar [ATUALIZADO 2026] no título?",
+        question: "Vale a pena colocar [ATUALIZADO 2027] no título?",
         answer:
-          "Em tutoriais de aplicativos, finanças, impostos e compras, indicar 2026 transmite confiança de informação recente e eleva o CTR.",
+          "Em tutoriais de aplicativos, finanças, impostos e compras, indicar 2027 transmite confiança de informação recente e eleva o CTR.",
       },
       {
         question: "Qual a diferença entre título para busca e título para feed?",
@@ -388,7 +388,7 @@ export const PT_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-hashtag-generator": {
     slug: "youtube-hashtag-generator",
-    seoTitle: "Gerador de Hashtags para YouTube e Shorts (2026)",
+    seoTitle: "Gerador de Hashtags para YouTube e Shorts (2027)",
     seoDescription:
       "Encontre as melhores hashtags para YouTube Shorts e vídeos longos respeitando o limite oficial do algoritmo para ampliar alcance orgânico.",
     name: "Gerador de Hashtags para YouTube e Shorts",
@@ -407,7 +407,7 @@ export const PT_TOOLS: Record<string, LocalizedToolContent> = {
     ],
     keywords: [
       "gerador de hashtags youtube shorts",
-      "melhores hashtags para youtube 2026",
+      "melhores hashtags para youtube 2027",
       "hashtags virais youtube brasil",
     ],
     sections: [
@@ -510,7 +510,7 @@ export const PT_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-sponsorship-calculator": {
     slug: "youtube-sponsorship-calculator",
-    seoTitle: "Calculadora de Publis e Patrocínios YouTube 2026",
+    seoTitle: "Calculadora de Publis e Patrocínios YouTube 2027",
     seoDescription:
       "Descubra quanto cobrar por inserções pagas, vídeos dedicados e Shorts com base em views médias, nicho e engajamento em dólar e real.",
     name: "Calculadora de Preço para Publis e Patrocínios",
@@ -519,7 +519,7 @@ export const PT_TOOLS: Record<string, LocalizedToolContent> = {
       "Calcule faixas profissionais para cobrar marcas em inserções de 60 segundos, vídeos dedicados e pacotes comerciais usando a média real de views.",
     consoleTitle: "Calculadora de Orçamentos para Criadores",
     consoleBadge: "Inclui proposta",
-    quickAnswerQuestion: "Quanto cobrar por uma publi no YouTube em 2026?",
+    quickAnswerQuestion: "Quanto cobrar por uma publi no YouTube em 2027?",
     quickAnswerParagraph:
       "Marcas costumam trabalhar entre $15 e $40 USD de CPM (cerca de R$ 75 a R$ 200+ por mil visualizações médias em nichos comerciais) para inserções de 60 segundos, podendo dobrar ou triplicar em vídeos dedicados exclusivos.",
     quickAnswerBullets: [
@@ -530,7 +530,7 @@ export const PT_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "quanto cobrar publi youtube",
       "calculadora patrocinio youtube",
-      "tabela precos influenciadores youtube 2026",
+      "tabela precos influenciadores youtube 2027",
     ],
     sections: [
       {
@@ -572,15 +572,15 @@ export const PT_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-shorts-vs-long-form-calculator": {
     slug: "youtube-shorts-vs-long-form-calculator",
-    seoTitle: "Calculadora YouTube Shorts vs Vídeos Longos (2026)",
+    seoTitle: "Calculadora YouTube Shorts vs Vídeos Longos (2027)",
     seoDescription:
       "Compare ganhos estimados entre YouTube Shorts e vídeos horizontais por RPM, país, retenção e visualizações. Simulação grátis sem cadastro.",
     name: "Calculadora Comparativa: YouTube Shorts vs. Vídeos Longos",
-    badge: "Monetização 2026 · Grátis",
+    badge: "Monetização 2027 · Grátis",
     subtitle:
       "Compare lado a lado o retorno financeiro do YouTube Shorts contra vídeos horizontais e descubra quantos milhões de views curtas igualam 1 vídeo longo.",
     consoleTitle: "Comparador de Receita: Shorts vs. Vídeo Longo",
-    consoleBadge: "Simulação 2026",
+    consoleBadge: "Simulação 2027",
     quickAnswerQuestion: "Qual formato paga mais no YouTube: Shorts ou vídeo longo?",
     quickAnswerParagraph:
       "Vídeos longos pagam entre 20x e 100x mais a cada 1.000 visualizações do que o YouTube Shorts. Enquanto 1 milhão de views em Shorts no Brasil rende entre $20 e $55 USD, o mesmo volume em vídeos longos pode gerar entre $700 e $3.500+ USD.",
@@ -620,7 +620,7 @@ export const PT_TOOLS: Record<string, LocalizedToolContent> = {
           "Em média $20–$55 USD no Brasil e $45–$100 USD em Portugal ou com público lusófono nos EUA e Suíça.",
       },
       {
-        question: "Vale a pena criar canal só de Shorts em 2026?",
+        question: "Vale a pena criar canal só de Shorts em 2027?",
         answer:
           "Funciona bem se monetizado com links de afiliados, patrocínios em escala ou funil para produtos próprios, não apenas dependendo do AdSense do feed.",
       },

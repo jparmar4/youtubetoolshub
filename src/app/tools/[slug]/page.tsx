@@ -238,7 +238,7 @@ export default async function ToolPage({
                     </span>
 
                     <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-sky-50 border border-sky-200/80 text-sky-700 font-bold shadow-2xs">
-                        <span>✓ 2026 YouTube Ready</span>
+                        <span>✓ 2027 YouTube Ready</span>
                     </span>
                 </div>
             }

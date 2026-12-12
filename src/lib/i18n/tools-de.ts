@@ -3,18 +3,18 @@ import type { LocalizedToolContent } from "./types";
 export const DE_TOOLS: Record<string, LocalizedToolContent> = {
   "youtube-earnings-calculator": {
     slug: "youtube-earnings-calculator",
-    seoTitle: "YouTube Geld Rechner 2026 — RPM & CPM Tabelle",
+    seoTitle: "YouTube Geld Rechner 2027 — RPM & CPM Tabelle",
     seoDescription:
       "Berechne echte YouTube-Einnahmen (AdSense) nach Aufrufen, RPM und Land (Deutschland, Schweiz, Österreich, USA). Mit Live @Handle-Check ohne Login.",
     name: "YouTube Einnahmen- & Geld-Rechner (DACH)",
-    badge: "Monetarisierung 2026 · Gratis",
+    badge: "Monetarisierung 2027 · Gratis",
     subtitle:
       "Schätze monatliche und jährliche AdSense-Einnahmen für Deutschland, Österreich und die Schweiz, fülle Aufrufe per @Handle automatisch aus und plane Sponsorings.",
     consoleTitle: "AdSense-, RPM- & Placement-Rechner (DACH)",
     consoleBadge: "Sofortberechnung",
     quickAnswerQuestion: "Wie viel verdient man auf YouTube pro 1.000 Aufrufe (RPM) im DACH-Raum?",
     quickAnswerParagraph:
-      "Im Jahr 2026 liegt der typische YouTube-RPM in Deutschland bei etwa $3,00–$7,50 USD pro 1.000 Aufrufe (in der Schweiz oft $4,50–$10,00+ USD). Finanz-, Software- und B2B-Kanäle erreichen regelmäßig $10–$22+ RPM, während Gaming und Entertainment eher bei $1,50–$3,80 RPM liegen.",
+      "Im Jahr 2027 liegt der typische YouTube-RPM in Deutschland bei etwa $3,00–$7,50 USD pro 1.000 Aufrufe (in der Schweiz oft $4,50–$10,00+ USD). Finanz-, Software- und B2B-Kanäle erreichen regelmäßig $10–$22+ RPM, während Gaming und Entertainment eher bei $1,50–$3,80 RPM liegen.",
     quickAnswerBullets: [
       "Formel: Geschätzter Umsatz = (Monatliche Aufrufe ÷ 1.000) × RPM.",
       "Live-@Handle-Eingabe berechnet den Monatswert aus aktuellen öffentlichen Uploads.",
@@ -23,7 +23,7 @@ export const DE_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "youtube geld rechner",
       "wie viel zahlt youtube pro 1000 aufrufe deutschland",
-      "youtube einnahmen rechner 2026",
+      "youtube einnahmen rechner 2027",
       "youtube rpm deutschland schweiz",
       "youtube adsense rechner",
     ],
@@ -191,18 +191,18 @@ export const DE_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-tag-generator": {
     slug: "youtube-tag-generator",
-    seoTitle: "YouTube Tag Generator 2026 — Kostenlose SEO-Tags",
+    seoTitle: "YouTube Tag Generator 2027 — Kostenlose SEO-Tags",
     seoDescription:
       "Erstelle relevante Long-Tail-Tags für deutsche YouTube-Videos & Shorts in Sekunden. Optimiert für das 500-Zeichen-Limit und direkt kopierbar.",
     name: "YouTube SEO Tag Generator",
-    badge: "SEO 2026 · Gratis",
+    badge: "SEO 2027 · Gratis",
     subtitle:
       "Erzeuge passende deutsche Suchbegriffe und Long-Tail-Keywords für dein Thema, um das 500-Zeichen-Feld in YouTube Studio optimal zu nutzen.",
     consoleTitle: "Generator für relevante Video-Tags",
     consoleBadge: "500-Zeichen-Check",
-    quickAnswerQuestion: "Welche Tags bringen auf YouTube in 2026 die beste Sichtbarkeit?",
+    quickAnswerQuestion: "Welche Tags bringen auf YouTube in 2027 die beste Sichtbarkeit?",
     quickAnswerParagraph:
-      "Kombiniere dein exaktes Haupt-Keyword als ersten Tag mit 5 bis 8 konkreten Suchfragen („wie geht…“, „Test 2026“, „Alternative“) und 2 bis 3 Oberkategorien – insgesamt innerhalb von 350 bis 480 Zeichen.",
+      "Kombiniere dein exaktes Haupt-Keyword als ersten Tag mit 5 bis 8 konkreten Suchfragen („wie geht…“, „Test 2027“, „Alternative“) und 2 bis 3 Oberkategorien – insgesamt innerhalb von 350 bis 480 Zeichen.",
     quickAnswerBullets: [
       "Deutsche Suchintention und typische W-Fragen im Fokus.",
       "Kommagetrennter Export direkt für das Tag-Feld in YouTube Studio.",
@@ -211,7 +211,7 @@ export const DE_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "youtube tag generator deutsch",
       "youtube keywords generieren",
-      "beste tags für youtube 2026",
+      "beste tags für youtube 2027",
     ],
     sections: [
       {
@@ -256,7 +256,7 @@ export const DE_TOOLS: Record<string, LocalizedToolContent> = {
       "Entwickle überzeugende Videotitel mit starkem Hook innerhalb der idealen mobilen Leseweite – passend für Tutorials, Tests und Storytelling.",
     consoleTitle: "Titel-Studio für hohe Klickraten (CTR)",
     consoleBadge: "KI-gestützt",
-    quickAnswerQuestion: "Wie lang darf ein perfekter YouTube-Titel 2026 sein?",
+    quickAnswerQuestion: "Wie lang darf ein perfekter YouTube-Titel 2027 sein?",
     quickAnswerParagraph:
       "Ideal sind 45 bis 60 Zeichen. YouTube erlaubt technisch zwar 100 Zeichen, schneidet längere Titel auf Smartphones und TV-Startseiten aber meist ab ~60 Zeichen ab.",
     quickAnswerBullets: [
@@ -279,9 +279,9 @@ export const DE_TOOLS: Record<string, LocalizedToolContent> = {
     ],
     faqs: [
       {
-        question: "Sollte ich die Jahreszahl 2026 im Titel angeben?",
+        question: "Sollte ich die Jahreszahl 2027 im Titel angeben?",
         answer:
-          "Bei Software-, Finanz-, Steuer- und Technikvergleichen signalisiert 2026 Aktualität und erhöht messbar die Klickrate.",
+          "Bei Software-, Finanz-, Steuer- und Technikvergleichen signalisiert 2027 Aktualität und erhöht messbar die Klickrate.",
       },
       {
         question: "Schaden Großbuchstaben (CAPS) dem Algorithmus?",
@@ -311,7 +311,7 @@ export const DE_TOOLS: Record<string, LocalizedToolContent> = {
     subtitle:
       "Formuliere saubere Videobeschreibungen mit starkem Einstieg für Google und KI-Antworten, inklusive fertigem Kapitel- und Link-Aufbau.",
     consoleTitle: "Generator für Beschreibungen & Kapitel",
-    consoleBadge: "Best Practice 2026",
+    consoleBadge: "Best Practice 2027",
     quickAnswerQuestion: "Was gehört in die ersten zwei Zeilen einer YouTube-Beschreibung?",
     quickAnswerParagraph:
       "Die ersten 140–160 Zeichen sind vor dem „Mehr“-Button sichtbar. Platziere hier einen klaren Nutzen-Satz mit deinem Haupt-Keyword sowie ggf. dem wichtigsten weiterführenden Link – erst danach folgen Kapitel ab 00:00 und Hinweise.",
@@ -359,7 +359,7 @@ export const DE_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-hashtag-generator": {
     slug: "youtube-hashtag-generator",
-    seoTitle: "YouTube Hashtag Generator für Shorts & Videos 2026",
+    seoTitle: "YouTube Hashtag Generator für Shorts & Videos 2027",
     seoDescription:
       "Finde passende #Hashtags für YouTube Shorts und Langvideos gemäß YouTube-Richtlinien (max. 15–60) für bessere Themen-Zuordnung.",
     name: "YouTube & Shorts Hashtag Generator",
@@ -378,14 +378,14 @@ export const DE_TOOLS: Record<string, LocalizedToolContent> = {
     ],
     keywords: [
       "youtube hashtag generator",
-      "youtube shorts hashtags deutsch 2026",
+      "youtube shorts hashtags deutsch 2027",
       "beste hashtags für youtube shorts",
     ],
     sections: [
       {
         heading: "Optimale Hashtags für den Shorts-Algorithmus",
         paragraphs: [
-          "Gerade junge Kanäle profitieren von 3 exakten Themen-Hashtags (#Finanzen, #Steuern2026, #ExcelTipps), damit YouTube den Clip direkt vor dem richtigen Testpublikum ausspielt.",
+          "Gerade junge Kanäle profitieren von 3 exakten Themen-Hashtags (#Finanzen, #Steuern2027, #ExcelTipps), damit YouTube den Clip direkt vor dem richtigen Testpublikum ausspielt.",
         ],
       },
     ],
@@ -471,7 +471,7 @@ export const DE_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-sponsorship-calculator": {
     slug: "youtube-sponsorship-calculator",
-    seoTitle: "YouTube Sponsoring & Placement Rechner 2026 (CPM)",
+    seoTitle: "YouTube Sponsoring & Placement Rechner 2027 (CPM)",
     seoDescription:
       "Berechne faire Preise für Produktplatzierungen, Integrations-Spots (60s) & Dedicated Videos nach echten Durchschnittsklicks im DACH-Markt.",
     name: "YouTube Sponsoring- & Placement-Rechner",
@@ -482,7 +482,7 @@ export const DE_TOOLS: Record<string, LocalizedToolContent> = {
     consoleBadge: "Inkl. Verhandlungsspanne",
     quickAnswerQuestion: "Wie viel Geld sollte man für ein YouTube-Placement im DACH-Raum verlangen?",
     quickAnswerParagraph:
-      "Marken zahlen 2026 im Durchschnitt $20 bis $50+ TKP (CPM) auf den Median der letzten 10 Videos für eine 60-sekündige Integration – bei Finanzen, Software oder B2B-Tech liegen Raten regelmäßig deutlich höher, Dedicated Videos bei 2x bis 3x.",
+      "Marken zahlen 2027 im Durchschnitt $20 bis $50+ TKP (CPM) auf den Median der letzten 10 Videos für eine 60-sekündige Integration – bei Finanzen, Software oder B2B-Tech liegen Raten regelmäßig deutlich höher, Dedicated Videos bei 2x bis 3x.",
     quickAnswerBullets: [
       "Basiert auf realen Videoaufrufen statt reinen Abonnentenzahlen.",
       "Berücksichtigt Nischen-Faktor, Nutzungsrechte und Branchen-Exklusivität.",
@@ -491,7 +491,7 @@ export const DE_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "youtube produktplatzierung preis rechner",
       "wie viel geld für youtube sponsoring verlangen",
-      "youtube kooperation preise 2026",
+      "youtube kooperation preise 2027",
     ],
     sections: [
       {
@@ -531,7 +531,7 @@ export const DE_TOOLS: Record<string, LocalizedToolContent> = {
     seoDescription:
       "Vergleiche direkte Einnahmen zwischen YouTube Shorts und klassischen Langvideos nach RPM, Reichweite und Land im DACH-Markt.",
     name: "YouTube Shorts vs. Langvideos Rechner",
-    badge: "Monetarisierung 2026 · Gratis",
+    badge: "Monetarisierung 2027 · Gratis",
     subtitle:
       "Vergleiche das echte Umsatzpotenzial beider Formate und finde heraus, wie viele Shorts-Millionen einem profitablen 10-Minuten-Video entsprechen.",
     consoleTitle: "Vergleichsrechner Shorts vs. Langformat",
@@ -547,7 +547,7 @@ export const DE_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "youtube shorts einnahmen rechner deutschland",
       "shorts vs normale videos geld",
-      "wie viel zahlt youtube shorts 2026",
+      "wie viel zahlt youtube shorts 2027",
     ],
     sections: [
       {

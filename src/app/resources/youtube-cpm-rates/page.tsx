@@ -23,12 +23,12 @@ import ShareButtons from "@/components/ui/ShareButtons";
 
 export const metadata: Metadata = {
     title: {
-        absolute: `YouTube CPM & RPM Rates by Country 2026 (${countryCPMData.length}-Country Table)`,
+        absolute: `YouTube CPM & RPM Rates by Country 2027 (${countryCPMData.length}-Country Table)`,
     },
     description:
-        `Compare 2026 YouTube CPM & RPM rates across ${countryCPMData.length} countries and 12 niches in our sortable rate table—plus estimate your payout with our free calculator.`,
+        `Compare 2027 YouTube CPM & RPM rates across ${countryCPMData.length} countries and 12 niches in our sortable rate table—plus estimate your payout with our free calculator.`,
     keywords: [
-        "youtube cpm rates by country 2026",
+        "youtube cpm rates by country 2027",
         "youtube cpm rates",
         "youtube rpm by country",
         "how much does youtube pay per 1000 views",
@@ -55,9 +55,9 @@ export const metadata: Metadata = {
         },
     },
     openGraph: {
-        title: "YouTube CPM Rates by Country 2026 — Full Data Table",
+        title: "YouTube CPM Rates by Country 2027 — Full Data Table",
         description:
-            `Complete YouTube CPM and RPM data for ${countryCPMData.length} countries. Finance, Tech, Gaming niche breakdowns. Updated for 2026.`,
+            `Complete YouTube CPM and RPM data for ${countryCPMData.length} countries. Finance, Tech, Gaming niche breakdowns. Updated for 2026–2027.`,
         type: "article",
         publishedTime: "2026-01-15T00:00:00.000Z",
         modifiedTime: `${DATA_LAST_REVIEWED}T00:00:00.000Z`,
@@ -69,13 +69,13 @@ export const metadata: Metadata = {
                 url: `${siteConfig.url}/resources/youtube-cpm-rates/opengraph-image`,
                 width: 1200,
                 height: 675,
-                alt: "YouTube CPM & RPM Rates by Country 2026",
+                alt: "YouTube CPM & RPM Rates by Country 2026–2027",
             },
         ],
     },
     twitter: {
         card: "summary_large_image",
-        title: "YouTube CPM Rates by Country 2026",
+        title: "YouTube CPM Rates by Country 2027",
         description:
             `${countryCPMData.length} countries. US avg CPM ~$14.50. Free data table + earnings calculator.`,
         images: [`${siteConfig.url}/resources/youtube-cpm-rates/opengraph-image`],

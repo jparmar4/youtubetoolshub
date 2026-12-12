@@ -43,14 +43,14 @@ import AdSlot from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = {
     title: {
-        absolute: "YouTube Monetization Guide 2026 — YPP Rules & RPM",
+        absolute: "YouTube Monetization Guide 2027 — YPP Rules & RPM",
     },
     description:
-        "YouTube monetization 2026: YPP requirements (1k subs + 4k hours or 10M Shorts), revenue streams, CPM vs RPM, and practical ways to grow AdSense income.",
+        "YouTube monetization 2027: YPP requirements (1k subs + 4k hours or 10M Shorts), revenue streams, CPM vs RPM, and practical ways to grow AdSense income.",
     keywords: [
-        "youtube monetization requirements 2026",
+        "youtube monetization requirements 2027",
         "how to monetize youtube channel",
-        "youtube partner program 2026",
+        "youtube partner program 2027",
         "youtube monetization guide",
         "youtube earnings guide",
         "youtube adsense requirements",
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
         "youtube revenue streams",
         "youtube cpm rpm explained",
         "youtube monetization strategies",
-        "how to make money on youtube 2026",
+        "how to make money on youtube 2027",
         "youtube channel memberships",
         "youtube super chat revenue",
         "best niches for youtube monetization",

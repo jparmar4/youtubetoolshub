@@ -37,16 +37,16 @@ const REPORT_URL = `${siteConfig.url}${REPORT_PATH}`;
 
 export const metadata: Metadata = {
   title: {
-    absolute: `2026 YouTube Pay Per 1,000 Views: ${countryCPMData.length}-Country CPM & RPM Study`,
+    absolute: `2026–2027 YouTube CPM & RPM Study: ${countryCPMData.length}-Country Rates`,
   },
   description:
-    `How much does YouTube pay per 1,000 views in 2026? Explore ${countryCPMData.length}-country CPM & RPM benchmarks, highest-paying niches, Long-Form vs Shorts splits & Q4 spikes.`,
+    `How much does YouTube pay per 1,000 views entering 2027? Compare ${countryCPMData.length}-country CPM & RPM data, high-paying niches, Long-Form vs Shorts & Q4 spikes.`,
   keywords: [
-    "youtube cpm rpm benchmark report 2026",
-    "youtube creator economy report 2026",
+    "youtube cpm rpm benchmark report 2026 2027",
+    "youtube creator economy report 2027",
     "tier 1 vs tier 3 youtube cpm",
-    "highest paying youtube niches 2026",
-    "youtube shorts rpm vs long form rpm 2026",
+    "highest paying youtube niches 2027",
+    "youtube shorts rpm vs long form rpm 2027",
   ],
   robots: {
     index: true,

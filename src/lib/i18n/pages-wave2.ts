@@ -7,10 +7,10 @@ export const WAVE2_HUB_CONFIG: Record<"de" | "fr" | "hi", LocalizedHubConfig> = 
     htmlLang: "de",
     ogLocale: "de_DE",
     label: "Deutsch",
-    seoTitle: "Kostenlose YouTube Tools 2026 | YouTube Tools Hub",
+    seoTitle: "Kostenlose YouTube Tools 2027 | YouTube Tools Hub",
     seoDescription:
       "Kostenlose YouTube-Tools auf Deutsch: Geld- & RPM-Rechner, HD-Thumbnail-Downloader, SEO-Tags, KI-Titel & Transkripte im Browser ohne Login.",
-    badge: "Deutsche Edition · Ohne Login 2026",
+    badge: "Deutsche Edition · Ohne Login 2027",
     headline: "Kostenlose YouTube-Tools für Creator (DACH)",
     subheadline:
       "Berechne echte YouTube-Einnahmen für Deutschland, Österreich & die Schweiz, lade 4K/HD-Thumbnails herunter, lies versteckte Tags aus und erstelle High-CTR-Titel.",
@@ -19,17 +19,17 @@ export const WAVE2_HUB_CONFIG: Record<"de" | "fr" | "hi", LocalizedHubConfig> = 
       "Die deutsche Edition umfasst unsere 10 wichtigsten Creator-Werkzeuge inklusive vollständiger 52-Länder-CPM/RPM-Tabelle komplett kostenlos im Browser: AdSense-Geldrechner mit Live-@Handle-Check, Thumbnail Downloader, Tag-Extractor, KI-Titelgenerator und SRT/TXT-Transkript-Downloader.",
     quickAnswerBullets: [
       "100 % browserbasiert – ohne Google-Login oder Chrome-Erweiterung.",
-      "Aktuelle 2026er DACH-Werbepreise (Deutschland, Schweiz, Österreich) + W-8BEN-Infos.",
+      "Aktuelle 2027er DACH-Werbepreise (Deutschland, Schweiz, Österreich) + W-8BEN-Infos.",
       "Geeignet für klassische Langvideos, YouTube Shorts und Podcasts.",
     ],
     toolsHeading: "Top 10 YouTube-Tools auf Deutsch",
     toolsSubheading:
       "Direkter Zugriff auf die interaktiven Rechner und Extraktoren mit praxisnahen DACH-Leitfäden und FAQs.",
-    cpmBannerBadge: `Datensatz 2026 · ${countryCPMData.length} Länder`,
+    cpmBannerBadge: `Datensatz 2027 · ${countryCPMData.length} Länder`,
     cpmBannerTitle: "YouTube CPM- & RPM-Tabelle nach Ländern (Deutschland, Schweiz, Österreich, USA)",
     cpmBannerDesc:
       "Vergleiche Vergütungssätze pro 1.000 Aufrufe in 52 globalen Märkten inklusive Doppelbesteuerungsabkommen (W-8BEN).",
-    cpmBannerCta: "CPM-Tabelle 2026 öffnen",
+    cpmBannerCta: "CPM-Tabelle 2027 öffnen",
     useToolCta: "Tool starten",
     englishNotice:
       "Hinweis: Die Bedienelemente im interaktiven Studio laufen sofort im Browser und werden von vollständigen deutschen Anleitungen begleitet. Alle 52 Tools stehen zudem auf Englisch bereit.",
@@ -62,7 +62,7 @@ export const WAVE2_HUB_CONFIG: Record<"de" | "fr" | "hi", LocalizedHubConfig> = 
       "youtube geld rechner deutschland",
       "youtube thumbnail downloader",
       "youtube tags auslesen",
-      "youtube cpm tabelle 2026",
+      "youtube cpm tabelle 2027",
     ],
   },
   fr: {
@@ -70,10 +70,10 @@ export const WAVE2_HUB_CONFIG: Record<"de" | "fr" | "hi", LocalizedHubConfig> = 
     htmlLang: "fr",
     ogLocale: "fr_FR",
     label: "Français",
-    seoTitle: "Outils YouTube Gratuits 2026 | YouTube Tools Hub",
+    seoTitle: "Outils YouTube Gratuits 2027 | YouTube Tools Hub",
     seoDescription:
       "Suite gratuite en français : calculateur revenus YouTube et RPM, téléchargement miniature HD, extracteur de tags, titres IA et transcriptions.",
-    badge: "Édition Française · Sans Compte 2026",
+    badge: "Édition Française · Sans Compte 2027",
     headline: "Outils YouTube Gratuits pour Créateurs Francophones",
     subheadline:
       "Estimez vos revenus en France, au Canada et en Suisse, téléchargez vos miniatures 4K/HD, espionnez les tags SEO et créez des titres à fort CTR sans inscription.",
@@ -82,13 +82,13 @@ export const WAVE2_HUB_CONFIG: Record<"de" | "fr" | "hi", LocalizedHubConfig> = 
       "Notre version française réunit nos 10 outils phares ainsi que le tableau complet des CPM et RPM par pays : calculateur AdSense avec recherche par @handle, téléchargeur de miniatures avec mode sombre, extracteur de tags, générateur de titres IA et export de sous-titres TXT/SRT.",
     quickAnswerBullets: [
       "100 % en ligne dans votre navigateur – sans connexion Google ni extension Chrome.",
-      "Données 2026 calibrées pour la France, le Canada, la Belgique et la Suisse.",
+      "Données 2027 calibrées pour la France, le Canada, la Belgique et la Suisse.",
       "Conçu pour vidéos longues, YouTube Shorts et podcasts.",
     ],
     toolsHeading: "Top 10 des Outils YouTube en Français",
     toolsSubheading:
       "Accédez directement aux calculateurs et extracteurs interactifs accompagnés de guides francophones complets.",
-    cpmBannerBadge: `Base 2026 · ${countryCPMData.length} pays`,
+    cpmBannerBadge: `Base 2027 · ${countryCPMData.length} pays`,
     cpmBannerTitle: "Tableau des Taux CPM et RPM YouTube (France, Canada, Suisse, États-Unis)",
     cpmBannerDesc:
       "Comparez la rémunération pour 1 000 vues sur 52 marchés mondiaux ainsi que la retenue fiscale W-8BEN.",
@@ -125,7 +125,7 @@ export const WAVE2_HUB_CONFIG: Record<"de" | "fr" | "hi", LocalizedHubConfig> = 
       "calculateur revenus youtube france",
       "telecharger miniature youtube hd",
       "extracteur tags youtube",
-      "cpm youtube france canada 2026",
+      "cpm youtube france canada 2027",
     ],
   },
   hi: {
@@ -133,10 +133,10 @@ export const WAVE2_HUB_CONFIG: Record<"de" | "fr" | "hi", LocalizedHubConfig> = 
     htmlLang: "hi",
     ogLocale: "hi_IN",
     label: "हिन्दी",
-    seoTitle: "Free YouTube Tools Hindi 2026 | YouTube Tools Hub",
+    seoTitle: "Free YouTube Tools Hindi 2027 | YouTube Tools Hub",
     seoDescription:
       "YouTube क्रिएटर्स के लिए 100% फ्री टूल्स: कमाई (RPM) कैलकुलेटर, 4K थंबनेल डाउनलोड, वायरल SEO टैग्स, AI टाइटल और ट्रांसक्रिप्ट बिना लॉगिन के।",
-    badge: "हिंदी एडिशन · बिना लॉगिन 2026",
+    badge: "हिंदी एडिशन · बिना लॉगिन 2027",
     headline: "भारतीय YouTube क्रिएटर्स के लिए मुफ़्त SEO व कमाई टूल्स",
     subheadline:
       "भारत व ग्लोबल व्यूज़ की असली कमाई (₹/$) जोड़ें, 4K थंबनेल सेव करें, वायरल वीडियो के टैग्स देखें और High-CTR टाइटल बनाएं — सीधे ब्राउज़र में बिना पासवर्ड दिए।",
@@ -145,14 +145,14 @@ export const WAVE2_HUB_CONFIG: Record<"de" | "fr" | "hi", LocalizedHubConfig> = 
       "इस हिंदी हब में भारतीय क्रिएटर्स के लिए सबसे ज़रूरी 10 टूल्स और 52 देशों की CPM/RPM रेट टेबल बिल्कुल मुफ्त हैं: YouTube Earning कैलकुलेटर (@handle जांच के साथ), 4K थंबनेल डाउनलोडर, वायरल टैग एक्सट्रैक्टर, AI टाइटल व डिस्क्रिप्शन जनरेटर, और TXT/SRT स्क्रिप्ट डाउनलोडर।",
     quickAnswerBullets: [
       "100% फ्री ब्राउज़र इंजन — Google लॉगिन या Chrome Extension की ज़रूरत नहीं।",
-      "भारत (India), USA और 52 देशों के अपडेटेड 2026 CPM/RPM और W-8BEN टैक्स नियम।",
+      "भारत (India), USA और 52 देशों के अपडेटेड 2027 CPM/RPM और W-8BEN टैक्स नियम।",
       "YouTube Shorts, व्लॉग्स, टेक, फाइनेंस और एजुकेशन सभी चैनलों के लिए उपयोगी।",
     ],
     toolsHeading: "Top 10 ज़रूरी YouTube टूल्स (हिंदी गाइड सहित)",
     toolsSubheading:
       "हर टूल के साथ भारतीय मार्केट की जानकारी, असली उदाहरण और जरूरी सवाल-जवाब दिए गए हैं।",
-    cpmBannerBadge: `2026 डेटा · ${countryCPMData.length} देश`,
-    cpmBannerTitle: "YouTube CPM व RPM रेट लिस्ट 2026 (India, USA, UK और 52 देश)",
+    cpmBannerBadge: `2027 डेटा · ${countryCPMData.length} देश`,
+    cpmBannerTitle: "YouTube CPM व RPM रेट लिस्ट 2027 (India, USA, UK और 52 देश)",
     cpmBannerDesc:
       "देखें किस देश और किस टॉपिक पर YouTube प्रति 1,000 views पर कितने डॉलर व रुपये देता है, India–US टैक्स ट्रीटी के साथ।",
     cpmBannerCta: "CPM टेबल देखें",
@@ -188,7 +188,7 @@ export const WAVE2_HUB_CONFIG: Record<"de" | "fr" | "hi", LocalizedHubConfig> = 
       "youtube earning calculator india",
       "youtube thumbnail download kaise kare",
       "youtube viral tag extractor",
-      "youtube cpm india 2026",
+      "youtube cpm india 2027",
     ],
   },
 };
@@ -197,14 +197,14 @@ export const WAVE2_CPM_CONFIG: Record<"de" | "fr" | "hi", LocalizedCpmPageConfig
   de: {
     locale: "de",
     ogLocale: "de_DE",
-    seoTitle: "YouTube CPM & RPM Tabelle nach Ländern 2026 (52 Länder)",
+    seoTitle: "YouTube CPM & RPM Tabelle nach Ländern 2027 (52 Länder)",
     seoDescription:
-      "Aktuelle 2026 YouTube CPM- & RPM-Raten für Deutschland, Schweiz, Österreich, USA & 52 Märkte. Inklusive W-8BEN US-Steuertabelle und Rechner.",
-    badge: "Datenreport 2026 · Aktualisiert",
-    headline: "YouTube CPM- und RPM-Raten nach Ländern (2026)",
+      "Aktuelle 2027 YouTube CPM- & RPM-Raten für Deutschland, Schweiz, Österreich, USA & 52 Märkte. Inklusive W-8BEN US-Steuertabelle und Rechner.",
+    badge: "Datenreport 2027 · Aktualisiert",
+    headline: "YouTube CPM- und RPM-Raten nach Ländern (2027)",
     subtitle:
       `Vergleiche durchschnittliche Werbepreise pro 1.000 Aufrufe in ${countryCPMData.length} Ländern – inklusive Deutschland, Schweiz, Österreich, USA und Schwellenländern.`,
-    quickAnswerQuestion: "Welche Länder zahlen auf YouTube den höchsten CPM und RPM (2026)?",
+    quickAnswerQuestion: "Welche Länder zahlen auf YouTube den höchsten CPM und RPM (2027)?",
     quickAnswerParagraph:
       "Die USA ($14,50 CPM / ~$7,25 RPM), Norwegen ($14,00 CPM), Australien ($13,50 CPM) und die Schweiz führen weltweit. Im DACH-Raum erzielt Deutschland durchschnittlich ~$7,50 CPM (~$3,75 RPM) und die Schweiz noch höhere Werte – in Finanz- und B2B-Nischen oft deutlich über $12–$20 RPM.",
     quickAnswerBullets: [
@@ -258,7 +258,7 @@ export const WAVE2_CPM_CONFIG: Record<"de" | "fr" | "hi", LocalizedCpmPageConfig
       },
     ],
     keywords: [
-      "youtube cpm nach ländern 2026",
+      "youtube cpm nach ländern 2027",
       "youtube rpm deutschland schweiz österreich",
       "welche länder zahlen am meisten youtube",
     ],
@@ -266,14 +266,14 @@ export const WAVE2_CPM_CONFIG: Record<"de" | "fr" | "hi", LocalizedCpmPageConfig
   fr: {
     locale: "fr",
     ogLocale: "fr_FR",
-    seoTitle: "Taux CPM & RPM YouTube par Pays 2026 (52 Marchés)",
+    seoTitle: "Taux CPM & RPM YouTube par Pays 2027 (52 Marchés)",
     seoDescription:
-      "Comparez les revenus YouTube pour 1 000 vues en France, au Canada, en Suisse et dans 52 pays en 2026. Tableau CPM, RPM par niche et W-8BEN.",
-    badge: "Rapport Données 2026 · À jour",
-    headline: "Taux de CPM et RPM YouTube par Pays (2026)",
+      "Comparez les revenus YouTube pour 1 000 vues en France, au Canada, en Suisse et dans 52 pays en 2027. Tableau CPM, RPM par niche et W-8BEN.",
+    badge: "Rapport Données 2027 · À jour",
+    headline: "Taux de CPM et RPM YouTube par Pays (2027)",
     subtitle:
       `Consultez les moyennes publicitaires pour 1 000 vues sur ${countryCPMData.length} marchés – de la France, du Canada et de la Suisse aux États-Unis et à l’Afrique francophone.`,
-    quickAnswerQuestion: "Quels pays offrent les meilleurs CPM et RPM sur YouTube en 2026 ?",
+    quickAnswerQuestion: "Quels pays offrent les meilleurs CPM et RPM sur YouTube en 2027 ?",
     quickAnswerParagraph:
       "Les États-Unis (~$14,50 CPM / ~$7,25 RPM), la Norvège (~$14,00 CPM) et l’Australie (~$13,50 CPM) mènent le classement. En francophonie, la Suisse, le Canada (Québec) et la France (~$4,80–$7,00 CPM) offrent les meilleurs revenus publicitaires, notamment sur la finance, le B2B et la tech.",
     quickAnswerBullets: [
@@ -326,7 +326,7 @@ export const WAVE2_CPM_CONFIG: Record<"de" | "fr" | "hi", LocalizedCpmPageConfig
       },
     ],
     keywords: [
-      "cpm youtube par pays 2026",
+      "cpm youtube par pays 2027",
       "rpm youtube france canada suisse",
       "pays qui paient le mieux youtube",
     ],
@@ -334,14 +334,14 @@ export const WAVE2_CPM_CONFIG: Record<"de" | "fr" | "hi", LocalizedCpmPageConfig
   hi: {
     locale: "hi",
     ogLocale: "hi_IN",
-    seoTitle: "YouTube CPM & RPM Rates by Country 2026 (India & USA)",
+    seoTitle: "YouTube CPM & RPM Rates by Country 2027 (India & USA)",
     seoDescription:
-      "जानें 2026 में भारत (India), USA, UK और 52 देशों में 1,000 views पर YouTube CPM व RPM कितना मिलता है — निच टेबल और India–US टैक्स जानकारी सहित।",
-    badge: "2026 डेटा रिपोर्ट · ताज़ा अपडेट",
+      "जानें 2027 में भारत (India), USA, UK और 52 देशों में 1,000 views पर YouTube CPM व RPM कितना मिलता है — निच टेबल और India–US टैक्स जानकारी सहित।",
+    badge: "2027 डेटा रिपोर्ट · ताज़ा अपडेट",
     headline: "देश के अनुसार YouTube CPM व RPM रेट्स (India बनाम Tier 1)",
     subtitle:
       `तुलना करें कि ${countryCPMData.length} देशों में प्रति 1,000 views पर विज्ञापनदाता कितना पैसा देते हैं — भारत, USA, UK, कनाडा, UAE और सिंगापुर एक साथ।`,
-    quickAnswerQuestion: "2026 में किस देश का YouTube CPM और RPM सबसे ज़्यादा है?",
+    quickAnswerQuestion: "2027 में किस देश का YouTube CPM और RPM सबसे ज़्यादा है?",
     quickAnswerParagraph:
       "विश्व में अमेरिका ($14.50 औसत CPM / ~$7.25 RPM), नॉर्वे ($14.00 CPM) और ऑस्ट्रेलिया ($13.50 CPM) सबसे आगे हैं। भारत में औसत CPM लगभग $0.80–$1.50 (~₹65–₹130) है, हालांकि Finance, Business और Tech चैनलों का RPM इससे काफी ऊपर रहता है।",
     quickAnswerBullets: [
@@ -395,7 +395,7 @@ export const WAVE2_CPM_CONFIG: Record<"de" | "fr" | "hi", LocalizedCpmPageConfig
       },
     ],
     keywords: [
-      "youtube cpm rates india 2026",
+      "youtube cpm rates india 2027",
       "highest paying country on youtube",
       "youtube rpm india vs usa",
     ],

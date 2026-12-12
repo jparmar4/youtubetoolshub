@@ -16,15 +16,15 @@ import { AD_SLOTS, pickInArticleSlot } from "@/lib/adsense";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "YouTube Growth Blog 2026 — SEO, CPM & Monetization",
+    absolute: "YouTube Growth Blog (2026–2027) — SEO, CPM & RPM",
   },
   description:
-    "Free YouTube creator guides: SEO checklists, CPM/RPM explained, Shorts monetization, thumbnail psychology, algorithm tips, and AI tools for channel growth in 2026.",
+    "Free YouTube creator guides for 2026–2027: SEO checklists, CPM/RPM data, Shorts monetization, thumbnail tips, algorithm updates, and free AI tools.",
   keywords: [
-    "youtube monetization tips 2026",
+    "youtube monetization tips 2027",
     "youtube seo guide",
     "youtube cpm rates",
-    "youtube algorithm 2026",
+    "youtube algorithm 2027",
     "how to grow youtube channel",
     "youtube shorts monetization",
     "ai tools for youtube creators",
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "YouTube Strategy Blog 2026 – AI Growth & ROI Insights",
+    title: "YouTube Strategy Blog 2026–2027 – AI Growth & ROI Insights",
     description:
       "Practical guides on AI-native creation, high-RPM niche selection, semantic SEO, and YouTube monetization workflows.",
     type: "website",
@@ -59,9 +59,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "YouTube Strategy Blog 2026 – AI Growth & ROI Insights",
+    title: "YouTube Strategy Blog 2026–2027 – AI Growth & ROI Insights",
     description:
-      "Master the 2026 algorithm with expert guides on AI-native creation, high-RPM niche selection, and semantic SEO.",
+      "Master YouTube entering 2027 with expert guides on AI-native creation, high-RPM niche selection, and semantic SEO.",
     images: [`${siteConfig.url}/og-image.png`],
   },
 };
@@ -69,7 +69,11 @@ export const metadata: Metadata = {
 export default function BlogPage() {
   // Cap initial HTML payload for Core Web Vitals — full archive still linked in sitemap/RSS
   const POSTS_ON_INDEX = 24;
-  const blogPosts = getIndexableBlogPosts();
+  const blogPosts = [...getIndexableBlogPosts()].sort((a, b) => {
+    const ta = new Date(toBlogIsoDate(a.updatedAt ?? a.date)).getTime();
+    const tb = new Date(toBlogIsoDate(b.updatedAt ?? b.date)).getTime();
+    return (Number.isNaN(tb) ? 0 : tb) - (Number.isNaN(ta) ? 0 : ta);
+  });
   const categoryPostCounts = getCategoryPostCounts();
   const featuredPost = blogPosts[0];
   const otherPosts = blogPosts.slice(1, POSTS_ON_INDEX);
@@ -80,7 +84,7 @@ export default function BlogPage() {
   );
 
   const collectionSchema = getCollectionPageSchema({
-    name: "YouTube Strategy Blog 2026",
+    name: "YouTube Strategy Blog 2026–2027",
     description: "Expert guides on AI-native creation, high-RPM niche selection, and YouTube growth strategies.",
     url: `${siteConfig.url}/blog`,
     items: blogPosts.slice(0, POSTS_ON_INDEX).map((post) => ({
@@ -100,7 +104,7 @@ export default function BlogPage() {
     <>
       <GeoAeoHead
         {...GEO_AEO_PRESETS.blogPost(
-          "YouTube Strategy Blog 2026 – AI Growth & ROI Insights",
+          "YouTube Strategy Blog 2026–2027 – AI Growth & ROI Insights",
           "Practical guides on AI-native creation, high-RPM niche selection, semantic SEO, and YouTube monetization workflows.",
           "YouTube Tools Hub",
           "Creator Tools Team",
@@ -108,7 +112,7 @@ export default function BlogPage() {
         )}
         entityType="WebPage"
         primaryTopic="YouTube Growth Strategy"
-        conciseAnswer="YouTube Tools Hub's blog covers expert guides on YouTube SEO, AI tools, earnings optimization, thumbnail psychology, and channel growth strategies for 2026."
+        conciseAnswer="YouTube Tools Hub's blog covers expert guides on YouTube SEO, AI tools, earnings optimization, thumbnail psychology, and channel growth strategies for 2026–2027."
         keyFacts={[
           "Expert guides on YouTube SEO and AI tools",
           "Covers high-RPM niche selection strategies",
@@ -136,7 +140,7 @@ export default function BlogPage() {
             <div className="text-center max-w-4xl mx-auto">
               <span className="inline-flex items-center gap-2 py-1.5 px-4 rounded-full bg-slate-900 text-white text-[11px] font-black uppercase tracking-[0.2em] mb-6 shadow-xl shadow-purple-500/10">
                 <FaBookOpen className="w-3 h-3" />
-                Creator Intelligence 2026
+                Creator Intelligence 2026–2027
               </span>
               <h1
                 className="text-3xl md:text-4xl font-black text-slate-900 mb-6 tracking-tighter font-outfit"
@@ -156,6 +160,20 @@ export default function BlogPage() {
                 monetization, thumbnail strategy, and free AI tools — written for
                 creators who want clear steps, not fluff.
               </p>
+            </div>
+            <div className="mt-4 flex flex-wrap justify-center gap-3 text-xs font-bold">
+              <a
+                href="/feed.xml"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition-colors"
+              >
+                Follow RSS / Google Discover Feed →
+              </a>
+              <Link
+                href="/research/youtube-cpm-rpm-report-2026"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors"
+              >
+                2026–2027 CPM &amp; RPM Report →
+              </Link>
             </div>
           </div>
         </section>
@@ -177,6 +195,20 @@ export default function BlogPage() {
                   <span className="text-slate-500 font-normal"> · {categoryPostCounts[category.slug] ?? 0}</span>
                 </Link>
               ))}
+            </div>
+            <div className="mt-4 flex flex-wrap justify-center gap-3 text-xs font-bold">
+              <a
+                href="/feed.xml"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition-colors"
+              >
+                Follow RSS / Google Discover Feed →
+              </a>
+              <Link
+                href="/research/youtube-cpm-rpm-report-2026"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors"
+              >
+                2026–2027 CPM &amp; RPM Report →
+              </Link>
             </div>
           </div>
         </section>
@@ -249,6 +281,20 @@ export default function BlogPage() {
                 </div>
               </Link>
             </ScrollReveal>
+            <div className="mt-4 flex flex-wrap justify-center gap-3 text-xs font-bold">
+              <a
+                href="/feed.xml"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition-colors"
+              >
+                Follow RSS / Google Discover Feed →
+              </a>
+              <Link
+                href="/research/youtube-cpm-rpm-report-2026"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors"
+              >
+                2026–2027 CPM &amp; RPM Report →
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -357,6 +403,20 @@ export default function BlogPage() {
                 </div>
               </section>
             )}
+            <div className="mt-4 flex flex-wrap justify-center gap-3 text-xs font-bold">
+              <a
+                href="/feed.xml"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition-colors"
+              >
+                Follow RSS / Google Discover Feed →
+              </a>
+              <Link
+                href="/research/youtube-cpm-rpm-report-2026"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors"
+              >
+                2026–2027 CPM &amp; RPM Report →
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -393,6 +453,20 @@ export default function BlogPage() {
                 className="btn-3d-glass w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl font-black text-lg"
               >
                 Master SEO
+              </Link>
+            </div>
+            <div className="mt-4 flex flex-wrap justify-center gap-3 text-xs font-bold">
+              <a
+                href="/feed.xml"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition-colors"
+              >
+                Follow RSS / Google Discover Feed →
+              </a>
+              <Link
+                href="/research/youtube-cpm-rpm-report-2026"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors"
+              >
+                2026–2027 CPM &amp; RPM Report →
               </Link>
             </div>
           </div>

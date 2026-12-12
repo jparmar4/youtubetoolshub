@@ -3,18 +3,18 @@ import type { LocalizedToolContent } from "./types";
 export const HI_TOOLS: Record<string, LocalizedToolContent> = {
   "youtube-earnings-calculator": {
     slug: "youtube-earnings-calculator",
-    seoTitle: "YouTube Earning Calculator India 2026 — RPM (₹/$)",
+    seoTitle: "YouTube Earning Calculator India 2027 — RPM (₹/$)",
     seoDescription:
       "जानें YouTube 1,000 और 1 Million views पर भारत (India) व USA में कितना पैसा देता है। लाइव @Handle से बिना लॉगिन कमाई और AdSense RPM चेक करें।",
     name: "YouTube Earning Calculator (कमाई और RPM कैलकुलेटर)",
-    badge: "मुफ़्त कमाई कैलकुलेटर · 2026",
+    badge: "मुफ़्त कमाई कैलकुलेटर · 2027",
     subtitle:
       "भारत (India), USA और Shorts में YouTube views से होने वाली मासिक और सालाना AdSense कमाई (₹ और $) सेकंडों में जानें — बिना Google login के।",
     consoleTitle: "AdSense कमाई, RPM और स्पॉन्सरशिप कैलकुलेटर",
     consoleBadge: "रुपये व डॉलर सपोर्ट",
-    quickAnswerQuestion: "2026 में YouTube 1,000 views और 1 Million views पर भारत में कितना पैसा देता है?",
+    quickAnswerQuestion: "2027 में YouTube 1,000 views और 1 Million views पर भारत में कितना पैसा देता है?",
     quickAnswerParagraph:
-      "2026 में भारत (India) में लॉन्ग-फॉर्म YouTube वीडियो पर औसत RPM ₹25 से ₹120 ($0.30–$1.50 USD) प्रति 1,000 views रहता है (Finance/Tech में ₹180–₹400+ तक)। वहीं 1 Million views पर ₹30,000 से ₹1,20,000+ तक की कमाई संभव है। अगर आपके दर्शक USA/UK से हैं, तो यही कमाई 5x–10x बढ़ जाती है।",
+      "2027 में भारत (India) में लॉन्ग-फॉर्म YouTube वीडियो पर औसत RPM ₹25 से ₹120 ($0.30–$1.50 USD) प्रति 1,000 views रहता है (Finance/Tech में ₹180–₹400+ तक)। वहीं 1 Million views पर ₹30,000 से ₹1,20,000+ तक की कमाई संभव है। अगर आपके दर्शक USA/UK से हैं, तो यही कमाई 5x–10x बढ़ जाती है।",
     quickAnswerBullets: [
       "सही फ़ॉर्मूला: कमाई = (कुल Views ÷ 1,000) × RPM।",
       "ऊपर किसी भी चैनल का @handle डालकर महीने की अनुमानित views तुरंत भरें।",
@@ -24,7 +24,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
       "youtube earning calculator india",
       "youtube 1000 views par kitna paisa deta hai",
       "youtube money calculator in rupees",
-      "youtube rpm india 2026",
+      "youtube rpm india 2027",
       "1 million views youtube earning india",
     ],
     sections: [
@@ -78,7 +78,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-thumbnail-downloader": {
     slug: "youtube-thumbnail-downloader",
-    seoTitle: "YouTube Thumbnail Download 4K & HD Free (2026)",
+    seoTitle: "YouTube Thumbnail Download 4K & HD Free (2027)",
     seoDescription:
       "किसी भी YouTube वीडियो या Short का HD (1280×720) और 4K थंबनेल 1 क्लिक में फ्री डाउनलोड करें — बिना वॉटरमार्क और डार्क मोड प्रीव्यू के साथ।",
     name: "YouTube Thumbnail Downloader (HD व 4K डाउनलोड)",
@@ -98,7 +98,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "youtube thumbnail download hindi",
       "youtube video ka thumbnail kaise download kare",
-      "hd thumbnail downloader 2026",
+      "hd thumbnail downloader 2027",
     ],
     sections: [
       {
@@ -135,7 +135,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-tag-extractor": {
     slug: "youtube-tag-extractor",
-    seoTitle: "YouTube Viral Tags Extractor Free (SEO चेक 2026)",
+    seoTitle: "YouTube Viral Tags Extractor Free (SEO चेक 2027)",
     seoDescription:
       "किसी भी वायरल YouTube वीडियो या Short के छुपे हुए SEO Tags तुरंत देखें और 1 क्लिक में कॉपी करें — बिना Chrome Extension के।",
     name: "YouTube Viral Tags Extractor (टैग्स निकालें)",
@@ -191,7 +191,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-tag-generator": {
     slug: "youtube-tag-generator",
-    seoTitle: "YouTube Tag Generator Hindi 2026 — Viral SEO Tags",
+    seoTitle: "YouTube Tag Generator Hindi 2027 — Viral SEO Tags",
     seoDescription:
       "अपने वीडियो टाइटल के लिए रैंकिंग SEO Tags और कीवर्ड्स सेकंडों में बनाएं। 500-कैरेक्टर लिमिट में फिट कॉमा-सेपरेटेड लिस्ट फ्री कॉपी करें।",
     name: "YouTube SEO Tag Generator",
@@ -200,9 +200,9 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
       "अपने टॉपिक के अनुसार सर्च में आने वाले लॉन्ग-टेल कीवर्ड्स तैयार करें और सीधे YouTube Studio में पेस्ट करें।",
     consoleTitle: "YouTube वायरल Tags जनरेटर",
     consoleBadge: "500-कैरेक्टर रेडी",
-    quickAnswerQuestion: "2026 में YouTube वीडियो रैंक कराने के लिए कितने और कैसे Tags लगाएं?",
+    quickAnswerQuestion: "2027 में YouTube वीडियो रैंक कराने के लिए कितने और कैसे Tags लगाएं?",
     quickAnswerParagraph:
-      "सबसे पहला टैग अपने टाइटल का मुख्य कीवर्ड रखें, फिर 6–10 सवालों वाले लॉन्ग-टेल कीवर्ड्स (जैसे 'kaise kare', 'review 2026', 'in hindi') और 2–3 बड़ी कैटेगरी जोड़कर 400–480 अक्षर पूरा करें।",
+      "सबसे पहला टैग अपने टाइटल का मुख्य कीवर्ड रखें, फिर 6–10 सवालों वाले लॉन्ग-टेल कीवर्ड्स (जैसे 'kaise kare', 'review 2027', 'in hindi') और 2–3 बड़ी कैटेगरी जोड़कर 400–480 अक्षर पूरा करें।",
     quickAnswerBullets: [
       "हिंदी, Hinglish और ग्लोबल कीवर्ड पैटर्न के लिए उपयुक्त।",
       "एक क्लिक में सीधे Studio के लिए कॉपी करें।",
@@ -210,7 +210,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
     ],
     keywords: [
       "youtube tag generator hindi",
-      "viral tags for youtube video 2026",
+      "viral tags for youtube video 2027",
       "best youtube tags generator free",
     ],
     sections: [
@@ -255,7 +255,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
     subtitle:
       "ऐसे आकर्षक टाइटल बनाएं जो सर्च इंटेंट और क्लिक करने की उत्सुकता दोनों का सही संतुलन रखें — बिना क्लिकबेट के।",
     consoleTitle: "AI टाइटल स्टूडियो (Search + Browse)",
-    consoleBadge: "2026 ऑप्टिमाइज्ड",
+    consoleBadge: "2027 ऑप्टिमाइज्ड",
     quickAnswerQuestion: "YouTube वीडियो का टाइटल कितना बड़ा होना चाहिए?",
     quickAnswerParagraph:
       "45 से 60 अक्षर सबसे आदर्श होते हैं क्योंकि मोबाइल फोन के होम फीड में YouTube ~60 अक्षर के बाद टाइटल काट (...) देता है। मुख्य कीवर्ड हमेशा शुरुआत में रखें।",
@@ -273,15 +273,15 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
       {
         heading: "टाइटल और थंबनेल की सही जोड़ी (CTR Formula)",
         paragraphs: [
-          "दर्शक पहले 0.5 सेकंड में थंबनेल देखते हैं और फिर टाइटल पढ़ते हैं। अगर थंबनेल में भाव या नतीजा दिख रहा है, तो टाइटल में स्पष्ट फायदा या साल (2026) बताएं।",
+          "दर्शक पहले 0.5 सेकंड में थंबनेल देखते हैं और फिर टाइटल पढ़ते हैं। अगर थंबनेल में भाव या नतीजा दिख रहा है, तो टाइटल में स्पष्ट फायदा या साल (2027) बताएं।",
         ],
       },
     ],
     faqs: [
       {
-        question: "क्या टाइटल में 2026 लिखना फायदेमंद है?",
+        question: "क्या टाइटल में 2027 लिखना फायदेमंद है?",
         answer:
-          "जी हाँ, टेक, अर्निंग ऐप, सरकारी योजना और रिव्यू वीडियो में साल 2026 जोड़ने से क्लिक बढ़ते हैं।",
+          "जी हाँ, टेक, अर्निंग ऐप, सरकारी योजना और रिव्यू वीडियो में साल 2027 जोड़ने से क्लिक बढ़ते हैं।",
       },
       {
         question: "क्या अपलोड के बाद टाइटल बदल सकते हैं?",
@@ -311,7 +311,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
     subtitle:
       "अपनी वीडियो डिस्क्रिप्शन की पहली दो लाइनों को Google और YouTube सर्च के अनुसार लिखें, साथ में 00:00 चैप्टर्स और लिंक फॉर्मेट जोड़ें।",
     consoleTitle: "डिस्क्रिप्शन और चैप्टर्स बिल्डर",
-    consoleBadge: "2026 टेम्पलेट",
+    consoleBadge: "2027 टेम्पलेट",
     quickAnswerQuestion: "अच्छी YouTube डिस्क्रिप्शन कैसे लिखें?",
     quickAnswerParagraph:
       "पहली 2 लाइनों (~150 अक्षर) में मुख्य कीवर्ड के साथ वीडियो का सार लिखें क्योंकि यही 'More' बटन से पहले दिखता है। उसके बाद '00:00' से चैप्टर्स, जरूरी लिंक और आखिर में अधिकतम 3–5 हैशटैग्स लगाएं।",
@@ -359,7 +359,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-hashtag-generator": {
     slug: "youtube-hashtag-generator",
-    seoTitle: "YouTube Shorts & Video Hashtag Generator 2026",
+    seoTitle: "YouTube Shorts & Video Hashtag Generator 2027",
     seoDescription:
       "YouTube Shorts और लॉन्ग वीडियो की रीच बढ़ाने के लिए सही #Hashtags खोजें। YouTube की ऑफिशियल सीमा के अनुसार 1 क्लिक में कॉपी करें।",
     name: "YouTube & Shorts Hashtag Generator",
@@ -377,7 +377,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
       "सीधे कॉपी करके टाइटल या डिस्क्रिप्शन में लगाएं।",
     ],
     keywords: [
-      "youtube shorts hashtags 2026",
+      "youtube shorts hashtags 2027",
       "youtube hashtag generator hindi",
       "viral shorts hashtag kaise lagaye",
     ],
@@ -471,7 +471,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-sponsorship-calculator": {
     slug: "youtube-sponsorship-calculator",
-    seoTitle: "YouTube Sponsorship Rate Calculator India 2026",
+    seoTitle: "YouTube Sponsorship Rate Calculator India 2027",
     seoDescription:
       "जानें भारत व ग्लोबल ब्रांड प्रमोशन (Brand Deal) के लिए अपने चैनल के औसत views के हिसाब से कितने पैसे चार्ज करें। बिल्कुल मुफ्त।",
     name: "YouTube स्पॉन्सरशिप रेट कैलकुलेटर",
@@ -479,7 +479,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
     subtitle:
       "सब्सक्राइबर्स नहीं बल्कि अपने पिछले 10 वीडियो के औसत views और निच के आधार पर स्पॉन्सरशिप की सही कीमत तय करें।",
     consoleTitle: "ब्रांड प्रमोशन और एजेंसी कोटेशन कैलकुलेटर",
-    consoleBadge: "स्पॉन्सरशिप 2026",
+    consoleBadge: "स्पॉन्सरशिप 2027",
     quickAnswerQuestion: "YouTube पर 1 स्पॉन्सरशिप वीडियो के लिए कितना चार्ज करना चाहिए?",
     quickAnswerParagraph:
       "भारत में छोटे-मध्यम टेक, फाइनेंस और एजुकेशन चैनल 60-सेकंड इंटीग्रेशन के लिए अक्सर ₹350 से ₹1,800+ प्रति 1,000 औसत views (लगभग $10–$35 ग्लोबल CPM निच अनुसार) लेते हैं, जबकि डेडिकेटेड वीडियो का रेट 2x–3x होता है।",
@@ -491,7 +491,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "youtube sponsorship rate calculator india",
       "brand promotion ka kitna paisa le",
-      "youtube brand deal price india 2026",
+      "youtube brand deal price india 2027",
     ],
     sections: [
       {
@@ -531,7 +531,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
     seoDescription:
       "तुलना करें कि समान views पर YouTube Shorts बनाम लॉन्ग वीडियो कितनी कमाई देते हैं — देश, RPM और वॉच-टाइम के हिसाब से फ्री हिसाब।",
     name: "YouTube Shorts बनाम Long Video कमाई कैलकुलेटर",
-    badge: "कमाई तुलना 2026 · मुफ़्त",
+    badge: "कमाई तुलना 2027 · मुफ़्त",
     subtitle:
       "देखें कि 1 Million Shorts views के बराबर कमाई करने के लिए लॉन्ग वीडियो पर कितने हज़ार views चाहिए और दोनों का सही संतुलन बनाएं।",
     consoleTitle: "Shorts vs. लॉन्ग वीडियो तुलना इंजन",
@@ -551,7 +551,7 @@ export const HI_TOOLS: Record<string, LocalizedToolContent> = {
     ],
     sections: [
       {
-        heading: "2026 में भारतीय क्रिएटर्स के लिए हाइब्रिड रणनीति",
+        heading: "2027 में भारतीय क्रिएटर्स के लिए हाइब्रिड रणनीति",
         paragraphs: [
           "Shorts नए दर्शकों तक पहुंचने का सबसे तेज़ मुफ्त तरीका है, लेकिन असली इनकम बनाने के लिए अपने Shorts में 'Related Video' फीचर द्वारा दर्शकों को 8+ मिनट के लॉन्ग वीडियो पर ज़रूर भेजें।",
         ],

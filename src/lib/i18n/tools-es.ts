@@ -3,18 +3,18 @@ import type { LocalizedToolContent } from "./types";
 export const ES_TOOLS: Record<string, LocalizedToolContent> = {
   "youtube-earnings-calculator": {
     slug: "youtube-earnings-calculator",
-    seoTitle: "Calculadora de Dinero de YouTube 2026 — RPM y CPM",
+    seoTitle: "Calculadora de Dinero de YouTube 2027 — RPM y CPM",
     seoDescription:
       "Calcula ingresos reales de YouTube AdSense por visitas, RPM y país (España, México, EE. UU.). Incluye simulación de 100K y 1M visitas gratis.",
     name: "Calculadora de Ingresos y Dinero de YouTube",
-    badge: "Monetización 2026 · Gratis",
+    badge: "Monetización 2027 · Gratis",
     subtitle:
       "Estima cuánto paga YouTube por visitas, RPM por país (España, México, Argentina, EE. UU.), Shorts y patrocinios en segundos — sin iniciar sesión.",
     consoleTitle: "Motor de Ingresos AdSense, RPM y Patrocinios",
     consoleBadge: "Cálculo instantáneo",
-    quickAnswerQuestion: "¿Cuánto dinero paga YouTube por cada 1,000 visitas en 2026?",
+    quickAnswerQuestion: "¿Cuánto dinero paga YouTube por cada 1,000 visitas en 2027?",
     quickAnswerParagraph:
-      "En 2026, YouTube paga entre $0.40 y $15+ USD de RPM neto por cada 1,000 reproducciones en formato largo, según el país de la audiencia y el nicho. España suele situarse entre $2.50 y $5.80 de RPM, México entre $1.20 y $3.10, y EE. UU. supera los $8–$15+ en finanzas y software.",
+      "En 2027, YouTube paga entre $0.40 y $15+ USD de RPM neto por cada 1,000 reproducciones en formato largo, según el país de la audiencia y el nicho. España suele situarse entre $2.50 y $5.80 de RPM, México entre $1.20 y $3.10, y EE. UU. supera los $8–$15+ en finanzas y software.",
     quickAnswerBullets: [
       "Fórmula real: Ingreso estimado = (Visitas totales ÷ 1,000) × RPM.",
       "Introduce tu @handle arriba para estimar vistas mensuales automáticamente.",
@@ -23,7 +23,7 @@ export const ES_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "calculadora de dinero youtube",
       "cuanto paga youtube",
-      "calculadora ingresos youtube 2026",
+      "calculadora ingresos youtube 2027",
       "youtube rpm españa mexico",
       "cuanto paga youtube por 1000 visitas",
       "calculadora adsense youtube",
@@ -42,7 +42,7 @@ export const ES_TOOLS: Record<string, LocalizedToolContent> = {
         ],
       },
       {
-        heading: "Diferencias reales de pago por país hispanohablante en 2026",
+        heading: "Diferencias reales de pago por país hispanohablante en 2027",
         paragraphs: [
           "Si tu canal en español recibe tráfico principalmente de Estados Unidos (público hispano de EE. UU.), Puerto Rico o España, tus ingresos por cada 100,000 visualizaciones multiplican entre 2x y 4x a los de un canal con audiencia concentrada exclusivamente en mercados emergentes.",
           "Por eso la segmentación temática y los horarios de publicación alineados con Madrid, Ciudad de México, Bogotá y Miami impactan directamente en el RPM final del trimestre.",
@@ -214,7 +214,7 @@ export const ES_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-tag-generator": {
     slug: "youtube-tag-generator",
-    seoTitle: "Generador de Etiquetas para YouTube SEO (2026)",
+    seoTitle: "Generador de Etiquetas para YouTube SEO (2027)",
     seoDescription:
       "Genera etiquetas SEO optimizadas para posicionarte en búsquedas de YouTube y Shorts según tu temática. Copia lista separada por comas gratis.",
     name: "Generador de Etiquetas SEO para YouTube",
@@ -241,14 +241,14 @@ export const ES_TOOLS: Record<string, LocalizedToolContent> = {
       {
         heading: "Estrategia de 3 capas para estructurar tus etiquetas",
         paragraphs: [
-          "Empieza siempre con la frase exacta de tu título como primera etiqueta. Después incluye 4 o 5 variaciones de cola larga que describan el beneficio concreto o el problema resuelto (por ejemplo, 'como editar videos sin marca de agua 2026').",
+          "Empieza siempre con la frase exacta de tu título como primera etiqueta. Después incluye 4 o 5 variaciones de cola larga que describan el beneficio concreto o el problema resuelto (por ejemplo, 'como editar videos sin marca de agua 2027').",
           "Cierra el bloque con 3 o 4 términos amplios de categoría para contextualizar tu video dentro del gráfico de recomendaciones del algoritmo.",
         ],
       },
     ],
     faqs: [
       {
-        question: "¿Las etiquetas siguen sirviendo para el algoritmo en 2026?",
+        question: "¿Las etiquetas siguen sirviendo para el algoritmo en 2027?",
         answer:
           "Sí, como señal complementaria. Ayudan especialmente cuando tu tema incluye acrónimos, anglicismos o términos que varían entre países hispanohablantes.",
       },
@@ -285,7 +285,7 @@ export const ES_TOOLS: Record<string, LocalizedToolContent> = {
     subtitle:
       "Genera ideas de títulos con alto porcentaje de clics (CTR) adaptadas a tutoriales, listas, comparativas y storytelling sin perder claridad SEO.",
     consoleTitle: "Laboratorio de Títulos de Alto CTR",
-    consoleBadge: "Listo para 2026",
+    consoleBadge: "Listo para 2027",
     quickAnswerQuestion: "¿Cómo escribir un título viral que posicione en YouTube?",
     quickAnswerParagraph:
       "Un título efectivo coloca la palabra clave principal en los primeros 45–55 caracteres para evitar cortes en móvil, promete un resultado medible o abre una brecha de curiosidad honesta y complementa —sin repetir literalmente— el texto de tu miniatura.",
@@ -311,14 +311,14 @@ export const ES_TOOLS: Record<string, LocalizedToolContent> = {
     ],
     faqs: [
       {
-        question: "¿Cuál es la longitud ideal de un título de YouTube en 2026?",
+        question: "¿Cuál es la longitud ideal de un título de YouTube en 2027?",
         answer:
           "Entre 45 y 60 caracteres. Aunque el límite técnico es de 100 caracteres, YouTube recorta el final a partir de los ~60–65 caracteres en las pantallas de inicio móviles.",
       },
       {
-        question: "¿Debo poner el año (2026) o emojis en el título?",
+        question: "¿Debo poner el año (2027) o emojis en el título?",
         answer:
-          "Incluir el año 2026 funciona muy bien en tutoriales de software, finanzas o comparativas que caducan rápido. Usa emojis con moderación solo si aportan claridad visual.",
+          "Incluir el año 2027 funciona muy bien en tutoriales de software, finanzas o comparativas que caducan rápido. Usa emojis con moderación solo si aportan claridad visual.",
       },
       {
         question: "¿Funciona mejor para YouTube Search o para página principal?",
@@ -402,7 +402,7 @@ export const ES_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-hashtag-generator": {
     slug: "youtube-hashtag-generator",
-    seoTitle: "Generador de Hashtags para YouTube y Shorts (2026)",
+    seoTitle: "Generador de Hashtags para YouTube y Shorts (2027)",
     seoDescription:
       "Encuentra hashtags relevantes para YouTube Shorts y videos largos siguiendo las reglas oficiales de YouTube para mejorar el alcance orgánico.",
     name: "Generador de Hashtags para YouTube y Shorts",
@@ -422,7 +422,7 @@ export const ES_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "generador de hashtags youtube",
       "hashtags para youtube shorts virales",
-      "mejores hashtags youtube 2026",
+      "mejores hashtags youtube 2027",
     ],
     sections: [
       {
@@ -527,7 +527,7 @@ export const ES_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-sponsorship-calculator": {
     slug: "youtube-sponsorship-calculator",
-    seoTitle: "Calculadora de Patrocinios y Tarifas YouTube 2026",
+    seoTitle: "Calculadora de Patrocinios y Tarifas YouTube 2027",
     seoDescription:
       "Calcula cuánto cobrar por menciones integradas, videos dedicados y Shorts según vistas promedio, nicho y tasa de interacción sin intermediarios.",
     name: "Calculadora de Tarifas de Patrocinios de YouTube",
@@ -538,7 +538,7 @@ export const ES_TOOLS: Record<string, LocalizedToolContent> = {
     consoleBadge: "Incluye plantilla",
     quickAnswerQuestion: "¿Cuánto cobrar por una mención o video patrocinado en YouTube?",
     quickAnswerParagraph:
-      "En 2026, las marcas pagan entre $15 y $45 USD de CPM por cada 1,000 visualizaciones promedio de los últimos 10 videos para integraciones de 60 segundos, y de 2x a 3x esa tarifa para videos dedicados en nichos como finanzas, software B2B y tecnología.",
+      "En 2027, las marcas pagan entre $15 y $45 USD de CPM por cada 1,000 visualizaciones promedio de los últimos 10 videos para integraciones de 60 segundos, y de 2x a 3x esa tarifa para videos dedicados en nichos como finanzas, software B2B y tecnología.",
     quickAnswerBullets: [
       "Calcula tarifas base usando tus vistas promedio reales de los últimos videos (no suscriptores).",
       "Ajusta por multiplicador de nicho, derechos de uso publicitario y exclusividad.",
@@ -547,7 +547,7 @@ export const ES_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "cuanto cobrar por patrocinio youtube",
       "calculadora patrocinios youtube",
-      "tarifas menciones youtube 2026",
+      "tarifas menciones youtube 2027",
       "media kit youtube precios",
     ],
     sections: [
@@ -590,11 +590,11 @@ export const ES_TOOLS: Record<string, LocalizedToolContent> = {
 
   "youtube-shorts-vs-long-form-calculator": {
     slug: "youtube-shorts-vs-long-form-calculator",
-    seoTitle: "Calculadora YouTube Shorts vs Videos Largos (2026)",
+    seoTitle: "Calculadora YouTube Shorts vs Videos Largos (2027)",
     seoDescription:
       "Compara ganancias estimadas entre YouTube Shorts y videos horizontales por país, RPM, visitas y tiempo de reproducción. Gratis y sin cuenta.",
     name: "Calculadora Comparativa: YouTube Shorts vs. Videos Largos",
-    badge: "Monetización 2026 · Gratis",
+    badge: "Monetización 2027 · Gratis",
     subtitle:
       "Compara cara a cara los ingresos reales y cuántas millones de vistas en Shorts equivalen a un video largo rentable en tu mercado.",
     consoleTitle: "Simulador Comparativo Shorts vs. Formato Largo",
@@ -610,12 +610,12 @@ export const ES_TOOLS: Record<string, LocalizedToolContent> = {
     keywords: [
       "youtube shorts cuanto paga",
       "shorts vs videos largos ingresos",
-      "calculadora youtube shorts 2026",
+      "calculadora youtube shorts 2027",
       "cuanto paga youtube por millon de shorts",
     ],
     sections: [
       {
-        heading: "La estrategia híbrida más rentable en 2026",
+        heading: "La estrategia híbrida más rentable en 2027",
         paragraphs: [
           "Los Shorts siguen siendo el mejor motor gratuito de descubrimiento de suscriptores nuevos, pero depender únicamente del feed vertical exige decenas de millones de vistas al mes para igualar un sueldo completo.",
           "Los canales más rentables en España y Latinoamérica utilizan Shorts como anzuelo y dirigen esa atención mediante videos relacionados directamente hacia episodios largos de más de 8 minutos o productos propios.",

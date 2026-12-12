@@ -909,14 +909,14 @@ const rawTools: RawTool[] = [
     {
         slug: "youtube-trend-helper",
         name: "YouTube Trend & Topic Helper",
-        seoTitle: "YouTube Trending Topics Finder - Real-Time Trend Ideas (2026)",
+        seoTitle: "YouTube Trending Topics Finder - Real-Time Trend Ideas (2027)",
         seoDescription: "Discover what's trending on YouTube right now in your region. Get AI-powered video ideas based on real-time data. Capitalize on viral opportunities. Free tool!",
         description: "Discover trending topics in your region and get AI-powered video ideas tailored to your niche using real-time YouTube data and predictive analytics.",
         shortDescription: "Find trending topics & viral ideas",
         primaryCategory: "channel-growth",
         icon: FaChartLine,
         isAI: true,
-        keywords: ["youtube trends", "trending topics", "viral video ideas", "what is trending on youtube", "niche research", "youtube trend finder", "trend prediction 2026", "real-time youtube analytics"],
+        keywords: ["youtube trends", "trending topics", "viral video ideas", "what is trending on youtube", "niche research", "youtube trend finder", "trend prediction 2027", "real-time youtube analytics"],
         definitionBlock: {
             title: "What is the YouTube Trend Helper?",
             text: "The YouTube Trend Helper generates eight currently trending video topics for your niche and region, each with a unique angle to stand out. It accounts for seasonal events, recent news, and end-of-year prediction formats so your next upload rides an actual trend instead of a stale one."
@@ -2829,7 +2829,7 @@ const rawTools: RawTool[] = [
     {
         slug: "youtube-llc-vs-s-corp-tax-savings-calculator",
         name: "YouTube LLC vs S-Corp Tax Savings Calculator",
-        seoTitle: "YouTube LLC vs S-Corp Tax Savings Calculator (2026 Form 2553)",
+        seoTitle: "YouTube LLC vs S-Corp Tax Calculator (2026–27 Form 2553)",
         seoDescription: "Calculate IRS Self-Employment tax savings by electing S-Corp status for your YouTube channel. Compare W-2 salary, shareholder distributions, and CPA overhead.",
         description: "Calculate IRS Self-Employment tax savings by electing S-Corp status for your YouTube channel. Compare W-2 salary, shareholder distributions, and CPA overhead.",
         shortDescription: "Calculate self-employment tax savings from electing S-Corp status",
@@ -3082,8 +3082,8 @@ const rawTools: RawTool[] = [
     {
         slug: "youtube-ads-cost-calculator",
         name: "YouTube Video Ads Cost Calculator (CPV & CPM)",
-        seoTitle: "YouTube Ads Cost Calculator 2026 (CPV, CPM & Budget Estimator)",
-        seoDescription: "Calculate YouTube advertising costs, Cost Per View (CPV), CPM, and budget requirements across countries and video ad formats in 2026. 100% Free.",
+        seoTitle: "YouTube Ads Cost Calculator 2027 (CPV, CPM & Budget Estimator)",
+        seoDescription: "Calculate YouTube advertising costs, Cost Per View (CPV), CPM, and budget requirements across countries and video ad formats for 2027. 100% Free.",
         description: "Estimate YouTube video ad campaign budgets, expected views, impressions, and Cost Per View (CPV) across skippable in-stream, non-skippable, bumper, and Shorts ads.",
         shortDescription: "Estimate YouTube video ad costs, CPV, and view reach",
         primaryCategory: "analytics-earnings",
@@ -3861,7 +3861,7 @@ const rawTools: RawTool[] = [
     {
         slug: "thumbnail-critique",
         name: "AI Thumbnail Vision Critique & Glance Test",
-        seoTitle: "AI Thumbnail Vision Critique & Glance Test (2026)",
+        seoTitle: "AI Thumbnail Vision Critique & Glance Test (2027)",
         seoDescription: "Upload a thumbnail or paste a YouTube URL for Vision AI critique. Test 168px mobile feed readability, 1.5s glance blur, word count, and title synergy.",
         description: "Audit YouTube thumbnails for 1.5-second glance clarity, 168px mobile feed legibility, text word count, and title-thumbnail redundancy using Vision AI.",
         shortDescription: "Audit thumbnail CTR, mobile 168px legibility & title redundancy",
@@ -4322,7 +4322,7 @@ const rawTools: RawTool[] = [
     {
         slug: "creator-partnership-boost-calculator",
         name: 'Sponsorship & Creator Partnership "Ad Boost" Rate Calculator',
-        seoTitle: "YouTube Sponsorship & Ad Boost Calculator (2026)",
+        seoTitle: "YouTube Sponsorship & Ad Boost Calculator (2027)",
         seoDescription: "Calculate organic sponsorship fees plus YouTube Creator Partnerships paid ad whitelisting rates (30/60/90 days) adjusted for Niche CPM and Tier-1 geography.",
         description: "Price both your base organic YouTube sponsorship integration AND paid Creator Partnerships Ad-Boost licensing rights, complete with Tier-1 weighting and a pre-filled brand usage clause.",
         shortDescription: "Price organic sponsorships + paid Ad Boost whitelisting licenses",

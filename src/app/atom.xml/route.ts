@@ -20,7 +20,11 @@ function cdata(value: string): string {
 }
 
 export async function GET() {
-  const posts = getIndexableBlogPosts();
+  const posts = [...getIndexableBlogPosts()].sort((a, b) => {
+    const ta = new Date(toBlogIsoDate(a.updatedAt ?? a.date)).getTime();
+    const tb = new Date(toBlogIsoDate(b.updatedAt ?? b.date)).getTime();
+    return (Number.isNaN(tb) ? 0 : tb) - (Number.isNaN(ta) ? 0 : ta);
+  });
   const siteUrl = siteConfig.url;
   const toolUpdatedIso = `${DATA_LAST_REVIEWED}T12:00:00.000Z`;
   let maxTime = new Date(toolUpdatedIso).getTime();
@@ -95,7 +99,7 @@ export async function GET() {
   </author>
   <rights>Copyright ${new Date().getFullYear()} ${escapeXml(siteConfig.name)}. All rights reserved.</rights>
   <generator uri="${escapeXml(siteUrl)}" version="1.0">${escapeXml(siteConfig.name)}</generator>
-  <icon>${escapeXml(`${siteUrl}/favicon.svg`)}</icon>
+  <icon>${escapeXml(`${siteUrl}/icon-512x512.png`)}</icon>
   <logo>${escapeXml(`${siteUrl}/og-image.png`)}</logo>
   <category term="YouTube Tools" />
   <category term="Creator Economy" />

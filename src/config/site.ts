@@ -4,7 +4,7 @@ import { toolMeta } from "@/config/tool-meta";
 export const siteConfig = {
   // Branding
   name: "YouTube Tools Hub",
-  tagline: "Free YouTube Growth & AI Tools Suite 2026",
+  tagline: "Free YouTube Growth & AI Tools Suite (2026–2027)",
   description:
     `${toolMeta.length} free YouTube creator tools: download thumbnails, draft titles and tags, and estimate AdSense earnings by country. No signup required.`,
 
@@ -123,7 +123,7 @@ export const siteConfig = {
       },
     ],
     resources: [
-      { name: "2026 CPM & RPM Research Report", href: "/research/youtube-cpm-rpm-report-2026" },
+      { name: "2026–2027 CPM & RPM Report", href: "/research/youtube-cpm-rpm-report-2026" },
       { name: "US State Creator Tax Guide", href: "/tools/creator-tax-calculator" },
       { name: "Free 1of10 Alternative", href: "/alternatives/1of10-free-alternative" },
       { name: "Free Pikzels Alternative", href: "/alternatives/pikzels-free-alternative" },
@@ -137,14 +137,14 @@ export const siteConfig = {
       { name: "Why Choose Us", href: "/blog/why-youtube-tools-hub" },
       { name: "Link to Us", href: "/resources/link-to-us" },
       {
-        name: "YouTube Algorithm Guide 2026",
+        name: "YouTube Algorithm Guide (2026–2027)",
         href: "/resources/youtube-algorithm-guide",
       },
       {
         name: "YouTube Monetization Guide",
         href: "/resources/youtube-monetization-guide",
       },
-      { name: "YouTube CPM Rates 2026", href: "/resources/youtube-cpm-rates" },
+      { name: "YouTube CPM Rates (2026–2027)", href: "/resources/youtube-cpm-rates" },
       { name: "Creator Statistics", href: "/resources/youtube-creator-statistics" },
       { name: "YouTube Glossary", href: "/resources/youtube-glossary" },
       { name: "Growth Guides Hub", href: "/blog/category/channel-growth" },

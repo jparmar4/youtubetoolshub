@@ -213,7 +213,7 @@ export default async function LocalizedCpmRatesPage({
               items={[
                 { name: hub.breadcrumbsHome, href: "/" },
                 { name: hub.label, href: `/${lang}` },
-                { name: "CPM & RPM 2026" },
+                { name: "CPM & RPM 2027" },
               ]}
             />
             <LanguageSwitcher basePath="/resources/youtube-cpm-rates" currentLocale={lang} />

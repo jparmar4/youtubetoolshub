@@ -22,33 +22,37 @@ function cdata(value: string): string {
 }
 
 export async function GET() {
-  const posts = getIndexableBlogPosts();
+  const posts = [...getIndexableBlogPosts()].sort((a, b) => {
+    const ta = new Date(toBlogIsoDate(a.updatedAt ?? a.date)).getTime();
+    const tb = new Date(toBlogIsoDate(b.updatedAt ?? b.date)).getTime();
+    return (Number.isNaN(tb) ? 0 : tb) - (Number.isNaN(ta) ? 0 : ta);
+  });
   const siteUrl = siteConfig.url;
 
   const flagshipPillars = [
     {
       url: `${siteUrl}/research/youtube-cpm-rpm-report-2026`,
-      title: "2026 YouTube Creator Economy & CPM/RPM Benchmark Report",
+      title: "2026–2027 YouTube Creator Economy & CPM/RPM Benchmark Report",
       category: "Research & Benchmarks",
-      summary: `2026 benchmark dataset comparing Tier-1 vs Tier-2/3 YouTube CPM and RPM rates, Long-Form vs Shorts payouts, and Top 12 high-paying niches across ${countryCPMData.length} countries.`,
+      summary: `Late-2026 into 2027 benchmark dataset comparing Tier-1 vs Tier-2/3 YouTube CPM and RPM rates, Long-Form vs Shorts payouts, and Top 12 high-paying niches across ${countryCPMData.length} countries.`,
     },
     {
       url: `${siteUrl}/resources/youtube-cpm-rates`,
-      title: `YouTube CPM & RPM Rates by Country 2026 (${countryCPMData.length} Markets)`,
+      title: `YouTube CPM & RPM Rates by Country 2026–2027 (${countryCPMData.length} Markets)`,
       category: "Monetization Data",
-      summary: `YouTube CPM & RPM planning table for ${countryCPMData.length} countries in 2026 across US, UK, Canada, Australia, and Tier-2/3 markets.`,
+      summary: `YouTube CPM & RPM planning table for ${countryCPMData.length} countries heading into 2027 across US, UK, Canada, Australia, and Tier-2/3 markets.`,
     },
     {
       url: `${siteUrl}/resources/youtube-monetization-guide`,
-      title: "YouTube Monetization Guide 2026 — YPP Rules & RPM",
+      title: "YouTube Monetization Guide (2026–2027) — YPP Rules & RPM",
       category: "Monetization",
       summary: "YouTube Partner Program requirements, 8 creator revenue streams, CPM vs RPM formulas, and Tier-1 AdSense optimization strategies.",
     },
     {
       url: `${siteUrl}/resources/youtube-algorithm-guide`,
-      title: "How the YouTube Algorithm Works in 2026 (Creator Guide)",
+      title: "How the YouTube Algorithm Works (2026–2027 Guide)",
       category: "YouTube SEO",
-      summary: "How YouTube ranks and recommends videos across Home, Search, Suggested, and Shorts feeds in 2026.",
+      summary: "How YouTube ranks and recommends videos across Home, Search, Suggested, and Shorts feeds entering 2027.",
     },
   ];
   const reportDate = new Date(`${DATA_LAST_REVIEWED}T12:00:00.000Z`).toUTCString();
@@ -125,7 +129,7 @@ export async function GET() {
     <language>en-us</language>
     <lastBuildDate>${latestBuildDate}</lastBuildDate>
     <image>
-      <url>${escapeXml(`${siteUrl}/icon.svg`)}</url>
+      <url>${escapeXml(`${siteUrl}/icon-512x512.png`)}</url>
       <title>${escapeXml(siteConfig.name)}</title>
       <link>${escapeXml(siteUrl)}</link>
     </image>

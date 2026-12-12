@@ -138,7 +138,7 @@ export default async function LocalizedToolPage({
   const ui = {
     es: {
       freeNoPass: "100 % Gratis · Sin contraseña",
-      cpmCta: "Ver Tabla CPM 2026 →",
+      cpmCta: "Ver Tabla CPM 2027 →",
       faqHeading: "Preguntas Frecuentes",
       helpfulTitle: "¿Te resultó útil esta herramienta?",
       helpfulDesc: "Compártela con otros creadores o vuelve a la versión en inglés.",
@@ -147,7 +147,7 @@ export default async function LocalizedToolPage({
     },
     pt: {
       freeNoPass: "100 % Grátis · Sem senha",
-      cpmCta: "Ver Tabela CPM 2026 →",
+      cpmCta: "Ver Tabela CPM 2027 →",
       faqHeading: "Perguntas Frequentes",
       helpfulTitle: "Esta ferramenta foi útil?",
       helpfulDesc: "Compartilhe com outros criadores ou acesse a versão em inglês.",
@@ -156,7 +156,7 @@ export default async function LocalizedToolPage({
     },
     de: {
       freeNoPass: "100 % Gratis · Ohne Passwort",
-      cpmCta: "CPM-Tabelle 2026 →",
+      cpmCta: "CPM-Tabelle 2027 →",
       faqHeading: "Häufig gestellte Fragen",
       helpfulTitle: "War dieses Tool hilfreich?",
       helpfulDesc: "Teile es mit Creatorn oder wechsle zur englischen Vollversion.",
@@ -165,7 +165,7 @@ export default async function LocalizedToolPage({
     },
     fr: {
       freeNoPass: "100 % Gratuit · Sans mot de passe",
-      cpmCta: "Tableau CPM 2026 →",
+      cpmCta: "Tableau CPM 2027 →",
       faqHeading: "Questions Fréquentes",
       helpfulTitle: "Cet outil vous a aidé ?",
       helpfulDesc: "Partagez-le avec d’autres créateurs ou accédez à la version anglaise.",
@@ -174,7 +174,7 @@ export default async function LocalizedToolPage({
     },
     hi: {
       freeNoPass: "100% मुफ़्त · बिना पासवर्ड",
-      cpmCta: "CPM टेबल 2026 देखें →",
+      cpmCta: "CPM टेबल 2027 देखें →",
       faqHeading: "अक्सर पूछे जाने वाले सवाल (FAQ)",
       helpfulTitle: "क्या यह टूल आपके काम आया?",
       helpfulDesc: "अन्य क्रिएटर्स के साथ शेयर करें या इंग्लिश वर्ज़न देखें।",

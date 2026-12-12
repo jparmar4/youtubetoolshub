@@ -361,7 +361,7 @@ export default function Home() {
             <div className="card-3d rounded-2xl p-6 bg-white">
               <div className="flex items-center justify-between gap-2 mb-4">
                 <h3 className="text-base font-black text-slate-900 font-outfit">
-                  Top Tier-1 RPM Markets (2026)
+                  Top Tier-1 RPM Markets (2026–2027)
                 </h3>
                 <Link
                   href="/tools/youtube-earnings-calculator"
@@ -693,7 +693,7 @@ export default function Home() {
                       {
                         layer: "LAYER 03 • TIER-1 MONETIZATION",
                         title: `${countryCPMData.length}-Country AdSense RPM, Tax & Valuation`,
-                        metric: "2026 Benchmarks",
+                        metric: "2026–2027 Benchmarks",
                         accent: "border-emerald-500/40 bg-emerald-950/30 text-emerald-300",
                       },
                     ].map((stack) => (
@@ -721,7 +721,7 @@ export default function Home() {
                     <div>
                       <div className="font-bold text-sm">Creator Workflow Notes</div>
                       <div className="text-[11px] text-purple-300 font-bold uppercase tracking-widest">
-                        Public Tool Documentation • 2026 Verified
+                        Public Tool Documentation • 2026–2027 Verified
                       </div>
                     </div>
                   </div>
