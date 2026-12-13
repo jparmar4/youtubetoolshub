@@ -3,19 +3,24 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 import { useSession } from "next-auth/react";
 import {
+    AI_FREE_DAILY_CREDITS,
     fetchUserUsage,
     incrementUserUsage,
     fetchSubscriptionStatus,
     getToolLimit,
-    getLocalUsage,
-    incrementLocalUsage,
+    getTotalAiCreditsUsed,
+    isAiCreditTool,
 } from "@/lib/usage";
+
+export type LimitReason = "auth" | "limit" | null;
 
 interface UsageContextType {
     usageMap: Record<string, number>;
     isPro: boolean;
+    isAuthenticated: boolean;
     loading: boolean;
     limitReachedTool: string | null;
+    limitReason: LimitReason;
     checkLimit: (slug: string) => boolean;
     increment: (slug: string) => Promise<void>;
     checkAndIncrement: (slug: string) => Promise<boolean>;
@@ -25,10 +30,13 @@ interface UsageContextType {
         limit: number | string;
         remaining: number | string;
         isPro: boolean;
+        isAuthenticated: boolean;
         loading: boolean;
+        isSharedAiPool: boolean;
     };
     summary: {
         isPro: boolean;
+        isAuthenticated: boolean;
         aiLimit: number | string;
         aiUsed: number;
         aiRemaining: number | string;
@@ -42,10 +50,12 @@ const UsageContext = createContext<UsageContextType | undefined>(undefined);
 
 export function UsageProvider({ children }: { children: React.ReactNode }) {
     const { status } = useSession();
+    const isAuthenticated = status === "authenticated";
     const [usageMap, setUsageMap] = useState<Record<string, number>>({});
     const [isPro, setIsPro] = useState(false);
     const [loading, setLoading] = useState(true);
     const [limitReachedTool, setLimitReachedTool] = useState<string | null>(null);
+    const [limitReason, setLimitReason] = useState<LimitReason>(null);
 
     const fetchServerUsage = useCallback(async () => {
         try {
@@ -55,19 +65,19 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
             ]);
 
             return {
-                usageData: usageData ?? getLocalUsage(),
+                usageData: usageData ?? {},
                 proStatus,
             };
         } catch (error) {
             console.error("Failed to load usage/sub:", error);
             return {
-                usageData: getLocalUsage(),
+                usageData: {},
                 proStatus: false,
             };
         }
     }, []);
 
-    // Only hit server usage/subscription endpoints for authenticated users
+    // Load authenticated member usage & subscription; guests hold zero AI credits
     useEffect(() => {
         if (status === "loading") return;
 
@@ -76,7 +86,7 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
         if (status !== "authenticated") {
             void Promise.resolve().then(() => {
                 if (cancelled) return;
-                setUsageMap(getLocalUsage());
+                setUsageMap({});
                 setIsPro(false);
                 setLoading(false);
             });
@@ -96,49 +106,49 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
         };
     }, [status, fetchServerUsage]);
 
-    // Check limit
+    // Check limit (AI tools require Sign In and share a 2-credit/24h pool for free members)
     const checkLimit = useCallback((slug: string): boolean => {
-        const limit = getToolLimit(slug, isPro);
-        if (limit === Infinity) return true;
+        if (!isAiCreditTool(slug)) return true;
 
-        const used = usageMap[slug] || 0;
+        if (status !== "authenticated") {
+            setLimitReason("auth");
+            setLimitReachedTool(slug);
+            return false;
+        }
 
-        if (used >= limit) {
+        if (isPro) return true;
+
+        const totalUsed = getTotalAiCreditsUsed(usageMap);
+        if (totalUsed >= AI_FREE_DAILY_CREDITS) {
+            setLimitReason("limit");
             setLimitReachedTool(slug);
             return false;
         }
         return true;
-    }, [usageMap, isPro]);
+    }, [status, usageMap, isPro]);
 
     // Increment usage
     const increment = useCallback(async (slug: string) => {
+        if (!isAiCreditTool(slug) || status !== "authenticated") {
+            return;
+        }
+
         // Optimistic update
         setUsageMap(prev => ({
             ...prev,
             [slug]: (prev[slug] || 0) + 1
         }));
 
-        if (status !== "authenticated") {
-            incrementLocalUsage(slug);
-            return;
-        }
-
         try {
             await incrementUserUsage(slug);
-            if (!isPro) {
-                incrementLocalUsage(slug);
-            }
         } catch {
             console.error("Server increment failed — reverting optimistic update");
-            // Revert the optimistic update so the user isn't falsely blocked
             setUsageMap(prev => ({
                 ...prev,
                 [slug]: Math.max(0, (prev[slug] || 1) - 1),
             }));
-            // Still update local storage as fallback for guests
-            incrementLocalUsage(slug);
         }
-    }, [status, isPro]);
+    }, [status]);
 
     const checkAndIncrement = useCallback(async (slug: string): Promise<boolean> => {
         if (!checkLimit(slug)) {
@@ -150,49 +160,59 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
 
     const closeLimitModal = useCallback(() => {
         setLimitReachedTool(null);
+        setLimitReason(null);
     }, []);
 
-    const getStats = useCallback((slug: string) => {
-        const limit = getToolLimit(slug, isPro);
-        const used = usageMap[slug] || 0;
+    const totalAiUsed = useMemo(() => getTotalAiCreditsUsed(usageMap), [usageMap]);
 
+    const getStats = useCallback((slug: string) => {
+        if (!isAiCreditTool(slug)) {
+            return {
+                used: 0,
+                limit: "Unlimited",
+                remaining: "Unlimited",
+                isPro,
+                isAuthenticated,
+                loading,
+                isSharedAiPool: false,
+            };
+        }
+
+        const limit = getToolLimit(slug, isPro);
         return {
-            used,
-            limit: limit === Infinity ? 'Unlimited' : limit,
-            remaining: limit === Infinity ? 'Unlimited' : Math.max(0, limit - used),
+            used: totalAiUsed,
+            limit: limit === Infinity ? "Unlimited" : limit,
+            remaining: limit === Infinity ? "Unlimited" : Math.max(0, limit - totalAiUsed),
             isPro,
-            loading
+            isAuthenticated,
+            loading,
+            isSharedAiPool: true,
         };
-    }, [usageMap, isPro, loading]);
+    }, [totalAiUsed, isPro, isAuthenticated, loading]);
 
     const getSummary = useCallback(() => {
-        const textTool = 'youtube-video-ideas-generator'; // Example text tool
-        const imageTool = 'youtube-ai-thumbnail-generator';
-
-        const aiLimit = getToolLimit(textTool, isPro);
-        const aiUsed = usageMap[textTool] || 0;
-        const aiRemaining = aiLimit === Infinity ? 'Unlimited' : Math.max(0, aiLimit - aiUsed);
-
-        const imageLimit = getToolLimit(imageTool, isPro);
-        const imageUsed = usageMap[imageTool] || 0;
-        const imageRemaining = imageLimit === Infinity ? 'Unlimited' : Math.max(0, imageLimit - imageUsed);
+        const aiLimit = isPro ? Infinity : AI_FREE_DAILY_CREDITS;
+        const aiRemaining = aiLimit === Infinity ? "Unlimited" : Math.max(0, aiLimit - totalAiUsed);
 
         return {
             isPro,
-            aiLimit: aiLimit === Infinity ? 'Unlimited' : aiLimit,
-            aiUsed,
+            isAuthenticated,
+            aiLimit: aiLimit === Infinity ? "Unlimited" : aiLimit,
+            aiUsed: totalAiUsed,
             aiRemaining,
-            imageLimit: imageLimit === Infinity ? 'Unlimited' : imageLimit,
-            imageUsed,
-            imageRemaining
+            imageLimit: aiLimit === Infinity ? "Unlimited" : aiLimit,
+            imageUsed: totalAiUsed,
+            imageRemaining: aiRemaining,
         };
-    }, [usageMap, isPro]);
+    }, [totalAiUsed, isPro, isAuthenticated]);
 
     const value = useMemo(() => ({
         usageMap,
         isPro,
+        isAuthenticated,
         loading,
         limitReachedTool,
+        limitReason,
         checkLimit,
         increment,
         checkAndIncrement,
@@ -202,8 +222,10 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
     }), [
         usageMap,
         isPro,
+        isAuthenticated,
         loading,
         limitReachedTool,
+        limitReason,
         checkLimit,
         increment,
         checkAndIncrement,

@@ -8,6 +8,7 @@ import { FaBars, FaTimes, FaYoutube, FaSearch, FaChevronDown } from "react-icons
 import { siteConfig } from "@/config/site";
 import { toolMeta } from "@/config/tool-meta";
 import HeaderUtilityMenu from "@/components/layout/HeaderUtilityMenu";
+import UserMenu from "@/components/auth/UserMenu";
 import AnnouncementBar from "@/components/layout/AnnouncementBar";
 import HeaderMegaMenu from "@/components/layout/HeaderMegaMenu";
 import MobileDrawer from "@/components/layout/MobileDrawer";
@@ -288,23 +289,25 @@ function Header() {
                     </NavLink>
                   </div>
 
-                  {/* 3. Right Utilities Cluster (Compact Search + Single User/Utility Menu) */}
+                  {/* 3. Right Utilities Cluster (Compact Search + Workspace + Sign In / Account) */}
                   <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => setIsCommandOpen(true)}
-                      className="w-8 h-8 sm:w-44 sm:h-9 lg:w-48 inline-flex items-center justify-center sm:justify-start gap-2 sm:px-3 rounded-full bg-slate-50 hover:bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-medium transition-colors cursor-pointer shadow-2xs group shrink-0"
+                      className="w-8 h-8 sm:w-36 sm:h-9 xl:w-44 inline-flex items-center justify-center sm:justify-start gap-2 sm:px-3 rounded-full bg-slate-50 hover:bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-medium transition-colors cursor-pointer shadow-2xs group shrink-0"
                     >
                       <FaSearch aria-hidden="true" className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-slate-600 group-hover:text-purple-700 transition-colors shrink-0" />
                       <span className="sr-only sm:not-sr-only sm:inline truncate text-slate-600 text-left flex-1">
                         Search tools
                       </span>
-                      <kbd aria-hidden="true" className="hidden sm:inline-flex items-center text-[11px] font-bold text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded shrink-0">
+                      <kbd aria-hidden="true" className="hidden xl:inline-flex items-center text-[11px] font-bold text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded shrink-0">
                         ⌘K
                       </kbd>
                     </button>
 
                     <HeaderUtilityMenu />
+
+                    <UserMenu />
 
                     <button
                       type="button"

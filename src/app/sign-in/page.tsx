@@ -73,7 +73,7 @@ function SignInContent() {
                         </li>
                         <li className="flex items-center gap-2">
                             <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
-                            Daily free generation credits
+                            2 shared AI prompt credits every 24 hours across all AI tools
                         </li>
                         <li className="flex items-center gap-2">
                             <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />

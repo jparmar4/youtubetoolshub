@@ -4,10 +4,7 @@ import {
   generateAIVisionAnalysis,
   prompts,
 } from "@/lib/ai";
-import {
-  checkAIGlobalRateLimit,
-  checkAIToolDailyLimit,
-} from "@/lib/ai-rate-limit";
+import { checkAIGlobalRateLimit } from "@/lib/ai-rate-limit";
 import { checkAiIpRateLimit, createRateLimitJsonResponse } from "@/lib/rateLimit";
 import { verifyOrigin } from "@/lib/verifyOrigin";
 import { extractVideoId, safeJSONParse } from "@/lib/utils";
@@ -175,14 +172,6 @@ export async function POST(request: Request) {
         { error: "Upload a thumbnail image or provide a YouTube video URL." },
         { status: 400 },
       );
-    }
-
-    const perToolLimit = checkAIToolDailyLimit(
-      globalLimit.context,
-      "thumbnail-critique",
-    );
-    if (!perToolLimit.allowed) {
-      return perToolLimit.response;
     }
 
     const rawAiText = await generateAIVisionAnalysis(

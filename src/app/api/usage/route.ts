@@ -3,6 +3,12 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { hasActiveSubscription } from "@/lib/subscription";
+import {
+    AI_FREE_DAILY_CREDITS,
+    getTotalAiCreditsUsed,
+    isAiCreditTool,
+} from "@/lib/usage";
 
 function isDbConfigured(): boolean {
     const connectionUrl = process.env.MYSQL_URL || process.env.DATABASE_URL;
@@ -176,6 +182,17 @@ export async function POST(request: Request) {
 
             if (recordDate === today) {
                 currentUsage = safeParseUsageData(record.usage_data);
+            }
+        }
+
+        // Enforce shared 24h free-member cap across all AI tools on DB writes too
+        if (isAiCreditTool(toolSlug)) {
+            const isPro = await hasActiveSubscription(email).catch(() => false);
+            if (!isPro && getTotalAiCreditsUsed(currentUsage) >= AI_FREE_DAILY_CREDITS) {
+                return NextResponse.json(
+                    { error: "Daily shared AI credit limit (2 / 24h) reached." },
+                    { status: 429 },
+                );
             }
         }
 

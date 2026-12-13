@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { enforceRateLimit, getRequestIp } from "@/lib/rate-limit";
+import { checkAIGlobalRateLimit } from "@/lib/ai-rate-limit";
 import { checkAiIpRateLimit, createRateLimitJsonResponse } from "@/lib/rateLimit";
-import { hasActiveSubscription } from "@/lib/subscription";
 import { verifyOrigin } from "@/lib/verifyOrigin";
 
 /**
@@ -53,13 +51,10 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Prompt is too long" }, { status: 413 });
         }
 
-        let session = null;
-        try {
-            session = await auth();
-        } catch {
-            session = null;
+        const globalLimit = await checkAIGlobalRateLimit(req.headers);
+        if (!globalLimit.allowed) {
+            return globalLimit.response;
         }
-        const email = session?.user?.email || null;
 
         const apiToken = process.env.REPLICATE_API_TOKEN;
         if (!apiToken) {
@@ -73,29 +68,6 @@ export async function POST(req: NextRequest) {
                 ],
                 message: "Demo preview generated. Live AI image rendering is currently in preview mode.",
             });
-        }
-
-        const isPro = email ? await hasActiveSubscription(email) : false;
-        const ip = getRequestIp(req.headers);
-
-        // Free tier gets 1 image/week (keyed by signed-in email or anonymous IP);
-        // Pro gets 10/hour (requires verified session + active subscription).
-        const rateLimit = isPro && email
-            ? enforceRateLimit(`ai-image:${email}`, 10, 60 * 60 * 1000)
-            : email
-              ? enforceRateLimit(`ai-image-free:${email}`, 1, 7 * 24 * 60 * 60 * 1000)
-              : enforceRateLimit(`ai-image-free:ip:${ip}`, 1, 7 * 24 * 60 * 60 * 1000);
-
-        if (!rateLimit.allowed) {
-            return NextResponse.json(
-                {
-                    error: isPro
-                        ? "Image generation limit reached. Please try again later."
-                        : "You've used your free image for this week. Upgrade to Pro for unlimited generations.",
-                    upgradeRequired: !isPro,
-                },
-                { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
-            );
         }
 
         // Build enhanced prompt

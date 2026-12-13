@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { AIConfigurationError, generateAIText, prompts } from "@/lib/ai";
-import { checkAIGlobalRateLimit, checkAIToolDailyLimit } from "@/lib/ai-rate-limit";
+import { checkAIGlobalRateLimit } from "@/lib/ai-rate-limit";
 import { checkAiIpRateLimit, createRateLimitJsonResponse } from "@/lib/rateLimit";
 import { verifyOrigin } from "@/lib/verifyOrigin";
 
@@ -21,11 +21,6 @@ export async function POST(request: Request) {
         const rawBody = await request.text();
         if (rawBody.length > MAX_REQUEST_BYTES) {
             return NextResponse.json({ error: "Request is too large" }, { status: 413 });
-        }
-
-        const globalLimit = await checkAIGlobalRateLimit(request.headers);
-        if (!globalLimit.allowed) {
-            return globalLimit.response;
         }
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -91,12 +86,6 @@ export async function POST(request: Request) {
                 { error: "Tool type is required" },
                 { status: 400 },
             );
-        }
-
-        // Per-tool free-tier cap (server-authoritative).
-        const perToolLimit = checkAIToolDailyLimit(globalLimit.context, tool);
-        if (!perToolLimit.allowed) {
-            return perToolLimit.response;
         }
 
         let prompt: string;
@@ -353,6 +342,11 @@ export async function POST(request: Request) {
                     { error: `Unknown tool type: ${tool}` },
                     { status: 400 }
                 );
+        }
+
+        const globalLimit = await checkAIGlobalRateLimit(request.headers);
+        if (!globalLimit.allowed) {
+            return globalLimit.response;
         }
 
         const result = await generateAIText(prompt);

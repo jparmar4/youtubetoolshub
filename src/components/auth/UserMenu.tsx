@@ -2,16 +2,22 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useSession, signOut } from "next-auth/react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import NextImage from "next/image";
 import { FaUser, FaSignOutAlt, FaCog, FaRocket } from "react-icons/fa";
 
 export default function UserMenu() {
     const { data: session, status } = useSession();
+    const pathname = usePathname();
     const [isOpen, setIsOpen] = useState(false);
     const [imageError, setImageError] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
+    const signInHref =
+        pathname && pathname !== "/sign-in" && !pathname.startsWith("/auth")
+            ? `/sign-in?callbackUrl=${encodeURIComponent(pathname)}`
+            : "/sign-in";
 
     const closeMenu = useCallback(() => setIsOpen(false), []);
 
@@ -41,18 +47,19 @@ export default function UserMenu() {
 
     if (status === "loading") {
         return (
-            <div className="w-[74px] h-9 rounded-full bg-slate-200 animate-pulse shrink-0" />
+            <div className="w-16 sm:w-[74px] h-8 sm:h-9 rounded-full bg-slate-200 animate-pulse shrink-0" />
         );
     }
 
     if (!session?.user) {
         return (
             <Link
-                href="/sign-in"
+                href={signInHref}
                 rel="nofollow"
-                className="h-9 px-4 inline-flex items-center justify-center text-xs font-bold bg-slate-900 hover:bg-purple-700 text-white rounded-full shadow-xs transition-all whitespace-nowrap shrink-0"
+                className="h-8 sm:h-9 px-3 sm:px-4 inline-flex items-center justify-center gap-1.5 text-xs font-bold bg-slate-900 hover:bg-purple-700 text-white rounded-full shadow-xs transition-all whitespace-nowrap shrink-0"
             >
-                Sign In
+                <FaUser className="w-2.5 h-2.5 text-purple-300" aria-hidden="true" />
+                <span>Sign In</span>
             </Link>
         );
     }

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import CopyButton from "@/components/ui/CopyButton";
+import RichAiOutput from "@/components/ui/RichAiOutput";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
@@ -302,9 +303,7 @@ export default function IntroScriptGenerator() {
                             </div>
                         ) : (
                             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-                                <pre className="whitespace-pre-wrap text-slate-800 font-sans text-lg leading-relaxed">
-                                    {rawScript}
-                                </pre>
+                                <RichAiOutput content={rawScript} />
                             </div>
                         )}
 

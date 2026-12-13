@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { FaCrown, FaChartBar, FaRocket, FaFire, FaLightbulb, FaMagic, FaImage, FaArrowRight, FaHistory, FaClock, FaCheckCircle, FaStar } from "react-icons/fa";
 import { useUsage } from "@/hooks/useUsage";
+import { AI_CREDIT_TOOL_SLUGS, AI_FREE_DAILY_CREDITS } from "@/lib/usage";
 import { toolMeta, getToolMetaBySlug, type ToolMeta } from "@/config/tool-meta";
 import Link from "next/link";
 import Image from "next/image";
@@ -137,34 +138,26 @@ export default function DashboardPage() {
                         <Card className="p-6 bg-white">
                             <h2 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
                                 <span className="p-2 rounded-lg bg-blue-50 text-blue-600"><FaChartBar /></span>
-                                Monthly Usage
+                                24-Hour AI Credits
                             </h2>
 
                             <div className="space-y-6">
                                 <div>
                                     <div className="flex justify-between text-sm mb-2 font-medium">
-                                        <span className="text-slate-600">AI Text Credits</span>
+                                        <span className="text-slate-600">Shared AI Pool (All {AI_CREDIT_TOOL_SLUGS.size} AI Tools)</span>
                                         <span className="text-slate-900">{usage?.aiUsed} / {usage?.aiLimit}</span>
                                     </div>
                                     <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
                                         <div
-                                            className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full transition-all duration-1000 ease-out"
-                                            style={{ width: `${usagePercent(usage?.aiUsed || 0, usage?.aiLimit || 1)}%` }}
+                                            className="h-full bg-gradient-to-r from-purple-600 to-fuchsia-600 rounded-full transition-all duration-1000 ease-out"
+                                            style={{ width: `${usagePercent(usage?.aiUsed || 0, usage?.aiLimit || AI_FREE_DAILY_CREDITS)}%` }}
                                         />
                                     </div>
-                                </div>
-
-                                <div>
-                                    <div className="flex justify-between text-sm mb-2 font-medium">
-                                        <span className="text-slate-600">Image Generations</span>
-                                        <span className="text-slate-900">{usage?.imageUsed} / {usage?.imageLimit}</span>
-                                    </div>
-                                    <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                                        <div
-                                            className="h-full bg-gradient-to-r from-purple-500 to-pink-500 rounded-full transition-all duration-1000 ease-out"
-                                            style={{ width: `${usagePercent(usage?.imageUsed || 0, usage?.imageLimit || 1)}%` }}
-                                        />
-                                    </div>
+                                    <p className="mt-2 text-xs text-slate-500">
+                                        {usage?.isPro
+                                            ? "Unlimited AI prompts & thumbnails active."
+                                            : `Free member accounts include ${AI_FREE_DAILY_CREDITS} total AI prompt credits per 24 hours across all AI tools.`}
+                                    </p>
                                 </div>
                             </div>
 

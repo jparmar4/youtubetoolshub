@@ -12,6 +12,7 @@ import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
+import RichAiOutput from "@/components/ui/RichAiOutput";
 import { useUsage } from "@/hooks/useUsage";
 import { useVideoPack } from "@/context/VideoPackContext";
 import { saveHistory } from "@/lib/history";
@@ -99,91 +100,6 @@ function formatSummaryOutput(raw: string): string {
     }
   }
   return unwrapped;
-}
-
-function renderInlineEmphasis(text: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-      return (
-        <strong key={idx} className="font-bold text-slate-900">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    return part;
-  });
-}
-
-function RichSummaryContent({ content }: { content: string }) {
-  const lines = content.split(/\r?\n/);
-
-  return (
-    <div className="space-y-2.5 text-sm leading-relaxed text-slate-800">
-      {lines.map((rawLine, idx) => {
-        const line = rawLine.trim();
-        if (!line) {
-          return <div key={idx} className="h-1" aria-hidden="true" />;
-        }
-
-        // Markdown headings (#, ##, ###) or standalone **Bold Heading** lines
-        const hashHeadingMatch = line.match(/^#{1,4}\s+(.+)$/);
-        const boldLineMatch = line.match(/^\*\*([^*]+)\*\*:?$/);
-        const plainUpperHeading =
-          !line.startsWith("-") &&
-          !line.startsWith("•") &&
-          !line.startsWith("*") &&
-          /^(Core Thesis|Key Takeaways|Key Figures & Benchmarks|Actionable Next Steps|Module Overview|Key Terminology Glossary|Review Questions|Chronological Study Notes)$/i.test(
-            line,
-          );
-
-        if (hashHeadingMatch || boldLineMatch || plainUpperHeading) {
-          const headingText = (
-            hashHeadingMatch?.[1] ||
-            boldLineMatch?.[1] ||
-            line
-          )
-            .replace(/\*\*/g, "")
-            .trim();
-          return (
-            <h4
-              key={idx}
-              className="text-sm sm:text-[15px] font-black text-slate-900 pt-2.5 first:pt-0 border-b border-slate-100 pb-1 font-outfit"
-            >
-              {headingText}
-            </h4>
-          );
-        }
-
-        const bulletMatch = line.match(/^(?:[-•*]|\d+\.)\s+(.+)$/);
-        if (bulletMatch) {
-          const isNumbered = /^\d+\.\s+/.test(line);
-          const prefix = isNumbered ? line.match(/^(\d+\.)/)?.[1] : "•";
-          return (
-            <div key={idx} className="flex items-start gap-2.5 pl-1">
-              <span
-                className={`shrink-0 font-black ${
-                  isNumbered ? "text-purple-700 text-xs mt-0.5 min-w-4" : "text-purple-600"
-                }`}
-                aria-hidden="true"
-              >
-                {prefix}
-              </span>
-              <div className="text-slate-700 leading-relaxed min-w-0">
-                {renderInlineEmphasis(bulletMatch[1])}
-              </div>
-            </div>
-          );
-        }
-
-        return (
-          <p key={idx} className="text-slate-700 leading-relaxed">
-            {renderInlineEmphasis(line)}
-          </p>
-        );
-      })}
-    </div>
-  );
 }
 
 function VideoSummarySearchSync({
@@ -665,7 +581,7 @@ TRANSCRIPT:
                 </div>
               </div>
               <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 max-h-[540px] overflow-y-auto shadow-2xs">
-                <RichSummaryContent content={generatedSummary} />
+                <RichAiOutput content={generatedSummary} />
               </div>
             </div>
           )}

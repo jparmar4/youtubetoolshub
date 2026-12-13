@@ -14,6 +14,50 @@ export interface ToolLimit {
     pro: number;  // Daily limit for pro users
 }
 
+/** Shared total AI prompt credits per 24 hours for signed-in free members */
+export const AI_FREE_DAILY_CREDITS = 2;
+
+/** All tools backed by paid AI APIs (/api/generate, /api/generate-image, /api/thumbnail-critique) */
+export const AI_CREDIT_TOOL_SLUGS = new Set<string>([
+    "youtube-thumbnail-generator",
+    "youtube-ai-thumbnail-generator",
+    "youtube-ai-thumbnail-prompt",
+    "youtube-title-generator",
+    "youtube-description-generator",
+    "youtube-tag-generator",
+    "youtube-video-ideas-generator",
+    "youtube-trend-helper",
+    "youtube-content-calendar-generator",
+    "youtube-title-ab-tester",
+    "youtube-channel-name-generator",
+    "youtube-hashtag-generator",
+    "youtube-intro-script-generator",
+    "youtube-video-summary-generator",
+    "thumbnail-critique",
+    "ab-packaging-studio",
+    "hook-auditor",
+    "shorts-series-planner",
+]);
+
+export function isAiCreditTool(slug: string): boolean {
+    return AI_CREDIT_TOOL_SLUGS.has(slug);
+}
+
+export function getTotalAiCreditsUsed(usageMap: Record<string, number>): number {
+    let total = 0;
+    for (const [key, val] of Object.entries(usageMap || {})) {
+        if (
+            (AI_CREDIT_TOOL_SLUGS.has(key) || key === "ai" || key === "ai_total") &&
+            typeof val === "number" &&
+            Number.isFinite(val) &&
+            val > 0
+        ) {
+            total += Math.floor(val);
+        }
+    }
+    return total;
+}
+
 // Tool Limits Configuration
 export const TOOL_LIMITS: Record<string, ToolLimit> = {
     // Unlimited Tools
@@ -42,38 +86,38 @@ export const TOOL_LIMITS: Record<string, ToolLimit> = {
     'youtube-milestone-countdown-calculator': { free: Infinity, pro: Infinity },
     'youtube-thumbnail-ab-test-calculator': { free: Infinity, pro: Infinity },
 
-    // Limited Tools
-    'youtube-thumbnail-generator': { free: 2, pro: Infinity },
-    'youtube-ai-thumbnail-generator': { free: 1, pro: Infinity },
-    'youtube-ai-thumbnail-prompt': { free: 2, pro: Infinity },
-    'youtube-title-generator': { free: 2, pro: Infinity },
-    'youtube-description-generator': { free: 2, pro: Infinity },
-    'youtube-tag-generator': { free: 2, pro: Infinity },
+    // Shared AI Credit Tools (2 total credits / 24h for signed-in free members)
+    'youtube-thumbnail-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'youtube-ai-thumbnail-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'youtube-ai-thumbnail-prompt': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'youtube-title-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'youtube-description-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'youtube-tag-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
     'youtube-tag-extractor': { free: Infinity, pro: Infinity },
-    'youtube-video-ideas-generator': { free: 2, pro: Infinity },
-    'youtube-trend-helper': { free: 2, pro: Infinity },
-    'youtube-content-calendar-generator': { free: 2, pro: Infinity },
-    'youtube-title-ab-tester': { free: 2, pro: Infinity },
-    'youtube-channel-name-generator': { free: 2, pro: Infinity },
-    'youtube-hashtag-generator': { free: 2, pro: Infinity },
-    'youtube-intro-script-generator': { free: 2, pro: Infinity },
+    'youtube-video-ideas-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'youtube-trend-helper': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'youtube-content-calendar-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'youtube-title-ab-tester': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'youtube-channel-name-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'youtube-hashtag-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'youtube-intro-script-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
     'youtube-subscriber-count-checker': { free: Infinity, pro: Infinity },
     'youtube-video-download-options': { free: Infinity, pro: Infinity },
     'youtube-timestamp-generator': { free: Infinity, pro: Infinity },
     'youtube-shorts-script-planner': { free: Infinity, pro: Infinity },
     'youtube-banner-logo-maker': { free: Infinity, pro: Infinity },
     'youtube-niche-finder-quiz': { free: Infinity, pro: Infinity },
-    'thumbnail-critique': { free: 2, pro: Infinity },
-    'ab-packaging-studio': { free: 2, pro: Infinity },
-    'hook-auditor': { free: 2, pro: Infinity },
+    'thumbnail-critique': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'ab-packaging-studio': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'hook-auditor': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
     'channel-outlier-scanner': { free: Infinity, pro: Infinity },
     'youtube-loudness-checker': { free: Infinity, pro: Infinity },
-    'shorts-series-planner': { free: 2, pro: Infinity },
+    'shorts-series-planner': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
     'creator-partnership-boost-calculator': { free: Infinity, pro: Infinity },
-    'youtube-video-summary-generator': { free: 2, pro: Infinity },
+    'youtube-video-summary-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
 };
 
-export const DEFAULT_LIMIT: ToolLimit = { free: 2, pro: Infinity };
+export const DEFAULT_LIMIT: ToolLimit = { free: AI_FREE_DAILY_CREDITS, pro: Infinity };
 
 // --- Server-Side / Supabase Logic ---
 
@@ -130,8 +174,10 @@ export const fetchSubscriptionStatus = async (): Promise<boolean> => {
 // --- Legacy / Helper Functions (Modified for Compatibility) ---
 
 export const getToolLimit = (slug: string, isPro: boolean): number => {
-    const limitConfig = TOOL_LIMITS[slug] || DEFAULT_LIMIT;
-    return isPro ? limitConfig.pro : limitConfig.free;
+    if (isPro) return Infinity;
+    if (isAiCreditTool(slug)) return AI_FREE_DAILY_CREDITS;
+    const limitConfig = TOOL_LIMITS[slug];
+    return limitConfig ? limitConfig.free : Infinity;
 };
 
 // --- Local Storage Fallback (for Guests) ---

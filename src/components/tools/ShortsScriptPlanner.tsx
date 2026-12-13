@@ -5,6 +5,8 @@ import { FaBolt, FaMagic } from "react-icons/fa";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
+import RichAiOutput from "@/components/ui/RichAiOutput";
+import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 import { Input } from "@/components/ui/Input";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import UsageBanner from "@/components/ui/UsageBanner";
@@ -107,12 +109,35 @@ export default function ShortsScriptPlanner() {
                 </Button>
 
                 {plan && (
-                    <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-                        <div className="mb-4 flex items-center justify-between gap-3">
-                            <h2 className="flex items-center gap-2 font-semibold text-slate-900"><FaBolt className="text-yellow-500" /> Shorts plan</h2>
-                            <CopyButton text={plan} variant="button" label="Copy plan" />
+                    <div className="space-y-6">
+                        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+                            <div className="mb-4 flex items-center justify-between gap-3">
+                                <h2 className="flex items-center gap-2 font-semibold text-slate-900"><FaBolt className="text-yellow-500" /> Shorts plan</h2>
+                                <CopyButton text={plan} variant="button" label="Copy plan" />
+                            </div>
+                            <RichAiOutput content={plan} />
                         </div>
-                        <pre className="whitespace-pre-wrap font-sans text-sm leading-7 text-slate-700">{plan}</pre>
+
+                        <WorkflowBridgeCard
+                            subtitle="Expand this Shorts hook into a connected multi-part series or verify audio loudness before uploading."
+                            actions={[
+                                {
+                                    href: `/tools/shorts-series-planner?topic=${encodeURIComponent(topic)}`,
+                                    label: "Plan Multi-Part Shorts Series",
+                                    description: "Chain connected Watch Series Shorts episodes with loop continuity.",
+                                },
+                                {
+                                    href: `/tools/youtube-title-generator?topic=${encodeURIComponent(topic)}`,
+                                    label: "Generate Viral Shorts Titles",
+                                    description: "Test high-CTR headline angles sized cleanly for mobile feeds.",
+                                },
+                                {
+                                    href: "/tools/youtube-loudness-checker",
+                                    label: "Check -14 LUFS Loudness",
+                                    description: "Verify your voiceover audio hits YouTube loudness specs in browser.",
+                                },
+                            ]}
+                        />
                     </div>
                 )}
             </div>

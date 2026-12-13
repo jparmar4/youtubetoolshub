@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { formatDate } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
+import RichAiOutput from "@/components/ui/RichAiOutput";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null;
@@ -365,7 +366,7 @@ function HistoryDetailModal({
                     <div>
                         <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Description</span>
                         <div className="mt-1 bg-slate-50 rounded-lg p-3 flex justify-between items-start gap-2">
-                            <p className="text-slate-800 whitespace-pre-wrap">{description}</p>
+                            <RichAiOutput content={description} className="flex-1 min-w-0" />
                             <button
                                 type="button"
                                 onClick={() => handleCopy(description)}

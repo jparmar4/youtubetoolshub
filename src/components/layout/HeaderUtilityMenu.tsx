@@ -2,7 +2,6 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import NextImage from "next/image";
 import { signOut, useSession } from "next-auth/react";
 import {
   FaBoxOpen,
@@ -14,7 +13,6 @@ import {
   FaSignOutAlt,
   FaStar,
   FaTimes,
-  FaUser,
 } from "react-icons/fa";
 import { useFavoriteTools } from "@/lib/favorites";
 import { useRecentTools } from "@/lib/recent-tools";
@@ -38,7 +36,6 @@ function HeaderUtilityMenu() {
   const { itemCount, toggleDrawer } = useVideoPack();
 
   const [isOpen, setIsOpen] = useState(false);
-  const [imageError, setImageError] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -73,31 +70,20 @@ function HeaderUtilityMenu() {
     .filter((item): item is NonNullable<typeof item> => Boolean(item));
 
   return (
-    <div ref={containerRef} className="relative inline-block text-left shrink-0">
+    <div ref={containerRef} className="relative hidden sm:inline-block text-left shrink-0">
       <button
         ref={triggerRef}
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className={`h-8 sm:h-9 inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 rounded-full border text-xs font-semibold transition-colors cursor-pointer shadow-2xs ${
+        className={`h-9 inline-flex items-center gap-1.5 px-2.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer shadow-2xs ${
           isOpen
             ? "bg-slate-900 text-white border-slate-900"
             : "bg-white text-slate-800 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
         }`}
       >
-        {session?.user?.image && !imageError ? (
-          <NextImage
-            src={session.user.image}
-            alt=""
-            width={22}
-            height={22}
-            className="w-5.5 h-5.5 rounded-full object-cover"
-            onError={() => setImageError(true)}
-          />
-        ) : (
-          <FaUser className="w-3 h-3 text-purple-700 shrink-0" aria-hidden="true" />
-        )}
+        <FaGlobe className={`w-3 h-3 shrink-0 ${isOpen ? "text-purple-300" : "text-purple-700"}`} aria-hidden="true" />
         <span className="tabular-nums font-bold">
           {currency}
         </span>

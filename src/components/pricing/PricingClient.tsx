@@ -5,7 +5,11 @@ import Link from "next/link";
 import { FaCheck, FaTimes, FaCrown, FaRocket, FaInfinity } from "react-icons/fa";
 import PaymentButton from "@/components/payment/PaymentButton";
 import { toolMeta } from "@/config/tool-meta";
+import { AI_CREDIT_TOOL_SLUGS, AI_FREE_DAILY_CREDITS } from "@/lib/usage";
 import FaqAccordion from "@/components/ui/FaqAccordion";
+
+const AI_TOOLS_COUNT = AI_CREDIT_TOOL_SLUGS.size;
+const FREE_BROWSER_TOOLS_COUNT = Math.max(0, toolMeta.length - AI_TOOLS_COUNT);
 
 const plans = [
     {
@@ -16,8 +20,8 @@ const plans = [
         description: "Perfect for trying out our tools",
         icon: FaRocket,
         features: [
-            { text: "2 AI uses per day (1 AI image per week)", included: true, highlight: false },
-            { text: `All ${toolMeta.length} YouTube tools (unlimited browser utilities)`, included: true, highlight: false },
+            { text: `${AI_FREE_DAILY_CREDITS} shared AI prompt credits / 24h (signed-in free members)`, included: true, highlight: false },
+            { text: `${FREE_BROWSER_TOOLS_COUNT} unlimited browser tools + ${AI_TOOLS_COUNT} AI member tools`, included: true, highlight: false },
             { text: "Copy to clipboard", included: true, highlight: false },
             { text: "CSV, TXT & SRT exports", included: true, highlight: false },
             { text: "Unlimited AI generations", included: false, highlight: false },
@@ -58,8 +62,8 @@ const plans = [
 ];
 
 const comparison = [
-    { feature: "Total Uses", free: "2 per day (excl. images)", pro: "Unlimited" },
-    { feature: "Image Generations", free: "1 per week", pro: "Unlimited" },
+    { feature: `AI Prompt Credits (All ${AI_TOOLS_COUNT} AI Tools)`, free: `${AI_FREE_DAILY_CREDITS} total / 24h (signed-in)`, pro: "Unlimited" },
+    { feature: "Image Generations", free: `Shared in ${AI_FREE_DAILY_CREDITS} / 24h credits`, pro: "Unlimited" },
     { feature: "All YouTube Tools", free: "✓", pro: "✓" },
     { feature: "Export & Download", free: "✓", pro: "✓" },
     { feature: "Priority Processing", free: "—", pro: "✓" },

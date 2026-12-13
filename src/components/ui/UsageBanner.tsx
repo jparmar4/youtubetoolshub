@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { FaCrown, FaBolt, FaImage, FaTimes } from "react-icons/fa";
+import { usePathname } from "next/navigation";
+import { FaCrown, FaBolt, FaImage, FaLock, FaTimes, FaUser } from "react-icons/fa";
 import { useUsage } from "@/hooks/useUsage";
 
 interface UsageBannerProps {
@@ -13,16 +14,22 @@ interface UsageBannerProps {
 
 export default function UsageBanner({ type = "both", compact = false, toolSlug }: UsageBannerProps) {
     const { getStats, summary, loading } = useUsage();
+    const pathname = usePathname();
     const [dismissed, setDismissed] = useState(false);
 
     if (dismissed || summary.isPro) return null;
+
+    const signInHref =
+        pathname && pathname !== "/sign-in" && !pathname.startsWith("/auth")
+            ? `/sign-in?callbackUrl=${encodeURIComponent(pathname)}`
+            : "/sign-in";
 
     // Handle single tool stats view
     if (toolSlug) {
         const stats = getStats(toolSlug);
         const remaining = stats.remaining === 'Unlimited' ? Infinity : stats.remaining;
 
-        // Guard unlimited tools even while loading so they never show "0/Unlimited" or reserve height
+        // Guard unlimited non-AI tools even while loading so they never show "0/Unlimited" or reserve height
         if (stats.limit === 'Unlimited' || typeof remaining !== 'number' || !Number.isFinite(remaining)) {
             return null;
         }
@@ -34,6 +41,56 @@ export default function UsageBanner({ type = "both", compact = false, toolSlug }
                     className="rounded-xl p-4 mb-6 border border-slate-200 bg-slate-50 min-h-[74px] animate-pulse"
                     aria-hidden="true"
                 />
+            );
+        }
+
+        if (!stats.isAuthenticated) {
+            if (compact) {
+                return (
+                    <Link
+                        href={signInHref}
+                        className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-purple-100 text-purple-800 font-bold hover:bg-purple-200 transition-colors"
+                    >
+                        <FaLock className="w-3 h-3" aria-hidden="true" />
+                        <span>Sign In (2 AI Credits / 24h)</span>
+                    </Link>
+                );
+            }
+
+            return (
+                <div className="relative rounded-xl p-4 mb-6 bg-gradient-to-r from-purple-50 via-white to-indigo-50 border border-purple-200">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="p-2.5 rounded-xl bg-purple-100 text-purple-700 shrink-0">
+                                <FaLock className="w-4 h-4" aria-hidden="true" />
+                            </div>
+                            <div>
+                                <p className="text-sm font-bold text-slate-900">
+                                    Sign In Required for AI Tools
+                                </p>
+                                <p className="text-xs text-slate-600">
+                                    Free signed-in members get 2 shared AI prompt credits every 24 hours across all AI tools.
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <Link
+                                href={signInHref}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-purple-700 text-white text-xs sm:text-sm font-bold rounded-xl transition-colors shadow-xs"
+                            >
+                                <FaUser className="w-3 h-3" aria-hidden="true" />
+                                Sign In Free
+                            </Link>
+                            <Link
+                                href="/pricing"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white text-xs sm:text-sm font-bold rounded-xl hover:from-purple-700 hover:to-fuchsia-700 transition-all shadow-sm"
+                            >
+                                <FaCrown className="w-3.5 h-3.5" aria-hidden="true" />
+                                Pro Unlimited
+                            </Link>
+                        </div>
+                    </div>
+                </div>
             );
         }
 
@@ -49,7 +106,7 @@ export default function UsageBanner({ type = "both", compact = false, toolSlug }
                     }`}>
                     <span className="flex items-center gap-1">
                         <FaBolt className="w-3 h-3" />
-                        {stats.remaining}/{stats.limit}
+                        {stats.remaining}/{stats.limit} in 24h
                     </span>
                 </div>
             );
@@ -57,7 +114,7 @@ export default function UsageBanner({ type = "both", compact = false, toolSlug }
 
         // Full banner for single tool
         return (
-            <div className={`relative rounded-xl p-4 mb-6 ${isWarning
+            <div className={`relative rounded-xl p-4 mb-6 pr-9 ${isWarning
                 ? "bg-gradient-to-r from-red-50 to-orange-50 border border-red-200"
                 : "bg-slate-50 border border-slate-200"
                 }`}>
@@ -78,10 +135,10 @@ export default function UsageBanner({ type = "both", compact = false, toolSlug }
                             </div>
                             <div>
                                 <p className="text-sm font-medium text-slate-900">
-                                    Daily Credits
+                                    Shared 24h AI Credits
                                 </p>
-                                <p className={`text-xs ${isLow ? 'text-red-600' : 'text-slate-500'}`}>
-                                    {stats.used}/{stats.limit} used today
+                                <p className={`text-xs ${isLow ? 'text-red-600 font-semibold' : 'text-slate-600'}`}>
+                                    {stats.used}/{stats.limit} used in 24h · {stats.remaining} remaining across all AI tools
                                 </p>
                             </div>
                         </div>
