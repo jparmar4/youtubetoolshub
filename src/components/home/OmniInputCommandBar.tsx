@@ -16,6 +16,12 @@ import {
 } from "react-icons/fa";
 import { resolveOmniInputRoute } from "@/lib/omni-routing";
 
+const DEMO_QUERIES = [
+  { label: "Sample Video URL", value: "https://www.youtube.com/watch?v=M7lc1UVf-VE" },
+  { label: "@MrBeast", value: "@MrBeast" },
+  { label: "YouTube Shorts 2027", value: "YouTube Shorts monetization strategy 2027" },
+] as const;
+
 const QUICK_TRIGGER_CHIPS = [
   {
     label: "Download 4K Thumbnail",
@@ -155,6 +161,24 @@ export default function OmniInputCommandBar() {
           </span>
         </div>
       </form>
+
+      {/* 1-Click Demo Prefills + 4 Quick-Trigger Chips */}
+      <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-slate-600">
+        <span className="text-slate-500">Try example in bar:</span>
+        {DEMO_QUERIES.map((demo) => (
+          <button
+            key={demo.label}
+            type="button"
+            onClick={() => {
+              setQuery(demo.value);
+              inputRef.current?.focus();
+            }}
+            className="cursor-pointer px-2.5 py-1 rounded-full bg-purple-50 hover:bg-purple-100 border border-purple-200/80 text-purple-800 font-bold transition-colors"
+          >
+            {demo.label}
+          </button>
+        ))}
+      </div>
 
       {/* 4 Quick-Trigger Chips */}
       <div className="mt-4 flex flex-wrap justify-center gap-2.5 text-xs sm:text-sm font-bold">

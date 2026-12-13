@@ -8,6 +8,7 @@ import {
 } from "@/lib/calculator-query";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import ShareResultCard from "@/components/tools/ShareResultCard";
+import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 import { trackToolCompleted } from "@/lib/analytics";
 import { Input } from "@/components/ui/Input";
 import { 
@@ -434,6 +435,27 @@ export default function ChannelValuationCalculator() {
                                 </div>
                             </div>
                         </div>
+
+                        <WorkflowBridgeCard
+                            subtitle="Optimize your pre-exit net profit with S-Corp tax strategy or benchmark sponsorship & AdSense upside."
+                            actions={[
+                                {
+                                    href: `/tools/youtube-llc-vs-s-corp-tax-savings-calculator?monthlyRevenue=${Math.round(calculations.totalMonthlyNet)}`,
+                                    label: "Compare LLC vs S-Corp Tax",
+                                    description: "See how self-employment tax savings raise net Seller Discretionary Earnings.",
+                                },
+                                {
+                                    href: "/tools/youtube-earnings-calculator",
+                                    label: "Forecast Tier-1 AdSense RPM",
+                                    description: "Model geographic audience mix and high-RPM niche upside.",
+                                },
+                                {
+                                    href: "/tools/creator-tax-calculator",
+                                    label: "50-State US Tax Breakdown",
+                                    description: "Check federal and state take-home pay for your creator business.",
+                                },
+                            ]}
+                        />
                     </div>
                 )}
             </div>

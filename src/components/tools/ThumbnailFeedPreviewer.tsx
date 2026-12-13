@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import PresetPills from "@/components/ui/PresetPills";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import Link from "next/link";
+import { extractVideoId } from "@/lib/utils";
 import {
   FaMobileAlt,
   FaDesktop,
@@ -178,6 +179,18 @@ export default function ThumbnailFeedPreviewer() {
     detail: string;
     tone: "emerald" | "amber" | "slate" | "purple";
   } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.location.search) return;
+    const params = new URLSearchParams(window.location.search);
+    const videoId = extractVideoId(params.get("v") || params.get("url") || "");
+    if (!videoId) return;
+    void Promise.resolve().then(() => {
+      setThumbnailUrl(`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`);
+      setImageError(false);
+      setActivePreset(null);
+    });
+  }, []);
 
   const trimmedThumbnailUrl = thumbnailUrl.trim();
   const isImageUnavailable = imageError || !trimmedThumbnailUrl;

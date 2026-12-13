@@ -18,6 +18,7 @@ import Link from "next/link";
 import { saveHistory } from "@/lib/history";
 import { useVideoPack } from "@/context/VideoPackContext";
 import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
+import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 
 const videoTypeOptions = [
     { value: "tutorial", label: "Tutorial / How-To" },
@@ -386,6 +387,27 @@ export default function DescriptionGenerator() {
                             <strong>Pro Tip:</strong> Paste this into your default upload settings on YouTube if you use a consistent template!
                         </p>
                     </div>
+
+                    <WorkflowBridgeCard
+                        subtitle="Complete your video upload package with matched search tags, scored titles, and a clickable thumbnail."
+                        actions={[
+                            {
+                                href: `/tools/youtube-tag-generator?topic=${encodeURIComponent(topic)}`,
+                                label: "Generate 500-Char Tags",
+                                description: "Build primary, search, broad, and long-tail tag sets from this topic.",
+                            },
+                            {
+                                href: `/tools/youtube-title-generator?topic=${encodeURIComponent(topic)}`,
+                                label: "Generate High-CTR Titles",
+                                description: "Generate curiosity-driven titles that match your opening lines.",
+                            },
+                            {
+                                href: `/tools/youtube-ai-thumbnail-prompt?topic=${encodeURIComponent(topic)}`,
+                                label: "Create AI Thumbnail Prompt",
+                                description: "Turn this video angle into a vivid visual thumbnail brief.",
+                            },
+                        ]}
+                    />
                 </div>
             )}
         </div>

@@ -18,6 +18,7 @@ import { saveHistory } from "@/lib/history";
 import { FaMagic, FaSpinner, FaStar, FaSearch, FaHashtag, FaFire, FaLightbulb, FaDownload, FaFileAlt } from "react-icons/fa";
 import { useVideoPack } from "@/context/VideoPackContext";
 import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
+import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 
 interface TagResult {
     primaryTags?: string[];
@@ -487,6 +488,27 @@ export default function TagGenerator() {
                                 <li>• <strong>Check competitors:</strong> See what tags successful similar videos use</li>
                             </ul>
                         </div>
+
+                        <WorkflowBridgeCard
+                            subtitle="Pair these tags with a high-CTR title, keyword-rich description, and scroll-stopping thumbnail brief."
+                            actions={[
+                                {
+                                    href: `/tools/youtube-description-generator?topic=${encodeURIComponent(topic || tags.primaryTags?.[0] || "")}`,
+                                    label: "Generate SEO Description",
+                                    description: "Weave your top keywords naturally into the first 2 lines and timestamps.",
+                                },
+                                {
+                                    href: `/tools/youtube-title-generator?topic=${encodeURIComponent(topic || tags.primaryTags?.[0] || "")}`,
+                                    label: "Generate High-CTR Titles",
+                                    description: "Create 10 clickable title hooks matched to your search intent.",
+                                },
+                                {
+                                    href: `/tools/youtube-ai-thumbnail-prompt?topic=${encodeURIComponent(topic || tags.primaryTags?.[0] || "")}`,
+                                    label: "Create AI Thumbnail Prompt",
+                                    description: "Draft visual composition prompts aligned with this keyword angle.",
+                                },
+                            ]}
+                        />
                     </div>
                 )}
             </div>

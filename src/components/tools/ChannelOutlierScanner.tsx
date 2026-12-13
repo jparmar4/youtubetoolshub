@@ -23,6 +23,7 @@ import PresetPills from "@/components/ui/PresetPills";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
+import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 import { useVideoPack } from "@/context/VideoPackContext";
 import { saveHistory } from "@/lib/history";
 import YouTubeApiAttribution from "@/components/ui/YouTubeApiAttribution";
@@ -636,6 +637,27 @@ export default function ChannelOutlierScanner() {
               })}
             </div>
             )}
+
+            <WorkflowBridgeCard
+              subtitle={`Turn ${scanResult.channel.title}'s winning topics into AdSense projections, custom titles, or sponsorship rate benchmarks.`}
+              actions={[
+                {
+                  href: `/tools/youtube-earnings-calculator?handle=${encodeURIComponent(scanResult.channel.handle || scanResult.channel.title)}`,
+                  label: "Estimate Channel AdSense Pay",
+                  description: "Project monthly and yearly RPM revenue for this channel handle.",
+                },
+                {
+                  href: `/tools/youtube-title-generator?topic=${encodeURIComponent(scanResult.videos[0]?.title || scanResult.channel.title)}`,
+                  label: "Generate Titles From Top Outlier",
+                  description: "Remix this channel's #1 breakout topic into 10 clickable title hooks.",
+                },
+                {
+                  href: "/tools/youtube-sponsorship-calculator",
+                  label: "Price Channel Sponsorships",
+                  description: "Benchmark fair integration pricing based on median views per upload.",
+                },
+              ]}
+            />
           </div>
         )}
 

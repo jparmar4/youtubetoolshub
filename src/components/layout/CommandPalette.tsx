@@ -30,17 +30,17 @@ interface SearchItem {
 const STATIC_RESOURCES: SearchItem[] = [
   {
     id: "res-cpm",
-    title: "YouTube CPM Rates by Country 2026",
+    title: "YouTube CPM Rates by Country 2026–2027",
     description: `Full benchmark data table for ${countryCPMData.length} markets (US, UK, CA, AU, DE, IN)`,
     href: "/resources/youtube-cpm-rates",
     category: "resource",
     categoryLabel: "Resources & Data",
-    badge: "2026 Data",
+    badge: "2027 Data",
     isTier1: true,
   },
   {
     id: "res-stats",
-    title: "YouTube Creator Statistics 2026",
+    title: "YouTube Creator Statistics 2026–2027",
     description: "Subscriber benchmarks, monetization percentages, and average views",
     href: "/resources/youtube-creator-statistics",
     category: "resource",
@@ -49,7 +49,7 @@ const STATIC_RESOURCES: SearchItem[] = [
   },
   {
     id: "res-monetization",
-    title: "YouTube Monetization Guide 2026",
+    title: "YouTube Monetization Guide 2026–2027",
     description: "YPP requirements, AdSense setup, tax forms, and revenue streams",
     href: "/resources/youtube-monetization-guide",
     category: "resource",
@@ -57,7 +57,7 @@ const STATIC_RESOURCES: SearchItem[] = [
   },
   {
     id: "res-algorithm",
-    title: "YouTube Algorithm Blueprint 2026",
+    title: "YouTube Algorithm Blueprint 2026–2027",
     description: "How the recommendation engine ranks long-form videos and Shorts",
     href: "/resources/youtube-algorithm-guide",
     category: "resource",

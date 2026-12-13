@@ -207,7 +207,7 @@ export default function Hero3DShowcase() {
                     Tier-1 AdSense RPM &amp; Valuation Telemetry
                   </span>
                   <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-black whitespace-nowrap">
-                    {countryCPMData.length} COUNTRIES • 2026 DATA
+                    {countryCPMData.length} COUNTRIES • 2026–2027 DATA
                   </span>
                 </div>
 
@@ -252,7 +252,7 @@ export default function Hero3DShowcase() {
                 <div className="rounded-xl bg-slate-950/80 border border-white/10 p-3.5">
                   <div className="flex items-center justify-between text-[11px] font-bold text-slate-300 mb-2.5">
                     <span>Tier-1 Advertiser CPM Comparison</span>
-                    <span className="text-emerald-400">Live 2026 Multipliers</span>
+                    <span className="text-emerald-400">Live 2026–2027 Multipliers</span>
                   </div>
                   <div className="space-y-2.5">
                     {[

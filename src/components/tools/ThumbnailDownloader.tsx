@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
+import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 import { extractVideoId, getThumbnailUrls } from "@/lib/utils";
 import { FaDownload, FaImage, FaEye, FaCopy, FaCheck } from "react-icons/fa";
 import { saveHistory } from "@/lib/history";
@@ -20,6 +21,7 @@ const thumbnailPresets = [
 
 export default function ThumbnailDownloader() {
     const [url, setUrl] = useState("");
+    const [activeVideoId, setActiveVideoId] = useState("");
     const [thumbnails, setThumbnails] = useState<ReturnType<typeof getThumbnailUrls> | null>(null);
     const [failedQualities, setFailedQualities] = useState<Set<string>>(new Set());
     const [error, setError] = useState("");
@@ -27,6 +29,20 @@ export default function ThumbnailDownloader() {
     const [activePreset, setActivePreset] = useState<string | null>(null);
     const [darkPreview, setDarkPreview] = useState(false);
     const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (typeof window === "undefined" || !window.location.search) return;
+        const params = new URLSearchParams(window.location.search);
+        const rawParam = params.get("v") || params.get("url") || "";
+        const extracted = extractVideoId(rawParam);
+        if (!extracted) return;
+        const nextUrl = `https://www.youtube.com/watch?v=${extracted}`;
+        void Promise.resolve().then(() => {
+            setUrl(nextUrl);
+            setActiveVideoId(extracted);
+            setThumbnails(getThumbnailUrls(extracted));
+        });
+    }, []);
 
     const handleCopyUrl = async (targetUrl: string) => {
         try {
@@ -57,6 +73,7 @@ export default function ThumbnailDownloader() {
         }
 
         const thumbs = getThumbnailUrls(videoId);
+        setActiveVideoId(videoId);
         setThumbnails(thumbs);
         setLoading(false);
 
@@ -79,6 +96,7 @@ export default function ThumbnailDownloader() {
         const videoId = extractVideoId(sampleUrl);
         if (videoId) {
             const thumbs = getThumbnailUrls(videoId);
+            setActiveVideoId(videoId);
             setThumbnails(thumbs);
         }
     };
@@ -296,6 +314,29 @@ export default function ThumbnailDownloader() {
                             })}
                         </div>
                     </div>
+                )}
+
+                {thumbnails && activeVideoId && (
+                    <WorkflowBridgeCard
+                        subtitle="Inspect how this thumbnail performs in real YouTube feeds or run an AI glance-test critique."
+                        actions={[
+                            {
+                                href: `/tools/thumbnail-critique?v=${encodeURIComponent(activeVideoId)}`,
+                                label: "Run AI Thumbnail Critique",
+                                description: "Score focal contrast, mobile legibility, and 5-word glance clarity.",
+                            },
+                            {
+                                href: `/tools/youtube-thumbnail-feed-previewer?v=${encodeURIComponent(activeVideoId)}`,
+                                label: "Test in Home Feed Mockup",
+                                description: "Preview this exact thumbnail beside top creators on Desktop, Mobile, and Shorts.",
+                            },
+                            {
+                                href: `/tools/youtube-transcript-downloader?v=${encodeURIComponent(activeVideoId)}`,
+                                label: "Extract Video Transcript",
+                                description: "Pull timestamps, subtitles, or chapters for this same video.",
+                            },
+                        ]}
+                    />
                 )}
 
                 {/* Creator Software Comparison Card (OpusClip, ElevenLabs, Epidemic) */}
