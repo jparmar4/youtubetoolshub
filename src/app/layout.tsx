@@ -281,7 +281,9 @@ export default function RootLayout({
         <meta name="application-name" content="YouTube Tools Hub" />
         {/* Web app manifest link is emitted automatically by app/manifest.ts */}
 
-        {/* Favicons handled by app/icon.tsx */}
+        {/* PNG favicon is emitted automatically by app/icon.tsx; expose SVG + Apple touch icons explicitly for Yandex & browsers */}
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/icon-192x192.png" sizes="192x192" />
 
         {/* JSON-LD Consolidated @graph Structured Data for SEO */}
         <script
