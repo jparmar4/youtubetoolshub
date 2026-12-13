@@ -80,7 +80,7 @@ function HeaderUtilityMenu() {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className={`h-9 inline-flex items-center gap-2 px-3 rounded-full border text-xs font-semibold transition-colors cursor-pointer shadow-2xs ${
+        className={`h-8 sm:h-9 inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 rounded-full border text-xs font-semibold transition-colors cursor-pointer shadow-2xs ${
           isOpen
             ? "bg-slate-900 text-white border-slate-900"
             : "bg-white text-slate-800 border-slate-200 hover:border-slate-300 hover:bg-slate-50"

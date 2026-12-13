@@ -162,14 +162,10 @@ export default function TranscriptDownloader() {
       const controller = new AbortController();
       timeoutId = setTimeout(() => controller.abort(), 20000);
 
-      const response = await fetch("/api/transcript", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: targetUrl,
-          videoId,
-          ...(langOverride ? { lang: langOverride } : {}),
-        }),
+      const query = new URLSearchParams({ videoId });
+      if (langOverride) query.set("lang", langOverride);
+      const response = await fetch(`/api/transcript?${query.toString()}`, {
+        method: "GET",
         signal: controller.signal,
       });
 
@@ -555,17 +551,17 @@ ${sec3Text || sec2Text || sec1Text}
   return (
     <div className="w-full max-w-5xl mx-auto space-y-8">
       {/* Input Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
-        <div className="flex items-center justify-between gap-4 mb-4">
-          <div className="flex items-center gap-2">
-            <span className="p-2 bg-purple-100 text-purple-600 rounded-lg">
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-8 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="p-2 bg-purple-100 text-purple-600 rounded-lg shrink-0">
               <FaFileAlt className="w-5 h-5" />
             </span>
-            <h2 className="text-xl font-bold text-slate-900">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
               Extract Video Transcript & Subtitles
             </h2>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 shrink-0">
             <button
               type="button"
               onClick={() => setPasteMode((prev) => !prev)}

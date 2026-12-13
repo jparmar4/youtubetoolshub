@@ -12,13 +12,47 @@ import {
   extractDescriptionChapters,
   fetchPublicYouTubeCaptions,
   formatTimestamp,
+  type CaptionFetchResult,
   type TranscriptLineItem,
 } from "@/lib/youtubeCaptions";
 
 export type { TranscriptLineItem };
 
-const CAPTION_FETCH_TIMEOUT_MS = 9_000;
+const CAPTION_FETCH_TIMEOUT_MS = 15_000;
 const METADATA_FALLBACK_TIMEOUT_MS = 3_000;
+const TRANSCRIPT_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const MAX_TRANSCRIPT_CACHE_ENTRIES = 300;
+
+const transcriptCache = new Map<
+  string,
+  { result: CaptionFetchResult; expiresAt: number }
+>();
+
+function getCachedCaptions(cacheKey: string): CaptionFetchResult | null {
+  const entry = transcriptCache.get(cacheKey);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    transcriptCache.delete(cacheKey);
+    return null;
+  }
+  // Refresh LRU order on read so hot videos stay cached across bursts
+  transcriptCache.delete(cacheKey);
+  transcriptCache.set(cacheKey, entry);
+  return entry.result;
+}
+
+function setCachedCaptions(cacheKey: string, result: CaptionFetchResult) {
+  if (transcriptCache.has(cacheKey)) {
+    transcriptCache.delete(cacheKey);
+  } else if (transcriptCache.size >= MAX_TRANSCRIPT_CACHE_ENTRIES) {
+    const oldestKey = transcriptCache.keys().next().value;
+    if (oldestKey) transcriptCache.delete(oldestKey);
+  }
+  transcriptCache.set(cacheKey, {
+    result,
+    expiresAt: Date.now() + TRANSCRIPT_CACHE_TTL_MS,
+  });
+}
 
 function withTimeout<T>(
   promise: Promise<T>,
@@ -62,14 +96,21 @@ async function handleTranscriptRequest(
     );
   }
 
+  const cacheKey = `${videoId}:${(preferredLang || "default").trim().toLowerCase()}`;
+  const cachedCaptions = getCachedCaptions(cacheKey);
+  const needApiMeta =
+    getConfiguredYouTubeApiKeys().length > 0 && !cachedCaptions?.videoDetails?.title;
+
   // 1. Fetch authentic video metadata + live public captions in parallel with bounded timeout
   const [captionsResult, apiMetaResult] = await Promise.all([
-    withTimeout(
-      fetchPublicYouTubeCaptions(videoId, preferredLang),
-      CAPTION_FETCH_TIMEOUT_MS,
-      null,
-    ),
-    getConfiguredYouTubeApiKeys().length > 0
+    cachedCaptions
+      ? Promise.resolve(cachedCaptions)
+      : withTimeout(
+          fetchPublicYouTubeCaptions(videoId, preferredLang),
+          CAPTION_FETCH_TIMEOUT_MS,
+          null,
+        ),
+    needApiMeta
       ? withTimeout(
           fetchYouTubeApiWithRotation<{
             items?: Array<{
@@ -122,6 +163,17 @@ async function handleTranscriptRequest(
 
   // 2. Return verified YouTube caption lines when available
   if (captionsResult && captionsResult.lines.length > 0) {
+    if (!cachedCaptions) {
+      setCachedCaptions(cacheKey, {
+        ...captionsResult,
+        videoDetails: {
+          title,
+          author: channelTitle,
+          lengthSeconds: durationSeconds || captionsResult.videoDetails?.lengthSeconds,
+          shortDescription: description || captionsResult.videoDetails?.shortDescription,
+        },
+      });
+    }
     const lastSec = captionsResult.lines[captionsResult.lines.length - 1]?.seconds || 0;
     const finalDurSec = durationSeconds > 0 ? durationSeconds : lastSec;
     const durationFormatted = finalDurSec > 0 ? formatTimestamp(finalDurSec) : "N/A";

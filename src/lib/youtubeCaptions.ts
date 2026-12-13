@@ -305,6 +305,39 @@ const INNERTUBE_CLIENTS = [
   },
 ];
 
+const INNERTUBE_KEY_TTL_MS = 60 * 60 * 1000;
+let cachedInnertubeApiKey: { key: string; expiresAt: number } | null = null;
+
+function rememberInnertubeKey(key: string) {
+  cachedInnertubeApiKey = {
+    key,
+    expiresAt: Date.now() + INNERTUBE_KEY_TTL_MS,
+  };
+}
+
+async function fetchYoutubeHtmlPage(
+  pageUrl: string,
+  timeoutMs: number,
+): Promise<string> {
+  try {
+    const resp = await fetch(pageUrl, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+        Cookie: "CONSENT=YES+cb.20210328-17-p0.en+FX+999",
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (resp.ok) {
+      return await resp.text();
+    }
+  } catch {
+    // Ignore transient HTML fetch failures and continue to fallbacks
+  }
+  return "";
+}
+
 async function fetchViaInnerTube(
   videoId: string,
   apiKey: string,
@@ -325,7 +358,7 @@ async function fetchViaInnerTube(
             context: profile.context,
             videoId,
           }),
-          signal: AbortSignal.timeout(8_000),
+          signal: AbortSignal.timeout(5_500),
         },
       );
       if (!resp.ok) continue;
@@ -339,6 +372,7 @@ async function fetchViaInnerTube(
 
       const lines = await fetchTrackLines(preferred.baseUrl);
       if (lines.length >= 2) {
+        rememberInnertubeKey(apiKey);
         const lenSec = Number.parseInt(data.videoDetails?.lengthSeconds || "", 10);
         return {
           lines,
@@ -367,40 +401,46 @@ export async function fetchPublicYouTubeCaptions(
   videoId: string,
   preferredLang?: string,
 ): Promise<CaptionFetchResult | null> {
-  let watchHtml = "";
-
-  try {
-    const watchResp = await fetch(
-      `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
-      {
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-          "Accept-Language": "en-US,en;q=0.9",
-          Cookie: "CONSENT=YES+cb.20210328-17-p0.en+FX+999",
-        },
-        signal: AbortSignal.timeout(8_000),
-      },
-    );
-    if (watchResp.ok) {
-      watchHtml = await watchResp.text();
-    }
-  } catch {
-    // Continue to fallback endpoints if watch HTML fetch fails
+  // Fast Path 0: Use recently verified public INNERTUBE_API_KEY without re-downloading /watch HTML
+  const cachedKey =
+    cachedInnertubeApiKey && cachedInnertubeApiKey.expiresAt > Date.now()
+      ? cachedInnertubeApiKey.key
+      : null;
+  if (cachedKey) {
+    const fastResult = await fetchViaInnerTube(videoId, cachedKey, preferredLang);
+    if (fastResult) return fastResult;
   }
 
-  // Path 1: YouTube InnerTube player API (ANDROID / IOS clients — reliably returns usable caption tracks)
-  if (watchHtml) {
-    const apiKeyMatch = watchHtml.match(/"INNERTUBE_API_KEY":"([^"]+)"/);
-    if (apiKeyMatch?.[1]) {
-      const innerTubeResult = await fetchViaInnerTube(
-        videoId,
-        apiKeyMatch[1],
-        preferredLang,
-      );
-      if (innerTubeResult) return innerTubeResult;
-    }
+  // Path 1A: Fetch /watch HTML for INNERTUBE_API_KEY + inline captionTracks fallback
+  const watchHtml = await fetchYoutubeHtmlPage(
+    `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
+    5_500,
+  );
+  const watchKeyMatch = watchHtml.match(/"INNERTUBE_API_KEY":"([^"]+)"/);
+  let apiKey = watchKeyMatch?.[1] || "";
 
+  // Path 1B: If /watch HTML omitted INNERTUBE_API_KEY on datacenter IPs, extract it from lightweight /embed HTML
+  if (!apiKey) {
+    const embedHtml = await fetchYoutubeHtmlPage(
+      `https://www.youtube.com/embed/${encodeURIComponent(videoId)}`,
+      4_500,
+    );
+    const embedKeyMatch = embedHtml.match(/"INNERTUBE_API_KEY":"([^"]+)"/);
+    if (embedKeyMatch?.[1]) {
+      apiKey = embedKeyMatch[1];
+    }
+  }
+
+  if (apiKey && apiKey !== cachedKey) {
+    const innerTubeResult = await fetchViaInnerTube(
+      videoId,
+      apiKey,
+      preferredLang,
+    );
+    if (innerTubeResult) return innerTubeResult;
+  }
+
+  if (watchHtml) {
     // Path 2: Watch HTML inline captionTracks fallback
     const tracksMatch = watchHtml.match(/"captionTracks":(\[[\s\S]*?\])/);
     if (tracksMatch?.[1]) {

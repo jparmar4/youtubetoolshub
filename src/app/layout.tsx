@@ -320,7 +320,7 @@ export default function RootLayout({
         <script defer src="/webmcp-registry.js" />
       </head>
       <body
-        className={`${outfit.variable} ${jakarta.variable} antialiased min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)]`}
+        className={`${outfit.variable} ${jakarta.variable} antialiased min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)] overflow-x-clip`}
       >
         <AuthProvider>
           <UsageProvider>

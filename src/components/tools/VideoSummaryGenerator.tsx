@@ -171,11 +171,10 @@ TRANSCRIPT:
       let transcriptText = customTranscript.trim();
 
       if (!transcriptText && videoId) {
-        const txResp = await fetch("/api/transcript", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: videoUrl.trim(), videoId }),
-        });
+        const txResp = await fetch(
+          `/api/transcript?videoId=${encodeURIComponent(videoId)}`,
+          { method: "GET" },
+        );
         const txData = await txResp.json().catch(() => null);
         const resolvedTitle =
           txData && typeof txData.title === "string" ? txData.title.trim() : "";

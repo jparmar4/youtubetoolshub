@@ -203,15 +203,15 @@ function Header() {
               }`}
             >
               <nav className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8" aria-label="Main navigation">
-                <div className="flex items-center justify-between gap-2 sm:gap-4 h-14 sm:h-16">
+                <div className="flex items-center justify-between gap-1.5 sm:gap-4 h-14 sm:h-16 min-w-0">
                   {/* 1. Brand Lockup */}
-                  <div className="shrink-0 flex items-center">
-                    <Link href="/" className="flex items-center gap-2.5 group whitespace-nowrap">
-                      <div className="w-9 h-9 rounded-xl bg-slate-900 group-hover:bg-purple-700 flex items-center justify-center text-white shadow-sm transition-colors duration-200 shrink-0">
-                        <FaYoutube className="w-4.5 h-4.5" />
+                  <div className="min-w-0 flex items-center">
+                    <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group min-w-0 whitespace-nowrap">
+                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-900 group-hover:bg-purple-700 flex items-center justify-center text-white shadow-sm transition-colors duration-200 shrink-0">
+                        <FaYoutube className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
                       </div>
-                      <div className="flex flex-col">
-                        <span className="font-extrabold text-base sm:text-[17px] text-slate-950 tracking-tight group-hover:text-purple-700 transition-colors leading-tight font-heading">
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-extrabold text-[15px] sm:text-[17px] text-slate-950 tracking-tight group-hover:text-purple-700 transition-colors leading-tight font-heading truncate">
                           {siteConfig.name}
                         </span>
                         <span className="hidden xl:inline-block text-[11px] font-medium text-slate-600 leading-tight">
@@ -289,11 +289,11 @@ function Header() {
                   </div>
 
                   {/* 3. Right Utilities Cluster (Compact Search + Single User/Utility Menu) */}
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => setIsCommandOpen(true)}
-                      className="h-9 inline-flex items-center gap-2 px-2.5 sm:px-3 rounded-full bg-slate-50 hover:bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-medium transition-colors cursor-pointer shadow-2xs sm:w-44 lg:w-48 group shrink-0"
+                      className="w-8 h-8 sm:w-44 sm:h-9 lg:w-48 inline-flex items-center justify-center sm:justify-start gap-2 sm:px-3 rounded-full bg-slate-50 hover:bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-medium transition-colors cursor-pointer shadow-2xs group shrink-0"
                     >
                       <FaSearch aria-hidden="true" className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-slate-600 group-hover:text-purple-700 transition-colors shrink-0" />
                       <span className="sr-only sm:not-sr-only sm:inline truncate text-slate-600 text-left flex-1">
@@ -309,7 +309,7 @@ function Header() {
                     <button
                       type="button"
                       onClick={toggleMenu}
-                      className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-full bg-white text-slate-700 hover:bg-slate-100 transition-colors border border-slate-200 shadow-2xs shrink-0 cursor-pointer"
+                      className="lg:hidden w-8 h-8 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-full bg-white text-slate-700 hover:bg-slate-100 transition-colors border border-slate-200 shadow-2xs shrink-0 cursor-pointer"
                       aria-label="Toggle menu"
                       aria-expanded={isMenuOpen}
                       aria-controls="mobile-nav-drawer"
