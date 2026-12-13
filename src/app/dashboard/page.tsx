@@ -1,357 +1,472 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { FaCrown, FaChartBar, FaRocket, FaFire, FaLightbulb, FaMagic, FaImage, FaArrowRight, FaHistory, FaClock, FaCheckCircle, FaStar } from "react-icons/fa";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  FaArrowRight,
+  FaBolt,
+  FaCalculator,
+  FaChartBar,
+  FaCog,
+  FaCrown,
+  FaDollarSign,
+  FaHistory,
+  FaHourglassHalf,
+  FaRocket,
+  FaStar,
+  FaYoutube,
+} from "react-icons/fa";
 import { useUsage } from "@/hooks/useUsage";
 import { AI_CREDIT_TOOL_SLUGS, AI_FREE_DAILY_CREDITS } from "@/lib/usage";
-import { toolMeta, getToolMetaBySlug, type ToolMeta } from "@/config/tool-meta";
-import Link from "next/link";
-import Image from "next/image";
-import { Card, ToolCard } from "@/components/ui/Card";
-import { getSavedItems, SavedItem } from "@/lib/dashboard";
+import { getToolMetaBySlug, toolMeta } from "@/config/tool-meta";
+import { Card } from "@/components/ui/Card";
+import { deleteItem, getSavedItems, type SavedItem } from "@/lib/dashboard";
+import { useFavoriteTools } from "@/lib/favorites";
+import { useCreatorWorkspace } from "@/lib/creator-workspace";
+import type { ChannelScanResult } from "@/app/api/channel-outlier-scanner/route";
+import ChannelPulseWidget from "@/components/dashboard/ChannelPulseWidget";
+import UploadLaunchpad from "@/components/dashboard/UploadLaunchpad";
+import DashboardVaultCard from "@/components/dashboard/DashboardVaultCard";
+import ToolDockSection from "@/components/dashboard/ToolDockSection";
+import TrendingRadarWidget from "@/components/dashboard/TrendingRadarWidget";
 
-interface TrendingVideo {
-    id: string;
-    title: string;
-    channel: string;
-    views: string;
-    tags: string[];
+function formatCompactCount(num: number | null | undefined): string {
+  if (num === null || num === undefined || !Number.isFinite(num)) return "—";
+  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
+  if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
+  return num.toLocaleString();
 }
 
 export default function DashboardPage() {
-    const { data: session, status } = useSession();
-    const router = useRouter();
-    const { summary: usage, loading: usageLoading } = useUsage();
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const { summary: usage, usageMap, loading: usageLoading } = useUsage();
+  const { favorites } = useFavoriteTools();
+  const { workspace, updateWorkspace, toggleChecklistStep, resetChecklist } =
+    useCreatorWorkspace();
 
-    // State
-    const [trendingVideos, setTrendingVideos] = useState<TrendingVideo[]>([]);
-    const [trendingLoading, setTrendingLoading] = useState(true);
-    const [history, setHistory] = useState<SavedItem[]>([]);
-    const [historyLoading, setHistoryLoading] = useState(true);
+  const [history, setHistory] = useState<SavedItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [failedAvatarSrc, setFailedAvatarSrc] = useState<string | null>(null);
+  const [connectedChannel, setConnectedChannel] = useState<ChannelScanResult | null>(
+    null
+  );
 
-    useEffect(() => {
-        if (status === "unauthenticated") {
-            router.push("/sign-in");
-        }
-    }, [status, router]);
+  const avatarError = Boolean(
+    session?.user?.image && failedAvatarSrc === session.user.image
+  );
 
-    useEffect(() => {
-        const fetchData = async () => {
-            if (status !== "authenticated") return;
-
-            // Fetch Trending
-            try {
-                const res = await fetch('/api/trending?region=us');
-                const data = await res.json();
-                if (data.success && data.videos) {
-                    setTrendingVideos(data.videos.slice(0, 5));
-                }
-            } catch (e) {
-                console.error("Failed to fetch trending:", e);
-            } finally {
-                setTrendingLoading(false);
-            }
-
-            // Fetch History
-            try {
-                const items = await getSavedItems();
-                setHistory(items.slice(0, 5));
-            } catch (e) {
-                console.error("Failed to fetch history:", e);
-            } finally {
-                setHistoryLoading(false);
-            }
-        };
-
-        fetchData();
-    }, [status]);
-
-    if (status === "loading" || usageLoading) {
-        return (
-            <div className="min-h-screen pt-24 flex justify-center items-center bg-slate-50">
-                <div className="flex flex-col items-center gap-4">
-                    <div className="animate-spin text-4xl text-purple-600"><FaRocket /></div>
-                    <div className="animate-pulse text-slate-500">Loading Dashboard...</div>
-                </div>
-            </div>
-        );
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.push("/sign-in?callbackUrl=%2Fdashboard");
     }
+  }, [status, router]);
 
-    const usagePercent = (used: number, limit: number | string) => {
-        if (limit === 'Unlimited') return 0;
-        const numericLimit = typeof limit === "number" ? limit : Number(limit);
-        if (!Number.isFinite(numericLimit) || numericLimit <= 0) return 0;
-        return Math.min(100, (used / numericLimit) * 100);
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let cancelled = false;
+
+    const loadHistory = async () => {
+      try {
+        const items = await getSavedItems();
+        if (!cancelled) {
+          setHistory(items);
+        }
+      } catch (err) {
+        console.error("Failed to fetch dashboard history:", err);
+      } finally {
+        if (!cancelled) {
+          setHistoryLoading(false);
+        }
+      }
     };
 
-    const getToolBySlug = (slug: string): ToolMeta | undefined => getToolMetaBySlug(slug);
+    void loadHistory();
+    return () => {
+      cancelled = true;
+    };
+  }, [status]);
 
+  const handleDeleteVaultItem = useCallback(async (id: string) => {
+    await deleteItem(id);
+    setHistory((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const handleSaveChannel = useCallback(
+    (query: string) => {
+      updateWorkspace({ channelQuery: query });
+    },
+    [updateWorkspace]
+  );
+
+  const handleChangeGoal = useCallback(
+    (goal: number) => {
+      updateWorkspace({ subscriberGoal: goal });
+    },
+    [updateWorkspace]
+  );
+
+  const usedAiToolsToday = useMemo(() => {
+    return Object.entries(usageMap)
+      .filter(([slug, count]) => AI_CREDIT_TOOL_SLUGS.has(slug) && count > 0)
+      .sort((a, b) => b[1] - a[1]);
+  }, [usageMap]);
+
+  if (status === "loading" || usageLoading) {
     return (
-        <div className="min-h-screen bg-slate-50 pt-10 sm:pt-14 pb-16">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-                {/* Header Section */}
-                <div className="card-3d rounded-3xl p-6 sm:p-8 mb-10 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
-
-                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                        <div className="flex items-center gap-5 sm:gap-6">
-                            {session?.user?.image ? (
-                                <Image
-                                    src={session.user.image}
-                                    alt={session.user.name || "User"}
-                                    width={80}
-                                    height={80}
-                                    className="rounded-2xl border-4 border-white shadow-lg"
-                                />
-                            ) : (
-                                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-purple-500 to-fuchsia-500 flex items-center justify-center text-white text-2xl sm:text-3xl font-bold border-4 border-white shadow-lg">
-                                    {session?.user?.name?.[0] || "U"}
-                                </div>
-                            )}
-                            <div>
-                                <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 mb-2 font-outfit">
-                                    Welcome back, <span className="bg-gradient-to-r from-purple-600 to-fuchsia-600 bg-clip-text text-transparent">{session?.user?.name?.split(" ")[0] || "Creator"}</span>!
-                                </h1>
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold shadow-sm ${usage?.isPro ? 'bg-gradient-to-r from-yellow-400 to-amber-600 text-white' : 'bg-slate-200 text-slate-800'}`}>
-                                        {usage?.isPro ? <FaCrown /> : null}
-                                        {usage?.isPro ? 'PRO Plan' : 'Free Plan'}
-                                    </span>
-                                    <span className="text-slate-400">•</span>
-                                    <span className="text-slate-600 text-sm font-medium">
-                                        {usage?.isPro ? 'Active Pro Workspace' : 'Creator Workspace'}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-
-                    {/* Left Column - Stats & History */}
-                    <div className="lg:col-span-1 space-y-8">
-                        {/* Usage Stats Card */}
-                        <Card className="p-6 bg-white">
-                            <h2 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
-                                <span className="p-2 rounded-lg bg-blue-50 text-blue-600"><FaChartBar /></span>
-                                24-Hour AI Credits
-                            </h2>
-
-                            <div className="space-y-6">
-                                <div>
-                                    <div className="flex justify-between text-sm mb-2 font-medium">
-                                        <span className="text-slate-600">Shared AI Pool (All {AI_CREDIT_TOOL_SLUGS.size} AI Tools)</span>
-                                        <span className="text-slate-900">{usage?.aiUsed} / {usage?.aiLimit}</span>
-                                    </div>
-                                    <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                                        <div
-                                            className="h-full bg-gradient-to-r from-purple-600 to-fuchsia-600 rounded-full transition-all duration-1000 ease-out"
-                                            style={{ width: `${usagePercent(usage?.aiUsed || 0, usage?.aiLimit || AI_FREE_DAILY_CREDITS)}%` }}
-                                        />
-                                    </div>
-                                    <p className="mt-2 text-xs text-slate-500">
-                                        {usage?.isPro
-                                            ? "Unlimited AI prompts & thumbnails active."
-                                            : `Free member accounts include ${AI_FREE_DAILY_CREDITS} total AI prompt credits per 24 hours across all AI tools.`}
-                                    </p>
-                                </div>
-                            </div>
-
-                            {!usage?.isPro && (
-                                <Link
-                                    href="/pricing"
-                                    className="mt-8 block w-full py-3 bg-slate-900 text-white font-bold rounded-xl text-center hover:scale-[1.02] transition-transform shadow-lg"
-                                >
-                                    Upgrade to PRO
-                                </Link>
-                            )}
-                        </Card>
-
-                        {/* Recent Activity */}
-                        <Card className="p-6 bg-white">
-                            <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                                <span className="p-2 rounded-lg bg-emerald-50 text-emerald-700"><FaHistory /></span>
-                                Recent Activity
-                            </h2>
-
-                            {historyLoading ? (
-                                <div className="space-y-3 animate-pulse">
-                                    {[1, 2, 3].map(i => <div key={i} className="h-12 bg-slate-100 rounded-xl" />)}
-                                </div>
-                            ) : history.length > 0 ? (
-                                <div className="space-y-3">
-                                    {history.map((item) => {
-                                        const tool = getToolBySlug(item.toolSlug);
-                                        return (
-                                            <div key={item.id} className="flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100">
-                                                <div className="flex-shrink-0 text-slate-500">
-                                                    {tool ? <tool.icon /> : <FaCheckCircle />}
-                                                </div>
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="text-sm font-medium text-slate-900 truncate">
-                                                        {tool?.name || "Generated Content"}
-                                                    </div>
-                                                    <div className="text-xs text-slate-500 flex items-center gap-1">
-                                                        <FaClock className="w-3 h-3" />
-                                                        {item.date ? new Date(item.date).toLocaleDateString() : 'Just now'}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                    <Link href="/history" className="block text-center text-sm text-purple-600 font-medium hover:text-purple-700 mt-4">
-                                        View All History →
-                                    </Link>
-                                </div>
-                            ) : (
-                                <div className="text-center py-8 text-slate-500 text-sm">
-                                    No activity yet. Start using tools!
-                                </div>
-                            )}
-                        </Card>
-                    </div>
-
-                    {/* Right Column - Workflow & Tools */}
-                    <div className="lg:col-span-2 space-y-8">
-
-
-
-                        {/* Hero Card - Smart Workflow */}
-                        <div className="relative overflow-hidden bg-gradient-to-br from-purple-600 to-indigo-600 rounded-3xl p-8 text-white shadow-xl group">
-                            <div className="absolute top-0 right-0 p-8 opacity-10 transition-transform duration-700 group-hover:scale-110 group-hover:rotate-12">
-                                <FaRocket className="text-9xl" />
-                            </div>
-                            <div className="relative z-10">
-                                <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-4 py-1.5 text-sm font-bold mb-4 border border-white/20">
-                                    <FaStar className="text-yellow-300" />
-                                    <span>Recommended Workflow</span>
-                                </div>
-                                <h2 className="text-3xl font-bold mb-3">Create Your Next Viral Video</h2>
-                                <p className="text-purple-100 mb-8 max-w-lg text-lg">
-                                    Follow our proven 4-step AI workflow to generate ideas, titles, descriptions, and thumbnails in one continuous flow.
-                                </p>
-
-                                <div className="flex flex-wrap items-center gap-3 mb-8">
-                                    <div className="flex items-center gap-2 bg-black/20 rounded-lg px-3 py-2 border border-white/10">
-                                        <FaLightbulb className="text-yellow-300" /> <span className="text-sm font-medium">Idea</span>
-                                    </div>
-                                    <FaArrowRight className="text-white/40 text-sm" />
-                                    <div className="flex items-center gap-2 bg-black/20 rounded-lg px-3 py-2 border border-white/10">
-                                        <FaMagic className="text-purple-300" /> <span className="text-sm font-medium">Title</span>
-                                    </div>
-                                    <FaArrowRight className="text-white/40 text-sm" />
-                                    <div className="flex items-center gap-2 bg-black/20 rounded-lg px-3 py-2 border border-white/10">
-                                        <FaImage className="text-pink-300" /> <span className="text-sm font-medium">Thumb</span>
-                                    </div>
-                                </div>
-
-                                <Link
-                                    href="/tools/youtube-video-ideas-generator"
-                                    className="inline-flex items-center gap-2 bg-white text-purple-600 px-8 py-3.5 rounded-xl font-bold hover:bg-purple-50 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                                >
-                                    Start Workflow <FaArrowRight />
-                                </Link>
-                            </div>
-                        </div>
-
-                        {/* Quick Access Tools Grid */}
-                        <div>
-                            <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                                <FaRocket className="text-purple-500" />
-                                Popular Tools
-                            </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {toolMeta.filter(t => ['youtube-title-generator', 'youtube-thumbnail-generator', 'youtube-video-ideas-generator', 'youtube-channel-audit'].includes(t.slug)).map(tool => (
-                                    <ToolCard
-                                        key={tool.slug}
-                                        title={tool.name}
-                                        description={tool.shortDescription}
-                                        href={`/tools/${tool.slug}`}
-                                        isAI={tool.isAI}
-                                        category={tool.category}
-                                    />
-                                ))}
-                            </div>
-                            <div className="mt-4 text-right">
-                                <Link href="/tools" className="text-sm font-semibold text-slate-600 hover:text-purple-700 transition-colors">
-                                    View All {toolMeta.length} Tools →
-                                </Link>
-                            </div>
-                        </div>
-
-                        {/* Trending Section */}
-                        <Card className="p-8 bg-white">
-                            <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                                    <span className="p-2 rounded-lg bg-orange-50 text-orange-500"><FaFire /></span>
-                                    Trending Now (US)
-                                </h2>
-                                <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded">Live Data</span>
-                            </div>
-
-                            {trendingLoading ? (
-                                <div className="space-y-4">
-                                    {[1, 2, 3].map(i => (
-                                        <div key={i} className="animate-pulse flex items-start gap-4">
-                                            <div className="w-16 h-10 bg-slate-200 rounded-lg"></div>
-                                            <div className="flex-1 space-y-2">
-                                                <div className="h-4 bg-slate-200 rounded w-3/4"></div>
-                                                <div className="h-3 bg-slate-200 rounded w-1/2"></div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : trendingVideos.length > 0 ? (
-                                <div className="space-y-4">
-                                    {trendingVideos.map((video, index) => (
-                                        <Link
-                                            key={video.id}
-                                            href={`/tools/youtube-video-ideas-generator?topic=${encodeURIComponent(video.title)}`}
-                                            className="group flex items-start gap-4 p-4 rounded-2xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100"
-                                        >
-                                            <div className="flex-shrink-0 font-mono text-2xl font-bold text-slate-400 group-hover:text-orange-500 transition-colors w-8">
-                                                {index + 1}
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <h3 className="font-semibold text-slate-900 line-clamp-1 group-hover:text-orange-600 transition-colors">
-                                                    {video.title}
-                                                </h3>
-                                                <p className="text-sm text-slate-600 mt-1">
-                                                    {video.channel} • {parseInt(video.views).toLocaleString()} views
-                                                </p>
-                                                {video.tags && video.tags.length > 0 && (
-                                                    <div className="flex flex-wrap gap-2 mt-2">
-                                                        {video.tags.slice(0, 3).map(tag => (
-                                                            <span key={tag} className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
-                                                                #{tag}
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <div className="flex-shrink-0 self-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <div className="w-8 h-8 rounded-full bg-orange-100 text-orange-500 flex items-center justify-center">
-                                                    <FaMagic className="w-4 h-4" />
-                                                </div>
-                                            </div>
-                                        </Link>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="text-center py-12 text-slate-500">
-                                    <p>No trending videos available right now.</p>
-                                </div>
-                            )}
-                        </Card>
-
-                    </div>
-
-                </div>
-            </div>
+      <div className="min-h-screen pt-24 flex justify-center items-center bg-slate-50">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin text-4xl text-purple-600">
+            <FaRocket />
+          </div>
+          <div className="animate-pulse text-slate-500 font-medium">
+            Loading Creator Command Center...
+          </div>
         </div>
+      </div>
     );
+  }
+
+  const aiUsed = usage?.aiUsed ?? 0;
+  const aiLimit = usage?.aiLimit ?? AI_FREE_DAILY_CREDITS;
+  const aiRemaining = usage?.aiRemaining ?? AI_FREE_DAILY_CREDITS;
+  const creditPercent =
+    aiLimit === "Unlimited"
+      ? 100
+      : Math.min(100, (aiUsed / Math.max(1, Number(aiLimit) || AI_FREE_DAILY_CREDITS)) * 100);
+
+  const firstName = session?.user?.name?.split(" ")[0] || "Creator";
+  const initialLetter = (session?.user?.name?.trim()?.[0] || "C").toUpperCase();
+
+  return (
+    <div className="min-h-screen bg-slate-50 pt-8 sm:pt-12 pb-16 overflow-x-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        {/* Header Hero */}
+        <div className="card-3d rounded-3xl p-6 sm:p-8 relative overflow-hidden bg-white">
+          <div className="absolute top-0 right-0 w-72 h-72 bg-purple-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+              {session?.user?.image && !avatarError ? (
+                <Image
+                  src={session.user.image}
+                  alt={session.user.name || "Creator"}
+                  width={72}
+                  height={72}
+                  className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl border-4 border-white shadow-lg object-cover shrink-0 bg-purple-100"
+                  onError={() => setFailedAvatarSrc(session.user?.image ?? null)}
+                />
+              ) : (
+                <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl bg-gradient-to-br from-purple-600 to-fuchsia-600 flex items-center justify-center text-white text-2xl sm:text-3xl font-black border-4 border-white shadow-lg shrink-0 font-outfit">
+                  {initialLetter}
+                </div>
+              )}
+
+              <div className="min-w-0">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 mb-1.5 font-outfit truncate">
+                  Welcome back,{" "}
+                  <span className="bg-gradient-to-r from-purple-600 to-fuchsia-600 bg-clip-text text-transparent">
+                    {firstName}
+                  </span>
+                  !
+                </h1>
+                <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-bold shadow-xs ${
+                      usage?.isPro
+                        ? "bg-gradient-to-r from-amber-400 to-orange-500 text-white"
+                        : "bg-slate-200 text-slate-800"
+                    }`}
+                  >
+                    {usage?.isPro ? <FaCrown className="w-3 h-3" /> : null}
+                    {usage?.isPro ? "PRO Plan" : "Free Plan"}
+                  </span>
+                  <span className="text-slate-400">•</span>
+                  <span className="text-slate-600 font-medium">
+                    {usage?.isPro
+                      ? "Unlimited AI Studio & Vault"
+                      : `${AI_FREE_DAILY_CREDITS} shared AI credits / 24h • ${toolMeta.length} tools`}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Header Quick Actions */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/tools/youtube-title-generator"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-purple-700 text-white text-xs sm:text-sm font-bold transition-colors shadow-sm"
+              >
+                <FaBolt className="w-3.5 h-3.5 text-amber-300" />
+                <span>Quick AI Studio</span>
+              </Link>
+              <Link
+                href="/history"
+                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-purple-300 text-slate-700 hover:text-purple-700 text-xs sm:text-sm font-bold transition-colors"
+              >
+                <FaHistory className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Vault ({history.length})</span>
+              </Link>
+              <Link
+                href="/dashboard/settings"
+                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-purple-300 text-slate-700 hover:text-purple-700 text-xs sm:text-sm font-bold transition-colors"
+              >
+                <FaCog className="w-3.5 h-3.5 text-slate-500" />
+                <span>Settings</span>
+              </Link>
+              {!usage?.isPro && (
+                <Link
+                  href="/upgrade?plan=monthly"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all"
+                >
+                  <FaCrown className="w-3.5 h-3.5 text-amber-200" />
+                  <span>Go Pro · $6/mo USD</span>
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* 4 Live KPI Summary Tiles */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6 pt-6 border-t border-slate-100">
+            <div className="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                24h AI Credits Left
+              </div>
+              <div className="mt-1 text-xl font-black text-slate-900 font-outfit">
+                {usage?.isPro ? "Unlimited" : `${aiRemaining} / ${aiLimit}`}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                Across {AI_CREDIT_TOOL_SLUGS.size} AI tools
+              </div>
+            </div>
+
+            <Link
+              href="/history"
+              className="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/70 hover:border-emerald-300 transition-colors"
+            >
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Cloud Vault Items
+              </div>
+              <div className="mt-1 text-xl font-black text-slate-900 font-outfit">
+                {historyLoading ? "..." : history.length}
+              </div>
+              <div className="text-[11px] text-emerald-700 font-semibold mt-0.5">
+                Synced across devices →
+              </div>
+            </Link>
+
+            <div className="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                <FaStar className="text-amber-500 w-3 h-3" />
+                Pinned Tools
+              </div>
+              <div className="mt-1 text-xl font-black text-slate-900 font-outfit">
+                {favorites.length}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                Shown in Quick Access bar
+              </div>
+            </div>
+
+            <a
+              href="#channel-pulse"
+              className="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/70 hover:border-rose-300 transition-colors"
+            >
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                <FaYoutube className="text-rose-600 w-3 h-3" />
+                Connected Channel
+              </div>
+              <div className="mt-1 text-xl font-black text-slate-900 font-outfit truncate">
+                {connectedChannel
+                  ? formatCompactCount(connectedChannel.channel.subscribers)
+                  : workspace.channelQuery || "Not linked"}
+              </div>
+              <div className="text-[11px] text-rose-700 font-semibold mt-0.5 truncate">
+                {connectedChannel
+                  ? `${connectedChannel.channel.handle || connectedChannel.channel.title} subs`
+                  : "Link @handle below ↓"}
+              </div>
+            </a>
+          </div>
+        </div>
+
+        {/* Main 12-Col Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left Rail: Credits, Vault & Growth Calculators */}
+          <div className="lg:col-span-4 space-y-6 min-w-0">
+            {/* 24-Hour AI Credits & Breakdown */}
+            <Card className="p-6 bg-white border border-slate-200/80 shadow-sm">
+              <h2 className="text-lg font-black text-slate-900 mb-5 flex items-center gap-2 font-outfit">
+                <span className="p-2 rounded-lg bg-blue-50 text-blue-600">
+                  <FaChartBar className="w-4 h-4" />
+                </span>
+                <span>24-Hour AI Credits</span>
+              </h2>
+
+              <div className="space-y-4">
+                <div>
+                  <div className="flex justify-between text-xs sm:text-sm mb-2 font-semibold">
+                    <span className="text-slate-600">
+                      Shared Pool ({AI_CREDIT_TOOL_SLUGS.size} AI Tools)
+                    </span>
+                    <span className="text-slate-900 font-bold">
+                      {aiUsed} / {aiLimit}
+                    </span>
+                  </div>
+                  <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-700 ${
+                        usage?.isPro
+                          ? "bg-gradient-to-r from-amber-400 to-orange-500"
+                          : "bg-gradient-to-r from-purple-600 to-fuchsia-600"
+                      }`}
+                      style={{ width: `${creditPercent}%` }}
+                    />
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">
+                    {usage?.isPro
+                      ? "Unlimited AI generations, thumbnail studio & critiques enabled."
+                      : `Free member accounts include ${AI_FREE_DAILY_CREDITS} shared AI prompt credits every 24 hours.`}
+                  </p>
+                </div>
+
+                {usedAiToolsToday.length > 0 && (
+                  <div className="pt-3 border-t border-slate-100 space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Used in Current 24h Window
+                    </div>
+                    {usedAiToolsToday.map(([slug, count]) => {
+                      const meta = getToolMetaBySlug(slug);
+                      return (
+                        <div
+                          key={slug}
+                          className="flex items-center justify-between text-xs text-slate-700 bg-slate-50 px-3 py-1.5 rounded-lg"
+                        >
+                          <span className="font-medium truncate">
+                            {meta?.name || slug}
+                          </span>
+                          <span className="font-bold text-purple-700 shrink-0 ml-2">
+                            {count} {count === 1 ? "credit" : "credits"}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {!usage?.isPro && (
+                <div className="mt-6 space-y-2">
+                  <Link
+                    href="/upgrade?plan=monthly"
+                    className="block w-full py-3 bg-slate-900 hover:bg-purple-700 text-white font-bold text-sm rounded-xl text-center transition-colors shadow-md"
+                  >
+                    Unlock Unlimited Pro — $6/mo USD
+                  </Link>
+                  <Link
+                    href="/pricing"
+                    className="block w-full text-center text-xs font-semibold text-slate-500 hover:text-purple-700"
+                  >
+                    Compare Free vs Yearly ($59/yr · Save 17%) →
+                  </Link>
+                </div>
+              )}
+            </Card>
+
+            {/* Recent Creations Vault */}
+            <DashboardVaultCard
+              items={history}
+              loading={historyLoading}
+              onDeleteItem={handleDeleteVaultItem}
+            />
+
+            {/* Creator Finance & Monetization Quick Links */}
+            <Card className="p-6 bg-white border border-slate-200/80 shadow-sm">
+              <div className="flex items-center gap-2.5 mb-4">
+                <span className="p-2 rounded-lg bg-emerald-50 text-emerald-700">
+                  <FaDollarSign className="w-4 h-4" />
+                </span>
+                <div>
+                  <h2 className="text-lg font-black text-slate-900 font-outfit">
+                    Monetization Suite
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    Unlimited free calculators (zero credits used)
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Link
+                  href="/tools/youtube-earnings-calculator"
+                  className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-emerald-50/70 border border-slate-100 hover:border-emerald-200 transition-colors text-xs font-bold text-slate-800"
+                >
+                  <span className="flex items-center gap-2">
+                    <FaCalculator className="text-emerald-600" />
+                    Earnings &amp; RPM Calculator
+                  </span>
+                  <FaArrowRight className="w-3 h-3 text-slate-400" />
+                </Link>
+                <Link
+                  href="/tools/youtube-watch-hours-calculator"
+                  className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-purple-50/70 border border-slate-100 hover:border-purple-200 transition-colors text-xs font-bold text-slate-800"
+                >
+                  <span className="flex items-center gap-2">
+                    <FaHourglassHalf className="text-purple-600" />
+                    4,000 Watch Hours Planner
+                  </span>
+                  <FaArrowRight className="w-3 h-3 text-slate-400" />
+                </Link>
+                <Link
+                  href="/tools/youtube-sponsorship-calculator"
+                  className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-amber-50/70 border border-slate-100 hover:border-amber-200 transition-colors text-xs font-bold text-slate-800"
+                >
+                  <span className="flex items-center gap-2">
+                    <FaCrown className="text-amber-500" />
+                    Brand Sponsorship Rate Card
+                  </span>
+                  <FaArrowRight className="w-3 h-3 text-slate-400" />
+                </Link>
+              </div>
+            </Card>
+          </div>
+
+          {/* Right Main Workspace */}
+          <div className="lg:col-span-8 space-y-8 min-w-0">
+            {/* Live Channel Pulse */}
+            <div id="channel-pulse">
+              <ChannelPulseWidget
+                channelQuery={workspace.channelQuery}
+                subscriberGoal={workspace.subscriberGoal}
+                onSaveChannel={handleSaveChannel}
+                onChangeGoal={handleChangeGoal}
+                onConnectedChannelData={setConnectedChannel}
+              />
+            </div>
+
+            {/* Interactive Launchpad & Pre-Publish Checklist */}
+            <UploadLaunchpad
+              draftTopic={workspace.draftTopic}
+              completedChecklist={workspace.completedChecklist}
+              onChangeTopic={(val) => updateWorkspace({ draftTopic: val })}
+              onToggleStep={toggleChecklistStep}
+              onReset={resetChecklist}
+            />
+
+            {/* Customizable Tool Workspace Dock */}
+            <ToolDockSection />
+
+            {/* Multi-Region Trending Radar */}
+            <TrendingRadarWidget
+              region={workspace.trendingRegion}
+              onChangeRegion={(region) => updateWorkspace({ trendingRegion: region })}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
