@@ -302,10 +302,10 @@ export default function YouTubeEarningsCalculatorPage() {
               <EmbedModal slug="youtube-earnings-calculator" toolName="YouTube Earnings Calculator" />
               <ShareButtons
                 url={pageUrl}
-                title="YouTube Earnings Calculator 2026"
+                title="YouTube Earnings Calculator 2027"
                 description="Free YouTube money calculator with RPM and country CPM estimates."
                 pinterestImage={`${siteConfig.url}/tools/youtube-earnings-calculator/pinterest-image`}
-                redditMarkdown={`**2026 YouTube Earnings Planning Ranges (52 Countries):**\n\n| Scenario | Views | Planning RPM | Est. Payout |\n|---|---|---|---|\n| Emerging / mixed niche | 100,000 | $2.00 | ~$200 |\n| Global mid RPM | 100,000 | $5.00 | ~$500 |\n| US / Tier-1 average | 100,000 | $8.50 | ~$850 |\n| Tier-1 Finance / B2B | 100,000 | $12.00+ | ~$1,200+ |\n\n*Interactive 52-country estimator (no signup): [YouTube Earnings Calculator](${pageUrl})*`}
+                redditMarkdown={`**2026–2027 YouTube Earnings Planning Ranges (52 Countries):**\n\n| Scenario | Views | Planning RPM | Est. Payout |\n|---|---|---|---|\n| Emerging / mixed niche | 100,000 | $2.00 | ~$200 |\n| Global mid RPM | 100,000 | $5.00 | ~$500 |\n| US / Tier-1 average | 100,000 | $8.50 | ~$850 |\n| Tier-1 Finance / B2B | 100,000 | $12.00+ | ~$1,200+ |\n\n*Interactive 52-country estimator (no signup): [YouTube Earnings Calculator](${pageUrl})*`}
               />
             </div>
           </div>

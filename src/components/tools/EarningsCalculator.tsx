@@ -83,6 +83,93 @@ const NICHE_MULTIPLIERS = [
   { id: "gaming", label: "Gaming & Shorts Mix (0.65x)", factor: 0.65 },
 ];
 
+interface ChannelEstimateSummary {
+  title: string;
+  handle: string;
+  subscribers: number | null;
+  estMonthlyViews: number;
+  medianViewsPerVideo: number;
+  uploadsPerMonth: number;
+  shortsShare: number;
+  sampleCount: number;
+  dataSource: "youtube-api" | "rss-fallback";
+  methodLabel: string;
+}
+
+function buildChannelEstimate(
+  query: string,
+  data: Record<string, unknown>,
+): { estimate: ChannelEstimateSummary } | { error: string } {
+  const rawVideos = Array.isArray(data?.videos) ? data.videos : [];
+  const videos = rawVideos as Array<{ views?: unknown; publishedAt?: unknown; isShort?: unknown }>;
+
+  const positiveViews = videos
+    .map((v) => Number(v.views))
+    .filter((v) => Number.isFinite(v) && v >= 0)
+    .sort((a, b) => a - b);
+
+  let medianViews = 0;
+  if (positiveViews.length > 0) {
+    const mid = Math.floor(positiveViews.length / 2);
+    medianViews =
+      positiveViews.length % 2 === 0
+        ? Math.round((positiveViews[mid - 1] + positiveViews[mid]) / 2)
+        : positiveViews[mid];
+  }
+
+  const timestamps = videos
+    .map((v) => (typeof v.publishedAt === "string" ? Date.parse(v.publishedAt) : NaN))
+    .filter((t) => Number.isFinite(t))
+    .sort((a, b) => a - b);
+
+  const now = Date.now();
+  const recent30Count = timestamps.filter((t) => now - t <= 30 * 86_400_000).length;
+  let uploadsPerMonth = 4;
+  if (timestamps.length >= 2) {
+    const spanDays = Math.max(7, (timestamps[timestamps.length - 1] - timestamps[0]) / 86_400_000);
+    const rawRate = (timestamps.length / spanDays) * 30;
+    const blendedRate = recent30Count > 0 ? Math.max(recent30Count, rawRate) : rawRate;
+    uploadsPerMonth = Math.min(60, Math.max(1, Math.round(blendedRate * 10) / 10));
+  } else if (recent30Count > 0) {
+    uploadsPerMonth = recent30Count;
+  }
+
+  const shortsCount = videos.filter((v) => Boolean(v.isShort)).length;
+  const shortsShare = videos.length > 0 ? shortsCount / videos.length : 0;
+
+  let estMonthlyViews = Math.round(medianViews * uploadsPerMonth);
+  let methodLabel = "Median recent views × observed cadence";
+
+  const channel = (data?.channel && typeof data.channel === "object"
+    ? data.channel
+    : {}) as Record<string, unknown>;
+  const totalViews = typeof channel.totalViews === "number" ? channel.totalViews : null;
+  const totalVideos = typeof channel.totalVideos === "number" ? channel.totalVideos : null;
+  if (estMonthlyViews <= 0 && totalViews && totalVideos && totalVideos > 0) {
+    estMonthlyViews = Math.max(1000, Math.round((totalViews / totalVideos) * uploadsPerMonth));
+    methodLabel = "Lifetime channel average × upload cadence";
+  }
+
+  if (estMonthlyViews <= 0) {
+    return { error: "No public view metrics were returned for that channel yet." };
+  }
+
+  return {
+    estimate: {
+      title: typeof channel.title === "string" && channel.title ? channel.title : query,
+      handle: typeof channel.handle === "string" ? channel.handle : "",
+      subscribers: typeof channel.subscribers === "number" ? channel.subscribers : null,
+      estMonthlyViews,
+      medianViewsPerVideo: medianViews,
+      uploadsPerMonth,
+      shortsShare,
+      sampleCount: videos.length,
+      dataSource: data?.dataSource === "rss-fallback" ? "rss-fallback" : "youtube-api",
+      methodLabel,
+    },
+  };
+}
+
 interface EarningsCalculatorProps {
   initialRPM?: number;
   currency?: string;
@@ -111,18 +198,7 @@ export default function EarningsCalculator({
   const [channelInput, setChannelInput] = useState("");
   const [channelLoading, setChannelLoading] = useState(false);
   const [channelError, setChannelError] = useState("");
-  const [channelEstimate, setChannelEstimate] = useState<{
-    title: string;
-    handle: string;
-    subscribers: number | null;
-    estMonthlyViews: number;
-    medianViewsPerVideo: number;
-    uploadsPerMonth: number;
-    shortsShare: number;
-    sampleCount: number;
-    dataSource: "youtube-api" | "rss-fallback";
-    methodLabel: string;
-  } | null>(null);
+  const [channelEstimate, setChannelEstimate] = useState<ChannelEstimateSummary | null>(null);
   const [adResult, setAdResult] = useState<{
     monthly: number;
     yearly: number;
@@ -155,34 +231,91 @@ export default function EarningsCalculator({
     const params = new URLSearchParams(window.location.search);
     const viewsParam = params.get("views");
     const rpmParam = params.get("rpm");
+    const handleParam = (params.get("handle") || params.get("channel") || "").trim();
     const parsedViews = viewsParam?.trim() ? parseCalculatorInput(viewsParam) : NaN;
     const parsedRpm = rpmParam?.trim() ? parseCalculatorInput(rpmParam) : NaN;
 
-    const validViews = Number.isFinite(parsedViews) && parsedViews > 0 ? parsedViews : 100000;
-    const validRpm = Number.isFinite(parsedRpm) && parsedRpm >= 0 ? parsedRpm : initialRPM;
-    const hasCustomQuery = (viewsParam && Number.isFinite(parsedViews) && parsedViews > 0) ||
-      (rpmParam && Number.isFinite(parsedRpm) && parsedRpm >= 0);
-    if (!hasCustomQuery) return;
+    const hasCustomViews = Boolean(viewsParam && Number.isFinite(parsedViews) && parsedViews > 0);
+    const hasCustomRpm = Boolean(rpmParam && Number.isFinite(parsedRpm) && parsedRpm >= 0);
+    const validViews = hasCustomViews ? parsedViews : 100000;
+    const validRpm = hasCustomRpm ? parsedRpm : initialRPM;
+
+    if (!hasCustomViews && !hasCustomRpm && !handleParam) return;
 
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    void (async () => {
       if (cancelled) return;
-      setViews(validViews.toString());
-      setRpm(validRpm.toString());
-      setBaseRpm(validRpm);
-      setNicheId("balanced");
-      const res = calculateEarnings(validViews, validRpm);
-      setAdResult({
-        monthly: res.monthly,
-        yearly: res.yearly,
-        viewsNum: validViews,
-        rpmNum: validRpm,
-        sponsorEstMin: Math.round((validViews / 1000) * 18),
-        sponsorEstMax: Math.round((validViews / 1000) * 38),
-        channelValuationMin: Math.round(res.monthly * 24),
-        channelValuationMax: Math.round(res.monthly * 36),
-      });
-    });
+      if (hasCustomViews || hasCustomRpm) {
+        setViews(validViews.toString());
+        setRpm(validRpm.toString());
+        setBaseRpm(validRpm);
+        setNicheId("balanced");
+        const res = calculateEarnings(validViews, validRpm);
+        setAdResult({
+          monthly: res.monthly,
+          yearly: res.yearly,
+          viewsNum: validViews,
+          rpmNum: validRpm,
+          sponsorEstMin: Math.round((validViews / 1000) * 18),
+          sponsorEstMax: Math.round((validViews / 1000) * 38),
+          channelValuationMin: Math.round(res.monthly * 24),
+          channelValuationMax: Math.round(res.monthly * 36),
+        });
+      }
+
+      if (handleParam && !hasCustomViews) {
+        setChannelInput(handleParam);
+        setChannelLoading(true);
+        setChannelError("");
+        try {
+          const response = await fetch(
+            `/api/channel-outlier-scanner?handle=${encodeURIComponent(handleParam)}`,
+          );
+          const data = (await response.json()) as Record<string, unknown>;
+          if (cancelled) return;
+          if (!response.ok) {
+            setChannelError(
+              typeof data?.error === "string"
+                ? data.error
+                : "Could not look up that channel. Try @handle or channel URL.",
+            );
+            setChannelEstimate(null);
+            return;
+          }
+          const built = buildChannelEstimate(handleParam, data);
+          if ("error" in built) {
+            setChannelError(built.error);
+            setChannelEstimate(null);
+            return;
+          }
+          const { estimate } = built;
+          const res = calculateEarnings(estimate.estMonthlyViews, validRpm);
+          setViews(estimate.estMonthlyViews.toString());
+          setRpm(validRpm.toString());
+          setBaseRpm(validRpm);
+          setNicheId("balanced");
+          setAdError("");
+          setAdResult({
+            monthly: res.monthly,
+            yearly: res.yearly,
+            viewsNum: estimate.estMonthlyViews,
+            rpmNum: validRpm,
+            sponsorEstMin: Math.round((estimate.estMonthlyViews / 1000) * 18),
+            sponsorEstMax: Math.round((estimate.estMonthlyViews / 1000) * 38),
+            channelValuationMin: Math.round(res.monthly * 24),
+            channelValuationMax: Math.round(res.monthly * 36),
+          });
+          setChannelEstimate(estimate);
+        } catch {
+          if (!cancelled) {
+            setChannelError("Network error while fetching public channel stats. Please try again.");
+            setChannelEstimate(null);
+          }
+        } finally {
+          if (!cancelled) setChannelLoading(false);
+        }
+      }
+    })();
 
     return () => {
       cancelled = true;
@@ -254,85 +387,29 @@ export default function EarningsCalculator({
       const response = await fetch(
         `/api/channel-outlier-scanner?handle=${encodeURIComponent(query)}`
       );
-      const data = await response.json();
+      const data = (await response.json()) as Record<string, unknown>;
       if (!response.ok) {
-        setChannelError(data?.error || "Could not look up that channel. Try @handle or channel URL.");
+        setChannelError(
+          typeof data?.error === "string"
+            ? data.error
+            : "Could not look up that channel. Try @handle or channel URL.",
+        );
         setChannelEstimate(null);
         return;
       }
 
-      const videos: Array<{
-        views: number;
-        publishedAt: string;
-        isShort: boolean;
-      }> = Array.isArray(data?.videos) ? data.videos : [];
-
-      const positiveViews = videos
-        .map((v) => Number(v.views))
-        .filter((v) => Number.isFinite(v) && v >= 0)
-        .sort((a, b) => a - b);
-
-      let medianViews = 0;
-      if (positiveViews.length > 0) {
-        const mid = Math.floor(positiveViews.length / 2);
-        medianViews =
-          positiveViews.length % 2 === 0
-            ? Math.round((positiveViews[mid - 1] + positiveViews[mid]) / 2)
-            : positiveViews[mid];
-      }
-
-      const timestamps = videos
-        .map((v) => Date.parse(v.publishedAt))
-        .filter((t) => Number.isFinite(t))
-        .sort((a, b) => a - b);
-
-      const now = Date.now();
-      const recent30Count = timestamps.filter((t) => now - t <= 30 * 86_400_000).length;
-      let uploadsPerMonth = 4;
-      if (timestamps.length >= 2) {
-        const spanDays = Math.max(7, (timestamps[timestamps.length - 1] - timestamps[0]) / 86_400_000);
-        const rawRate = (timestamps.length / spanDays) * 30;
-        const blendedRate = recent30Count > 0 ? Math.max(recent30Count, rawRate) : rawRate;
-        uploadsPerMonth = Math.min(60, Math.max(1, Math.round(blendedRate * 10) / 10));
-      } else if (recent30Count > 0) {
-        uploadsPerMonth = recent30Count;
-      }
-
-      const shortsCount = videos.filter((v) => Boolean(v.isShort)).length;
-      const shortsShare = videos.length > 0 ? shortsCount / videos.length : 0;
-
-      let estMonthlyViews = Math.round(medianViews * uploadsPerMonth);
-      let methodLabel = "Median recent views × observed cadence";
-
-      const totalViews = typeof data?.channel?.totalViews === "number" ? data.channel.totalViews : null;
-      const totalVideos = typeof data?.channel?.totalVideos === "number" ? data.channel.totalVideos : null;
-      if (estMonthlyViews <= 0 && totalViews && totalVideos && totalVideos > 0) {
-        estMonthlyViews = Math.max(1000, Math.round((totalViews / totalVideos) * uploadsPerMonth));
-        methodLabel = "Lifetime channel average × upload cadence";
-      }
-
-      if (estMonthlyViews <= 0) {
-        setChannelError("No public view metrics were returned for that channel yet.");
+      const built = buildChannelEstimate(query, data);
+      if ("error" in built) {
+        setChannelError(built.error);
         setChannelEstimate(null);
         return;
       }
 
-      const nextViewsStr = estMonthlyViews.toString();
+      const { estimate } = built;
+      const nextViewsStr = estimate.estMonthlyViews.toString();
       setViews(nextViewsStr);
       handleCalculateWithValues(nextViewsStr, rpm);
-
-      setChannelEstimate({
-        title: data?.channel?.title || query,
-        handle: data?.channel?.handle || "",
-        subscribers: typeof data?.channel?.subscribers === "number" ? data.channel.subscribers : null,
-        estMonthlyViews,
-        medianViewsPerVideo: medianViews,
-        uploadsPerMonth,
-        shortsShare,
-        sampleCount: videos.length,
-        dataSource: data?.dataSource === "rss-fallback" ? "rss-fallback" : "youtube-api",
-        methodLabel,
-      });
+      setChannelEstimate(estimate);
     } catch {
       setChannelError("Network error while fetching public channel stats. Please try again.");
       setChannelEstimate(null);
@@ -385,7 +462,7 @@ export default function EarningsCalculator({
 
   const handleCopySummary = async () => {
     if (!adResult) return;
-    const summary = `📊 YouTube Earnings Estimate (2026):
+    const summary = `📊 YouTube Earnings Estimate (2026–2027):
 • Monthly Views: ${adResult.viewsNum.toLocaleString()}
 • Effective RPM: ${formatCurrency(adResult.rpmNum * currentRate, activeCurrency)}
 • Monthly AdSense: ${formatCurrency(adResult.monthly * currentRate, activeCurrency)}
@@ -399,7 +476,7 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
 
   const handleCopyRedditMarkdown = async () => {
     if (!adResult) return;
-    const md = `| Metric | 2026 Estimate |
+    const md = `| Metric | 2026–2027 Estimate |
 |---|---|
 | Monthly Views | ${adResult.viewsNum.toLocaleString()} |
 | Effective RPM | ${formatCurrency(adResult.rpmNum * currentRate, activeCurrency)} |
@@ -435,7 +512,7 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
         </head>
         <body>
           <h1>Official YouTube Creator Media Kit &amp; Revenue Projection</h1>
-          <div class="badge">Verified 2026 Industry Benchmark · YouTubeToolsHub.com</div>
+          <div class="badge">Verified 2026–2027 Industry Benchmark · YouTubeToolsHub.com</div>
           
           <div class="grid">
             <div class="card highlight">
@@ -565,15 +642,28 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                   </strong>{" "}
                   ({channelEstimate.sampleCount} recent uploads)
                 </span>
-                {channelEstimate.shortsShare >= 0.7 && (
-                  <button
-                    type="button"
-                    onClick={() => handleRpmPreset(0.07)}
-                    className="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 transition-colors"
-                  >
-                    Shorts-heavy ({Math.round(channelEstimate.shortsShare * 100)}%) · Apply $0.07 Shorts RPM
-                  </button>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {channelEstimate.shortsShare >= 0.7 && (
+                    <button
+                      type="button"
+                      onClick={() => handleRpmPreset(0.07)}
+                      className="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 transition-colors"
+                    >
+                      Shorts-heavy ({Math.round(channelEstimate.shortsShare * 100)}%) · Apply $0.07 Shorts RPM
+                    </button>
+                  )}
+                  {channelEstimate.shortsShare > 0 && (
+                    <Link
+                      href="/tools/youtube-shorts-vs-long-form-calculator"
+                      className="inline-flex items-center rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1 text-[11px] font-bold text-purple-800 hover:bg-purple-100 transition-colors"
+                    >
+                      {channelEstimate.shortsShare < 0.7
+                        ? `${Math.round(channelEstimate.shortsShare * 100)}% Shorts · `
+                        : ""}
+                      Compare Shorts vs Long-Form →
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -865,11 +955,13 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
               <ShareResultCard
                 toolSlug="youtube-earnings-calculator"
                 calculatorTitle={
-                  countryName
-                    ? `${countryName} YouTube Earnings Calculator`
-                    : "YouTube Earnings Calculator"
+                  channelEstimate?.handle
+                    ? `${channelEstimate.title} (${channelEstimate.handle})`
+                    : countryName
+                      ? `${countryName} YouTube Earnings Calculator`
+                      : "YouTube Earnings Calculator"
                 }
-                badgeText={countryName ? `${countryName} RPM Estimate` : "2026 AdSense Estimate"}
+                badgeText={countryName ? `${countryName} RPM Estimate` : "2026–2027 AdSense Estimate"}
                 accent="emerald"
                 primaryMetric={{
                   label: "Monthly AdSense Earnings",
@@ -890,6 +982,7 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                   },
                 ]}
                 shareParams={{
+                  ...(channelEstimate?.handle ? { handle: channelEstimate.handle } : {}),
                   views: adResult.viewsNum,
                   rpm: adResult.rpmNum.toFixed(2),
                   monthlyRevenue: Math.round(adResult.monthly),
@@ -932,7 +1025,7 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                   },
                   {
                     href: `/tools/youtube-llc-vs-s-corp-tax-savings-calculator?profit=${Math.max(10000, Math.round(adResult.yearly))}`,
-                    label: "Check 2026 S-Corp Tax Savings",
+                    label: "Check 2027 S-Corp Tax Savings",
                     description: `Pre-fills $${Math.max(10000, Math.round(adResult.yearly)).toLocaleString()}/yr profit to test IRS Form 2553 savings.`,
                   },
                 ]}

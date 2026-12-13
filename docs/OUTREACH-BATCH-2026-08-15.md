@@ -22,7 +22,7 @@ support@youtubetoolshub.com
 | CALC | https://www.youtubetoolshub.com/tools/youtube-earnings-calculator |
 | CPM | https://www.youtubetoolshub.com/resources/youtube-cpm-rates |
 | TOOLS | https://www.youtubetoolshub.com/tools |
-| TB | https://www.youtubetoolshub.com/tools/vs/tubebuddy |
+| TB | https://www.youtubetoolshub.com/alternatives/vidiq-tubebuddy-free-alternative |
 | THUMB | https://www.youtubetoolshub.com/tools/youtube-thumbnail-downloader |
 | TAGS | https://www.youtubetoolshub.com/tools/youtube-tag-generator |
 | EMBED | https://www.youtubetoolshub.com/resources/link-to-us |
@@ -220,7 +220,7 @@ The “free picks” stretch is still thin (Studio + generic SEO tools). We run 
 
 • Titles / tags / descriptions: https://www.youtubetoolshub.com/tools
 • Tag generator: https://www.youtubetoolshub.com/tools/youtube-tag-generator
-• Free TubeBuddy alternative overview: https://www.youtubetoolshub.com/tools/vs/tubebuddy
+• Free TubeBuddy & VidIQ alternative overview: https://www.youtubetoolshub.com/alternatives/vidiq-tubebuddy-free-alternative
 
 If you refresh the free-tier section, one of those would match the article’s own advice. I can send a 40-word blurb.
 
@@ -344,7 +344,7 @@ That is what we ship:
 
 https://www.youtubetoolshub.com/tools
 https://www.youtubetoolshub.com/tools/youtube-tag-generator
-https://www.youtubetoolshub.com/tools/vs/tubebuddy
+https://www.youtubetoolshub.com/alternatives/vidiq-tubebuddy-free-alternative
 
 If you add one free YouTube-native option in a refresh, any of those three URLs work. I can send a 40-word listing.
 

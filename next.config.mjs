@@ -1468,6 +1468,16 @@ const nextConfig = {
         destination: "/alternatives/vidiq-tubebuddy-free-alternative",
         permanent: true,
       },
+      {
+        source: "/tools/youtube-shorts-money-calculator",
+        destination: "/tools/youtube-shorts-vs-long-form-calculator",
+        permanent: true,
+      },
+      {
+        source: "/tools/youtube-shorts-earnings-calculator",
+        destination: "/tools/youtube-shorts-vs-long-form-calculator",
+        permanent: true,
+      },
     ];
   },
 };
