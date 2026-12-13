@@ -3,15 +3,17 @@
 import { useState, useRef, useEffect } from "react";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import CopyButton from "@/components/ui/CopyButton";
 import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
-import { FaSearch, FaSpinner, FaTrophy, FaFilter, FaQuoteLeft, FaUser } from "react-icons/fa";
+import { useExport } from "@/hooks/useExport";
+import { FaSearch, FaSpinner, FaTrophy, FaFilter, FaQuoteLeft, FaUser, FaDownload } from "react-icons/fa";
 import Image from "next/image";
 import confetti from "canvas-confetti";
 import { saveHistory } from "@/lib/history";
-import { extractVideoId } from "@/lib/utils";
+import { extractVideoId, generateCSV } from "@/lib/utils";
 import YouTubeApiAttribution from "@/components/ui/YouTubeApiAttribution";
 
 
@@ -113,6 +115,22 @@ export default function CommentPicker() {
     const [filterDuplicates, setFilterDuplicates] = useState(true);
     const [filterText, setFilterText] = useState("");
     const pickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const { downloadCsv } = useExport();
+
+    const handleDownloadEntriesCsv = () => {
+        if (filteredComments.length === 0) return;
+        const headers = ["Entry", "Author", "Comment", "Likes", "Published At", "Comment URL"];
+        const rows = filteredComments.map((c, idx) => ({
+            Entry: idx + 1,
+            Author: c.authorDisplayName,
+            Comment: c.text.replace(/\s+/g, " "),
+            Likes: c.likeCount ?? 0,
+            "Published At": c.publishedAt || "",
+            "Comment URL": `https://www.youtube.com/watch?v=${loadedVideoId}&lc=${c.id}`,
+        }));
+        const csv = generateCSV(rows, headers);
+        downloadCsv(csv, `giveaway-entries-${loadedVideoId || "youtube"}.csv`);
+    };
 
     useEffect(() => {
         return () => {
@@ -363,10 +381,21 @@ export default function CommentPicker() {
                                 <span className="mx-2 opacity-50">|</span>
                                 <span className="font-bold text-emerald-700">{filteredComments.length}</span> qualified entries.
                             </div>
-                            <Button onClick={pickWinner} isLoading={loading} disabled={loading || filteredComments.length === 0} variant="primary">
-                                <FaTrophy className="mr-2" />
-                                Pick a Winner
-                            </Button>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={handleDownloadEntriesCsv}
+                                    disabled={filteredComments.length === 0}
+                                    className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-xs font-bold text-blue-800 hover:bg-blue-100/60 transition-colors disabled:opacity-50"
+                                >
+                                    <FaDownload className="w-3.5 h-3.5" />
+                                    Export Entries CSV
+                                </button>
+                                <Button onClick={pickWinner} isLoading={loading} disabled={loading || filteredComments.length === 0} variant="primary">
+                                    <FaTrophy className="mr-2" />
+                                    Pick a Winner
+                                </Button>
+                            </div>
                         </div>
                         <p className="text-sm text-blue-700">The draw uses the currently loaded qualified entries. This tool loads up to 2,000 public top-level comments from the YouTube Data API and does not verify subscriptions.</p>
                     </div>
@@ -423,12 +452,17 @@ export default function CommentPicker() {
                             </div>
 
                             {loadedVideoId && (
-                                <div className="mt-8">
+                                <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                                    <CopyButton
+                                        text={`🎉 Giveaway Winner (${filteredComments.length} qualified entries):\n• Winner: ${winner.authorDisplayName}\n• Comment: "${winner.text}"\n• Proof Link: https://www.youtube.com/watch?v=${loadedVideoId}&lc=${winner.id}\nPicked fairly with YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-comment-picker`}
+                                        variant="button"
+                                        label="Copy Winner Proof"
+                                    />
                                     <a
                                         href={`https://www.youtube.com/watch?v=${encodeURIComponent(loadedVideoId)}&lc=${encodeURIComponent(winner.id)}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-purple-500/20 border border-purple-300 bg-white text-purple-700 hover:bg-purple-50 hover:border-purple-500 px-6 py-3 text-base"
+                                        className="inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-purple-500/20 border border-purple-300 bg-white text-purple-700 hover:bg-purple-50 hover:border-purple-500 px-6 py-2.5 text-sm"
                                     >
                                         View Comment on YouTube
                                     </a>

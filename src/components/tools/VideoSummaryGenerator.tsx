@@ -35,9 +35,9 @@ import {
 type FrameworkType = "executive" | "study" | "seo-article" | "shorts-script";
 
 const SUMMARY_PRESETS = [
-  { label: "🎬 Tech Video", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" },
-  { label: "🌍 Nature 8K HDR", url: "https://www.youtube.com/watch?v=LXb3EKWsInQ" },
-  { label: "⚡ Dev Demo", url: "https://www.youtube.com/watch?v=M7lc1UVf-VE" },
+  { label: "⚡ Dev Web Guide", url: "https://www.youtube.com/watch?v=M7lc1UVf-VE" },
+  { label: "🐍 Python Course", url: "https://www.youtube.com/watch?v=kqtD5dpn9C8" },
+  { label: "🎥 First YouTube Video", url: "https://www.youtube.com/watch?v=jNQXAC9IVRw" },
 ];
 
 function VideoSummarySearchSync({
@@ -68,7 +68,7 @@ function VideoSummarySearchSync({
 }
 
 export default function VideoSummaryGenerator() {
-  const [videoUrl, setVideoUrl] = useState<string>("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  const [videoUrl, setVideoUrl] = useState<string>("https://www.youtube.com/watch?v=M7lc1UVf-VE");
   const [customTranscript, setCustomTranscript] = useState<string>("");
   const [activeFramework, setActiveFramework] = useState<FrameworkType>("executive");
   const [includeTimestamps, setIncludeTimestamps] = useState<boolean>(true);
@@ -77,6 +77,7 @@ export default function VideoSummaryGenerator() {
   const [showCustomTranscript, setShowCustomTranscript] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
+  const [fallbackNote, setFallbackNote] = useState<string>("");
   const [generatedSummary, setGeneratedSummary] = useState<string>("");
   const [resolvedMeta, setResolvedMeta] = useState<{ title: string; channel: string } | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
@@ -150,6 +151,7 @@ TRANSCRIPT:
 
   const handleGenerateSummary = async () => {
     setError("");
+    setFallbackNote("");
     const videoId = extractVideoId(videoUrl);
     if (!customTranscript.trim() && !videoId) {
       setError("Enter a valid YouTube URL (or paste custom transcript text below) to generate a summary.");
@@ -175,20 +177,34 @@ TRANSCRIPT:
           body: JSON.stringify({ url: videoUrl.trim(), videoId }),
         });
         const txData = await txResp.json().catch(() => null);
-        if (!txResp.ok || !txData || txData.error) {
+        const resolvedTitle =
+          txData && typeof txData.title === "string" ? txData.title.trim() : "";
+
+        if (!txData || (!txResp.ok && !resolvedTitle)) {
           setError(
             (txData && typeof txData.error === "string" && txData.error.trim()) ||
-              "Could not load metadata/transcript for this YouTube video.",
+              "Could not load metadata or transcript for this YouTube video.",
           );
           return;
         }
-        videoTitle = txData.title || videoTitle;
-        channelTitle = txData.channel || channelTitle;
+
+        videoTitle = resolvedTitle || videoTitle;
+        channelTitle =
+          txData && typeof txData.channel === "string" && txData.channel.trim()
+            ? txData.channel.trim()
+            : channelTitle;
         transcriptText = Array.isArray(txData.lines)
           ? txData.lines
               .map((l: { start?: string; text?: string }) => `[${l.start || "0:00"}] ${l.text || ""}`)
               .join("\n")
           : "";
+
+        if (!transcriptText) {
+          setShowCustomTranscript(true);
+          setFallbackNote(
+            "Public captions were not exposed for this video, so AI generated this brief from the video's title and channel metadata. Paste spoken transcript lines below anytime for quote-exact synthesis.",
+          );
+        }
       }
 
       setResolvedMeta({ title: videoTitle, channel: channelTitle });
@@ -244,7 +260,7 @@ TRANSCRIPT:
 
   return (
     <ToolPageLayout
-      title="YouTube Video Summary Generator (Free AI Notes & Scripts 2026)"
+      title="YouTube Video Summary Generator (Free AI Notes & Scripts 2027)"
       slug="youtube-video-summary-generator"
       description="Summarize any YouTube video into executive notes, study guides, SEO articles, and viral Shorts scripts with AI for free."
     >
@@ -455,6 +471,12 @@ TRANSCRIPT:
             <FaMagic className="mr-2" />
             {loading ? "Analyzing & Summarizing Video..." : "Generate AI Video Summary"}
           </Button>
+
+          {fallbackNote && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900" role="status">
+              {fallbackNote}
+            </div>
+          )}
 
           {error && (
             <ErrorNotice message={error} onRetry={() => void handleGenerateSummary()} />

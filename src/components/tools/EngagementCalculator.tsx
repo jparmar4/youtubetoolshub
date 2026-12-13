@@ -3,12 +3,21 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import CopyButton from "@/components/ui/CopyButton";
+import PresetPills from "@/components/ui/PresetPills";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
+import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 import { FaChartBar } from "react-icons/fa";
 import { calculateEngagementRate, formatNumber } from "@/lib/utils";
 import { parseCalculatorInput } from "@/lib/calculator-input";
 import { saveHistory } from "@/lib/history";
+
+const ENGAGEMENT_PRESETS = [
+    { label: "🚀 High-CTR Tutorial", views: "50000", likes: "3100", comments: "240", shares: "85" },
+    { label: "📱 Viral Short", views: "250000", likes: "14500", comments: "410", shares: "620" },
+    { label: "🎬 Steady Vlog", views: "18000", likes: "720", comments: "68", shares: "12" },
+];
 
 
 export default function EngagementCalculator() {
@@ -16,6 +25,7 @@ export default function EngagementCalculator() {
     const [likes, setLikes] = useState("");
     const [comments, setComments] = useState("");
     const [shares, setShares] = useState("");
+    const [activePreset, setActivePreset] = useState<string | null>(null);
     const [result, setResult] = useState<{
         rate: number;
         rating: string;
@@ -27,11 +37,11 @@ export default function EngagementCalculator() {
 
     const [error, setError] = useState("");
 
-    const handleCalculate = () => {
-        const viewsNum = parseCalculatorInput(views);
-        const likesNum = parseCalculatorInput(likes);
-        const commentsNum = parseCalculatorInput(comments);
-        const sharesNum = parseCalculatorInput(shares);
+    const computeAndStore = (viewsRaw: string, likesRaw: string, commentsRaw: string, sharesRaw: string) => {
+        const viewsNum = parseCalculatorInput(viewsRaw);
+        const likesNum = parseCalculatorInput(likesRaw);
+        const commentsNum = parseCalculatorInput(commentsRaw);
+        const sharesNum = parseCalculatorInput(sharesRaw);
 
         if (!Number.isFinite(viewsNum) || viewsNum <= 0) {
             setError("Enter a valid view count greater than zero");
@@ -72,6 +82,10 @@ export default function EngagementCalculator() {
         });
     };
 
+    const handleCalculate = () => {
+        computeAndStore(views, likes, comments, shares);
+    };
+
     const getRatingColor = (rating: string) => {
         switch (rating) {
             case "Excellent":
@@ -94,6 +108,26 @@ export default function EngagementCalculator() {
             description="Calculate your video's engagement rate and compare to benchmarks"
         >
             <div className="space-y-6">
+                <PresetPills
+                    label="Try sample video engagement"
+                    options={ENGAGEMENT_PRESETS.map((p, idx) => ({
+                        id: `preset-${idx}`,
+                        label: p.label.replace(/^\S+\s/, ""),
+                        icon: p.label.match(/^\S+/)?.[0],
+                    }))}
+                    activeId={activePreset}
+                    onSelect={(id) => {
+                        const preset = ENGAGEMENT_PRESETS[Number(id.replace("preset-", ""))];
+                        if (!preset) return;
+                        setActivePreset(id);
+                        setViews(preset.views);
+                        setLikes(preset.likes);
+                        setComments(preset.comments);
+                        setShares(preset.shares);
+                        computeAndStore(preset.views, preset.likes, preset.comments, preset.shares);
+                    }}
+                />
+
                 {/* Input Section */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <Input
@@ -177,16 +211,41 @@ export default function EngagementCalculator() {
                         </div>
 
                         {/* Benchmarks */}
-                        <div className="mt-6 bg-slate-50 rounded-xl p-4 border border-slate-100">
-                            <h4 className="font-medium text-slate-900 mb-2">
-                                Engagement Benchmarks
-                            </h4>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                                <div><span className="text-red-600 font-medium">&lt; 2%</span> Needs Work</div>
-                                <div><span className="text-yellow-600 font-medium">2-5%</span> Average</div>
-                                <div><span className="text-blue-600 font-medium">5-10%</span> Good</div>
-                                <div><span className="text-green-600 font-medium">10%+</span> Excellent</div>
+                        <div className="mt-6 bg-slate-50 rounded-xl p-4 border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <h4 className="font-medium text-slate-900 mb-2">
+                                    Engagement Benchmarks
+                                </h4>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                                    <div><span className="text-red-600 font-medium">&lt; 2%</span> Needs Work</div>
+                                    <div><span className="text-yellow-600 font-medium">2-5%</span> Average</div>
+                                    <div><span className="text-blue-600 font-medium">5-10%</span> Good</div>
+                                    <div><span className="text-green-600 font-medium">10%+</span> Excellent</div>
+                                </div>
                             </div>
+                            <CopyButton
+                                text={`YouTube Engagement Audit\n• Views: ${result.views.toLocaleString()}\n• Likes: ${result.likes.toLocaleString()} | Comments: ${result.comments.toLocaleString()} | Shares: ${result.shares.toLocaleString()}\n• Engagement Rate: ${result.rate.toFixed(2)}% (${result.rating})\nCalculated at https://www.youtubetoolshub.com/tools/youtube-engagement-rate-calculator`}
+                                variant="button"
+                                label="Copy Report"
+                            />
+                        </div>
+
+                        <div className="mt-6">
+                            <WorkflowBridgeCard
+                                subtitle={`Turn ${result.rate.toFixed(2)}% engagement (${result.rating}) into sponsorship pricing and breakout benchmarks:`}
+                                actions={[
+                                    {
+                                        href: `/tools/youtube-sponsorship-calculator?views=${result.views}`,
+                                        label: "Price Brand Deal Sponsorships",
+                                        description: `Pre-fills ${result.views.toLocaleString()} views to calculate 60s mid-roll sponsor rates.`,
+                                    },
+                                    {
+                                        href: `/tools/youtube-outlier-calculator`,
+                                        label: "Check Video Outlier Score",
+                                        description: "Compare this video's reach against your channel's 10-video baseline median.",
+                                    },
+                                ]}
+                            />
                         </div>
                     </div>
                 )}

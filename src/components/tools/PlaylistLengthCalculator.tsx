@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import CopyButton from "@/components/ui/CopyButton";
 import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
+import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 import { FaSpinner, FaListUl, FaPlayCircle, FaForward } from "react-icons/fa";
 
 import Image from "next/image";
@@ -288,33 +290,40 @@ export default function PlaylistLengthCalculator() {
                     <div className="animate-fade-in space-y-6">
                         {/* Playlist Info */}
                         <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-                            <div className="flex gap-4 items-center">
-                                <div className="relative w-24 h-16 sm:w-32 sm:h-20 shrink-0 rounded-lg overflow-hidden bg-slate-200">
-                                    {
-                                        isAllowedThumbUrl(result.playlistInfo.thumbnail) && !thumbError ? (
-                                            <Image
-                                                src={result.playlistInfo.thumbnail}
-                                                alt={`${result.playlistInfo.title} YouTube playlist thumbnail preview`}
-                                                fill
-                                                sizes="(max-width: 640px) 96px, 128px"
-                                                className="object-cover"
-                                                onError={() => setThumbError(true)}
-                                            />
-                                        ) : (
-                                            <div className="w-full h-full flex items-center justify-center text-slate-400">
-                                                <FaPlayCircle className="w-8 h-8" />
-                                            </div>
-                                        )
-                                    }
-                                </div>
-                                <div>
-                                    <h2 className="text-lg font-bold text-slate-900 line-clamp-1">
-                                        {result.playlistInfo.title}
-                                    </h2>
-                                    <div className="text-sm text-slate-600">
-                                        by {result.playlistInfo.channelTitle || "YouTube Creator"} • {result.videoCount} videos
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div className="flex gap-4 items-center min-w-0">
+                                    <div className="relative w-24 h-16 sm:w-32 sm:h-20 shrink-0 rounded-lg overflow-hidden bg-slate-200">
+                                        {
+                                            isAllowedThumbUrl(result.playlistInfo.thumbnail) && !thumbError ? (
+                                                <Image
+                                                    src={result.playlistInfo.thumbnail}
+                                                    alt={`${result.playlistInfo.title} YouTube playlist thumbnail preview`}
+                                                    fill
+                                                    sizes="(max-width: 640px) 96px, 128px"
+                                                    className="object-cover"
+                                                    onError={() => setThumbError(true)}
+                                                />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center text-slate-400">
+                                                    <FaPlayCircle className="w-8 h-8" />
+                                                </div>
+                                            )
+                                        }
+                                    </div>
+                                    <div className="min-w-0">
+                                        <h2 className="text-lg font-bold text-slate-900 line-clamp-1">
+                                            {result.playlistInfo.title}
+                                        </h2>
+                                        <div className="text-sm text-slate-600">
+                                            by {result.playlistInfo.channelTitle || "YouTube Creator"} • {result.videoCount} videos
+                                        </div>
                                     </div>
                                 </div>
+                                <CopyButton
+                                    text={`YouTube Playlist: ${result.playlistInfo.title}\n• Videos: ${result.videoCount} (Avg ${formatFullDuration(result.averageSeconds)})\n• 1.00x: ${formatFullDuration(result.totalSeconds)}\n• 1.25x: ${formatConcise(Math.round(result.totalSeconds / 1.25))}\n• 1.50x: ${formatConcise(Math.round(result.totalSeconds / 1.5))}\n• 2.00x: ${formatConcise(Math.round(result.totalSeconds / 2))}\nCalculated at https://www.youtubetoolshub.com/tools/youtube-playlist-length-calculator`}
+                                    variant="button"
+                                    label="Copy Watch Plan"
+                                />
                             </div>
                         </div>
 
@@ -351,6 +360,22 @@ export default function PlaylistLengthCalculator() {
                                 );
                             })}
                         </div>
+
+                        <WorkflowBridgeCard
+                            subtitle="Turn playlist binge duration into YPP watch hours or study transcripts."
+                            actions={[
+                                {
+                                    href: "/tools/youtube-watch-hours-calculator",
+                                    label: "Estimate YPP 4,000 Watch Hours",
+                                    description: "Calculate how many views this playlist length needs to unlock YouTube Partner Program.",
+                                },
+                                {
+                                    href: "/tools/youtube-transcript-downloader",
+                                    label: "Extract Lecture Transcripts",
+                                    description: "Pull searchable subtitles and study chapters from any playlist video.",
+                                },
+                            ]}
+                        />
                     </div>
                 )}
 

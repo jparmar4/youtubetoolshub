@@ -2,8 +2,10 @@ import Link from "next/link";
 import { FaArrowRight, FaChartBar, FaDollarSign, FaLayerGroup } from "react-icons/fa";
 import AdSlot from "@/components/ads/AdSlot";
 import { AdSectionIgnore } from "@/components/ads/AdSectionTarget";
+import SidebarToolFinder from "@/components/tools/SidebarToolFinder";
 import { AD_SLOTS } from "@/lib/adsense";
 import { countryCPMData } from "@/lib/cpm-data";
+import { tools, type ToolCategoryId } from "@/config/tools";
 
 interface HighRpmToolLink {
   slug: string;
@@ -13,32 +15,153 @@ interface HighRpmToolLink {
   badge: string;
 }
 
-const WORKFLOW_STEPS: Array<{ slug: string; step: string; label: string; href: string }> = [
-  {
-    slug: "youtube-earnings-calculator",
-    step: "1",
-    label: "Estimate AdSense RPM",
-    href: "/tools/youtube-earnings-calculator",
-  },
-  {
-    slug: "youtube-llc-vs-s-corp-tax-savings-calculator",
-    step: "2",
-    label: "Compare LLC vs. S-Corp Tax",
-    href: "/tools/youtube-llc-vs-s-corp-tax-savings-calculator",
-  },
-  {
-    slug: "youtube-tax-deduction-calculator",
-    step: "3",
-    label: "Plan Studio Write-Offs",
-    href: "/tools/youtube-tax-deduction-calculator",
-  },
-  {
-    slug: "youtube-sponsorship-calculator",
-    step: "4",
-    label: "Price Brand Sponsorships",
-    href: "/tools/youtube-sponsorship-calculator",
-  },
-];
+interface WorkflowStep {
+  slug: string;
+  step: string;
+  label: string;
+  href: string;
+}
+
+const WORKFLOW_TITLES_BY_CATEGORY: Record<ToolCategoryId, string> = {
+  "thumbnail-media": "Thumbnail & CTR Workflow",
+  "seo-metadata": "Video SEO Packaging Flow",
+  "channel-growth": "Channel Growth & Retention Flow",
+  "analytics-earnings": "Monetization & Tax Pipeline",
+  utilities: "Creator Repurposing Workflow",
+};
+
+const WORKFLOWS_BY_CATEGORY: Record<ToolCategoryId, WorkflowStep[]> = {
+  "thumbnail-media": [
+    {
+      slug: "youtube-thumbnail-downloader",
+      step: "1",
+      label: "Analyze Competitor Thumbs",
+      href: "/tools/youtube-thumbnail-downloader",
+    },
+    {
+      slug: "youtube-ai-thumbnail-generator",
+      step: "2",
+      label: "Generate Thumbnail Concepts",
+      href: "/tools/youtube-ai-thumbnail-generator",
+    },
+    {
+      slug: "youtube-thumbnail-feed-previewer",
+      step: "3",
+      label: "Preview Mobile & Dark Feed",
+      href: "/tools/youtube-thumbnail-feed-previewer",
+    },
+    {
+      slug: "thumbnail-critique",
+      step: "4",
+      label: "Score Readability & CTR",
+      href: "/tools/thumbnail-critique",
+    },
+  ],
+  "seo-metadata": [
+    {
+      slug: "youtube-tag-extractor",
+      step: "1",
+      label: "Extract Top Competitor Tags",
+      href: "/tools/youtube-tag-extractor",
+    },
+    {
+      slug: "youtube-tag-generator",
+      step: "2",
+      label: "Build 500-Char Video Tags",
+      href: "/tools/youtube-tag-generator",
+    },
+    {
+      slug: "youtube-title-generator",
+      step: "3",
+      label: "Draft High-CTR Video Titles",
+      href: "/tools/youtube-title-generator",
+    },
+    {
+      slug: "youtube-title-ab-tester",
+      step: "4",
+      label: "Simulate A/B Title Winners",
+      href: "/tools/youtube-title-ab-tester",
+    },
+  ],
+  "channel-growth": [
+    {
+      slug: "channel-outlier-scanner",
+      step: "1",
+      label: "Scan @Handle Viral Outliers",
+      href: "/tools/channel-outlier-scanner",
+    },
+    {
+      slug: "hook-auditor",
+      step: "2",
+      label: "Audit 30s Opening Hook",
+      href: "/tools/hook-auditor",
+    },
+    {
+      slug: "shorts-series-planner",
+      step: "3",
+      label: "Plan Shorts Watch Series",
+      href: "/tools/shorts-series-planner",
+    },
+    {
+      slug: "youtube-channel-audit",
+      step: "4",
+      label: "Score Channel Workflow",
+      href: "/tools/youtube-channel-audit",
+    },
+  ],
+  "analytics-earnings": [
+    {
+      slug: "youtube-earnings-calculator",
+      step: "1",
+      label: "Estimate AdSense RPM",
+      href: "/tools/youtube-earnings-calculator",
+    },
+    {
+      slug: "youtube-llc-vs-s-corp-tax-savings-calculator",
+      step: "2",
+      label: "Compare LLC vs. S-Corp Tax",
+      href: "/tools/youtube-llc-vs-s-corp-tax-savings-calculator",
+    },
+    {
+      slug: "youtube-tax-deduction-calculator",
+      step: "3",
+      label: "Plan Studio Write-Offs",
+      href: "/tools/youtube-tax-deduction-calculator",
+    },
+    {
+      slug: "youtube-sponsorship-calculator",
+      step: "4",
+      label: "Price Brand Sponsorships",
+      href: "/tools/youtube-sponsorship-calculator",
+    },
+  ],
+  utilities: [
+    {
+      slug: "youtube-transcript-downloader",
+      step: "1",
+      label: "Extract Full Transcript",
+      href: "/tools/youtube-transcript-downloader",
+    },
+    {
+      slug: "youtube-video-summary-generator",
+      step: "2",
+      label: "Summarize Into Notes & Shorts",
+      href: "/tools/youtube-video-summary-generator",
+    },
+    {
+      slug: "youtube-timestamp-generator",
+      step: "3",
+      label: "Build Google Key Chapters",
+      href: "/tools/youtube-timestamp-generator",
+    },
+    {
+      slug: "youtube-loudness-checker",
+      step: "4",
+      label: "Verify -14 LUFS Audio",
+      href: "/tools/youtube-loudness-checker",
+    },
+  ],
+};
 
 const HIGH_RPM_TOOLS: HighRpmToolLink[] = [
   {
@@ -91,6 +214,15 @@ export default function HighRpmSidebar({
     0,
     4,
   );
+  const activeTool = currentSlug ? tools.find((t) => t.slug === currentSlug) : undefined;
+  const activeCategory: ToolCategoryId = activeTool?.primaryCategory ?? "analytics-earnings";
+  const workflowSteps = WORKFLOWS_BY_CATEGORY[activeCategory];
+  const workflowHeading = WORKFLOW_TITLES_BY_CATEGORY[activeCategory];
+  const finderTools = tools.map((t) => ({
+    slug: t.slug,
+    name: t.name,
+    shortDescription: t.shortDescription,
+  }));
 
   return (
     <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
@@ -104,6 +236,10 @@ export default function HighRpmSidebar({
       />
 
       <AdSectionIgnore>
+        <div className="mb-6">
+          <SidebarToolFinder tools={finderTools} currentSlug={currentSlug} />
+        </div>
+
         <div className="card-3d rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -178,13 +314,13 @@ export default function HighRpmSidebar({
                 Next-Step Pipeline
               </span>
               <h2 className="text-sm font-black text-slate-900 font-outfit leading-tight">
-                Continue Your Creator Workflow
+                {workflowHeading}
               </h2>
             </div>
           </div>
 
           <ol className="space-y-2">
-            {WORKFLOW_STEPS.map((item) => {
+            {workflowSteps.map((item) => {
               const isCurrent = item.slug === currentSlug;
               return (
                 <li key={item.slug}>

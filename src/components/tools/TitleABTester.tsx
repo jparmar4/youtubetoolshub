@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import CopyButton from "@/components/ui/CopyButton";
 import PresetPills from "@/components/ui/PresetPills";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
@@ -51,8 +52,8 @@ const AB_TITLE_PRESETS = [
     },
     {
         label: "💰 Investing",
-        titleA: "How to Invest $1,000 in 2026",
-        titleB: "Stop Making This $1,000 Investing Mistake in 2026",
+        titleA: "How to Invest $1,000 in 2027",
+        titleB: "Stop Making This $1,000 Investing Mistake in 2027",
         context: "Young retail investors",
     },
 ];
@@ -330,6 +331,14 @@ export default function TitleABTester() {
                                 <p className="text-blue-100 text-lg max-w-2xl mx-auto">
                                     {result.analysis}
                                 </p>
+                                <div className="mt-5 flex justify-center">
+                                    <CopyButton
+                                        text={result.winner === "B" ? titleB : titleA}
+                                        variant="button"
+                                        label="Copy Winning Title"
+                                        className="bg-white text-indigo-700 hover:bg-blue-50 border-white/80"
+                                    />
+                                </div>
                             </div>
                         </div>
 

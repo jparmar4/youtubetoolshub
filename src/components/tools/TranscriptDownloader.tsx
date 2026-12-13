@@ -45,11 +45,11 @@ const SAMPLE_TRANSCRIPTS: Record<
   }
 > = {
   demo: {
-    title: "How to Master YouTube SEO & Rank #1 in Search (2026 Strategy)",
+    title: "How to Master YouTube SEO & Rank #1 in Search (2027 Strategy)",
     channel: "Creator Growth Blueprint",
     duration: "12:45",
     lines: [
-      { start: "0:00", seconds: 0, text: "If you want to master YouTube SEO in 2026 and rank your videos number one in search, you need to understand how the neural algorithm actually evaluates content." },
+      { start: "0:00", seconds: 0, text: "If you want to master YouTube SEO in 2027 and rank your videos number one in search, you need to understand how the neural algorithm actually evaluates content." },
       { start: "0:15", seconds: 15, text: "Most creators think YouTube SEO is just about stuffing 30 keywords into your video tags or repeating your title in the description five times." },
       { start: "0:32", seconds: 32, text: "That strategy died years ago. Today, Google's recommendation network reads your spoken video transcript directly using automated speech recognition." },
       { start: "0:48", seconds: 48, text: "When you pronounce high-intent keywords and semantic entities in the first 30 seconds of your video, YouTube maps your spoken audio into its knowledge graph." },
@@ -84,7 +84,8 @@ const STOP_WORDS = new Set([
 
 const TRANSCRIPT_PRESETS = [
   { label: "🎥 First YouTube Video (CC)", url: "https://www.youtube.com/watch?v=jNQXAC9IVRw" },
-  { label: "🎵 Classic Music Video (CC)", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" },
+  { label: "💻 Dev Player Guide (CC)", url: "https://www.youtube.com/watch?v=M7lc1UVf-VE" },
+  { label: "🐍 Python Course (CC)", url: "https://www.youtube.com/watch?v=kqtD5dpn9C8" },
   { label: "⚡ Instant SEO Demo", url: "https://www.youtube.com/watch?v=jNQXAC9IVRw&demo=true" },
 ];
 
@@ -117,11 +118,13 @@ export default function TranscriptDownloader() {
     availableLanguages?: CaptionLanguageOption[];
   } | null>(null);
 
-  // Repurposing Engine State
+  // Repurposing & Paste Text State
   const [repurposeTab, setRepurposeTab] = useState<"chapters" | "article" | "hooks">("chapters");
   const [chaptersCopied, setChaptersCopied] = useState(false);
   const [articleCopied, setArticleCopied] = useState(false);
   const [copiedHookId, setCopiedHookId] = useState<number | null>(null);
+  const [pasteMode, setPasteMode] = useState(false);
+  const [pastedRawText, setPastedRawText] = useState("");
 
   const { downloadText, downloadCsv } = useExport();
 
@@ -246,8 +249,48 @@ export default function TranscriptDownloader() {
   const loadDemo = () => {
     const demoUrl = "https://www.youtube.com/watch?v=jNQXAC9IVRw&demo=true";
     setUrl(demoUrl);
-    setActivePreset("preset-2");
+    setActivePreset("preset-3");
     void handleExtract(demoUrl);
+  };
+
+  const handleLoadPastedTranscript = () => {
+    setError("");
+    const raw = pastedRawText.trim();
+    if (!raw) {
+      setError("Paste transcript lines or a video script before parsing.");
+      return;
+    }
+
+    const rawChunks = raw
+      .split(/\r?\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    const parsedLines: TranscriptLine[] = rawChunks.map((chunk, idx) => {
+      const tsMatch = chunk.match(/^\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s*[-–|:]?\s*(.+)$/);
+      if (tsMatch) {
+        const parts = tsMatch[1].split(":").map((p) => Number.parseInt(p, 10) || 0);
+        const seconds =
+          parts.length === 3
+            ? parts[0] * 3600 + parts[1] * 60 + parts[2]
+            : parts[0] * 60 + parts[1];
+        return { start: tsMatch[1], seconds, text: tsMatch[2].trim() };
+      }
+      const seconds = idx * 8;
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return { start: `${m}:${String(s).padStart(2, "0")}`, seconds, text: chunk };
+    });
+
+    setVideoData({
+      videoId: "custom-pasted",
+      title: "Pasted Transcript & Script Analysis",
+      channel: "Custom Input",
+      duration: parsedLines[parsedLines.length - 1]?.start || "0:00",
+      lines: parsedLines,
+      source: "demo",
+      notice: "Analyzed locally in your browser from pasted transcript text.",
+    });
   };
 
   // Full plain text
@@ -522,13 +565,22 @@ ${sec3Text || sec2Text || sec1Text}
               Extract Video Transcript & Subtitles
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={loadDemo}
-            className="text-xs sm:text-sm font-semibold text-purple-600 hover:text-purple-700 underline underline-offset-4 flex items-center gap-1.5 cursor-pointer"
-          >
-            <FaPlay className="w-3 h-3" /> Load Sample Video
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPasteMode((prev) => !prev)}
+              className="text-xs sm:text-sm font-semibold text-slate-700 hover:text-purple-700 underline underline-offset-4 cursor-pointer"
+            >
+              {pasteMode ? "Hide Paste Text" : "Paste Raw Transcript"}
+            </button>
+            <button
+              type="button"
+              onClick={loadDemo}
+              className="text-xs sm:text-sm font-semibold text-purple-600 hover:text-purple-700 underline underline-offset-4 flex items-center gap-1.5 cursor-pointer"
+            >
+              <FaPlay className="w-3 h-3" /> Load Sample Video
+            </button>
+          </div>
         </div>
 
         <p className="text-sm text-slate-600 mb-4">
@@ -572,7 +624,7 @@ ${sec3Text || sec2Text || sec1Text}
                 setUrl(e.target.value);
                 setActivePreset(null);
               }}
-              placeholder="e.g. https://www.youtube.com/watch?v=dQw4w9WgXcQ or dQw4w9WgXcQ"
+              placeholder="e.g. https://www.youtube.com/watch?v=M7lc1UVf-VE or M7lc1UVf-VE"
               className="w-full text-base"
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
@@ -600,6 +652,30 @@ ${sec3Text || sec2Text || sec1Text}
             )}
           </Button>
         </form>
+
+        {pasteMode && (
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <label htmlFor="paste-transcript-box" className="block text-xs font-bold text-slate-700">
+              Paste Spoken Transcript or Script Text (Optional Fallback)
+            </label>
+            <textarea
+              id="paste-transcript-box"
+              rows={4}
+              value={pastedRawText}
+              onChange={(e) => setPastedRawText(e.target.value)}
+              placeholder="Paste lines from YouTube 'Show transcript' (with or without timestamps like 0:15) to run Keyword Salience, SRT export, Chapters & Blog Repurposing..."
+              className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleLoadPastedTranscript}
+              className="text-xs"
+            >
+              Analyze Pasted Transcript
+            </Button>
+          </div>
+        )}
 
         {error && (
           <ErrorNotice message={error} title="Extraction Notice" className="mt-4" />

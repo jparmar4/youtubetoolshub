@@ -1,13 +1,48 @@
 "use client";
 
 import { useState } from "react";
-import { FaBookmark, FaCheckCircle, FaClipboardCheck, FaShareAlt } from "react-icons/fa";
+import { FaBookmark, FaCheckCircle, FaClipboardCheck, FaDownload, FaShareAlt, FaUndo } from "react-icons/fa";
 import ShareModal from "@/components/ui/ShareModal";
 import CopyButton from "@/components/ui/CopyButton";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
+import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
+import { useExport } from "@/hooks/useExport";
 import { toast } from "@/components/ui/Toast";
 import { saveHistory } from "@/lib/history";
 import { siteConfig } from "@/config/site";
+
+const ITEM_TOOL_ACTIONS: Record<string, { href: string; label: string; description: string }> = {
+    "channel-promise": {
+        href: "/tools/channel-outlier-scanner",
+        label: "Scan Channel Outliers",
+        description: "See which recent topics outperformed your channel baseline by 2x or more.",
+    },
+    "thumbnail-system": {
+        href: "/tools/youtube-thumbnail-feed-previewer",
+        label: "Preview Mobile Thumbnails",
+        description: "Test thumbnail readability side-by-side in dark mode and mobile feeds.",
+    },
+    "title-quality": {
+        href: "/tools/youtube-title-ab-tester",
+        label: "A/B Test Title Hooks",
+        description: "Compare title variants for CTR clarity before publishing.",
+    },
+    "publishing-rhythm": {
+        href: "/tools/youtube-content-calendar-generator",
+        label: "Build Upload Calendar",
+        description: "Plan a sustainable weekly upload cadence tailored to your niche.",
+    },
+    "retention-review": {
+        href: "/tools/hook-auditor",
+        label: "Audit 30-Second Intro Hooks",
+        description: "Spot early fluff phrases and sharpen your first 30 seconds.",
+    },
+    "comment-learning": {
+        href: "/tools/youtube-comment-picker",
+        label: "Filter & Engage Comments",
+        description: "Inspect audience feedback and run community giveaways.",
+    },
+};
 
 interface ChecklistItem {
     id: string;
@@ -37,6 +72,37 @@ export default function ChannelAudit() {
     const [score, setScore] = useState<number | null>(null);
     const [saved, setSaved] = useState(false);
     const [showShareModal, setShowShareModal] = useState(false);
+    const { downloadText } = useExport();
+
+    const applyStarterPreset = () => {
+        setChannelLabel("@DemoCreator");
+        setSelected(["channel-promise", "title-quality", "publishing-rhythm"]);
+        setScore(null);
+        setSaved(false);
+    };
+
+    const resetChecklist = () => {
+        setSelected([]);
+        setScore(null);
+        setSaved(false);
+    };
+
+    const handleDownloadPlan = () => {
+        if (score === null) return;
+        const lines = [
+            `YouTube Channel Workflow Self-Audit${channelLabel.trim() ? ` (${channelLabel.trim()})` : ""}`,
+            `Score: ${score}/100`,
+            `Summary: ${getSummary(score)}`,
+            "",
+            "Priority Next Improvements:",
+            ...(recommendations.length > 0
+                ? recommendations.map((item, idx) => `${idx + 1}. ${item.title}: ${item.description}`)
+                : ["All checklist items covered."]),
+            "",
+            `Generated via ${siteConfig.url}/tools/youtube-channel-audit`,
+        ];
+        downloadText(lines.join("\n"), "youtube-channel-audit-plan.txt");
+    };
 
     const toggleItem = (id: string) => {
         setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
@@ -135,7 +201,14 @@ export default function ChannelAudit() {
                 })}
             </div>
 
-            <div className="flex justify-center">
+            <div className="flex flex-wrap items-center justify-center gap-3">
+                <button
+                    type="button"
+                    onClick={applyStarterPreset}
+                    className="cursor-pointer inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                    Load Starter Sample
+                </button>
                 <button
                     type="button"
                     onClick={() => void runAudit()}
@@ -144,6 +217,16 @@ export default function ChannelAudit() {
                     <FaClipboardCheck />
                     Review Checklist
                 </button>
+                {selected.length > 0 && (
+                    <button
+                        type="button"
+                        onClick={resetChecklist}
+                        className="cursor-pointer inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                    >
+                        <FaUndo className="w-3.5 h-3.5" />
+                        Reset
+                    </button>
+                )}
             </div>
 
 
@@ -165,6 +248,14 @@ export default function ChannelAudit() {
                                 {saved ? "Saved to History" : "Save"}
                             </button>
                             <CopyButton text={shareText} variant="button" label="Copy Summary" />
+                            <button
+                                type="button"
+                                onClick={handleDownloadPlan}
+                                className="cursor-pointer inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                                <FaDownload className="w-3.5 h-3.5" />
+                                Export Plan
+                            </button>
                             <button
                                 type="button"
                                 onClick={() => setShowShareModal(true)}
@@ -192,6 +283,13 @@ export default function ChannelAudit() {
                     ) : (
                         <p className="rounded-lg bg-green-50 p-4 text-sm text-green-800">All checklist items are covered. Choose one measurable experiment for your next upload batch.</p>
                     )}
+
+                    <WorkflowBridgeCard
+                        subtitle="Use these focused free tools to execute your highest-priority improvements next:"
+                        actions={(recommendations.length > 0 ? recommendations.slice(0, 3) : checklist.slice(0, 2))
+                            .map((item) => ITEM_TOOL_ACTIONS[item.id])
+                            .filter(Boolean)}
+                    />
                 </div>
             )}
 
