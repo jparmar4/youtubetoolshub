@@ -2,17 +2,37 @@ import mysql, { RowDataPacket } from "mysql2/promise";
 
 let pool: mysql.Pool | null = null;
 
+function normalizeMysqlHost(rawHost: string): string {
+    const trimmed = rawHost.trim().toLowerCase();
+    // Node 20 resolves "localhost" to IPv6 "::1" first, which Hostinger MariaDB denies.
+    if (trimmed === "localhost" || trimmed === "::1" || trimmed === "[::1]") {
+        return "127.0.0.1";
+    }
+    return rawHost.trim();
+}
+
 export function getPool(): mysql.Pool {
     if (!pool) {
         const connectionUrl = process.env.MYSQL_URL || process.env.DATABASE_URL;
-        const host = process.env.MYSQL_HOST || process.env.DB_HOST;
+        const rawHost = process.env.MYSQL_HOST || process.env.DB_HOST;
+        const host = rawHost ? normalizeMysqlHost(rawHost) : rawHost;
         const user = process.env.MYSQL_USER || process.env.DB_USER;
         const password = process.env.MYSQL_PASSWORD || process.env.DB_PASSWORD;
         const database = process.env.MYSQL_DATABASE || process.env.DB_NAME;
         const port = Number(process.env.MYSQL_PORT || process.env.DB_PORT || 3306);
 
         if (connectionUrl && connectionUrl.startsWith("mysql://")) {
-            pool = mysql.createPool(connectionUrl);
+            let resolvedUrl = connectionUrl;
+            try {
+                const parsed = new URL(connectionUrl);
+                if (parsed.hostname) {
+                    parsed.hostname = normalizeMysqlHost(parsed.hostname);
+                    resolvedUrl = parsed.toString();
+                }
+            } catch {
+                // Keep raw connection string if URL parsing fails
+            }
+            pool = mysql.createPool(resolvedUrl);
         } else if (host && user && password && database) {
             pool = mysql.createPool({
                 host,
@@ -37,7 +57,12 @@ export function getPool(): mysql.Pool {
         if (underlyingPool?.on) {
             underlyingPool.on("error", (err) => {
                 console.error("MySQL connection pool error:", err);
-                if (err?.code === "PROTOCOL_CONNECTION_LOST" || err?.code === "ECONNRESET") {
+                if (
+                    err?.code === "PROTOCOL_CONNECTION_LOST" ||
+                    err?.code === "ECONNRESET" ||
+                    err?.code === "ER_ACCESS_DENIED_ERROR" ||
+                    err?.code === "ECONNREFUSED"
+                ) {
                     pool = null;
                 }
             });
