@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { db } from "@/lib/db";
-import { planIdToCanonical } from "@/lib/razorpay-plans";
+import { planIdToCanonical, USD_PRO_PLANS, type RazorpayPlanKey } from "@/lib/razorpay-plans";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +84,39 @@ export async function POST(req: NextRequest) {
                 `;
 
                 console.log(`[Razorpay Webhook] Renewed subscription for ${userEmail} until ${endDate}`);
+            }
+        } else if (event === "payment.captured") {
+            const payment = payload?.payment?.entity;
+            const userEmail = String(payment?.notes?.user_email ?? "").trim().toLowerCase();
+            const planKey = payment?.notes?.plan_type as RazorpayPlanKey | undefined;
+            const billingMode = payment?.notes?.billing_mode;
+            const paymentCurrency = String(payment?.currency ?? "").toUpperCase();
+            const paymentAmount = Number(payment?.amount);
+
+            if (
+                billingMode === "usd_order" &&
+                userEmail &&
+                planKey &&
+                Object.hasOwn(USD_PRO_PLANS, planKey)
+            ) {
+                const usdPlan = USD_PRO_PLANS[planKey];
+                if (paymentCurrency === usdPlan.currency && paymentAmount === usdPlan.amountCents) {
+                    const startDate = new Date();
+                    const endDate = new Date(
+                        startDate.getTime() + usdPlan.durationDays * 24 * 60 * 60 * 1000,
+                    );
+                    await db.sql`
+                        INSERT INTO subscriptions (user_email, plan, status, start_date, end_date, payment_id)
+                        VALUES (${userEmail}, ${usdPlan.canonicalPlan}, 'active', ${startDate}, ${endDate}, ${payment?.id || null})
+                        ON DUPLICATE KEY UPDATE
+                            plan = VALUES(plan),
+                            status = 'active',
+                            start_date = VALUES(start_date),
+                            end_date = VALUES(end_date),
+                            payment_id = COALESCE(VALUES(payment_id), subscriptions.payment_id);
+                    `;
+                    console.log(`[Razorpay Webhook] Activated USD order Pro for ${userEmail}`);
+                }
             }
         } else if (event === "subscription.cancelled" || event === "subscription.halted") {
             const subscription = payload?.subscription?.entity;

@@ -110,7 +110,7 @@ export default function LimitReachedModal({ isOpen, onClose, toolSlug }: LimitRe
                         className="flex items-center justify-center gap-2 w-full py-3 px-6 bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white font-bold rounded-xl hover:from-purple-700 hover:to-fuchsia-700 transition-all shadow-lg shadow-purple-500/20"
                     >
                         <FaCrown />
-                        Upgrade to Pro — $6/mo (₹499/mo)
+                        Upgrade to Pro — $6/mo
                     </Link>
                     <button
                         type="button"

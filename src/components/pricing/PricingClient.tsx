@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { FaCheck, FaTimes, FaCrown, FaRocket, FaInfinity } from "react-icons/fa";
+import { FaCheck, FaTimes, FaCrown, FaRocket, FaInfinity, FaGlobe, FaShieldAlt } from "react-icons/fa";
 import PaymentButton from "@/components/payment/PaymentButton";
 import { toolMeta } from "@/config/tool-meta";
 import { AI_CREDIT_TOOL_SLUGS, AI_FREE_DAILY_CREDITS } from "@/lib/usage";
@@ -14,7 +14,6 @@ const FREE_BROWSER_TOOLS_COUNT = Math.max(0, toolMeta.length - AI_TOOLS_COUNT);
 const plans = [
     {
         name: "Free",
-        priceINR: "₹0",
         priceUSD: "$0",
         period: "forever",
         description: "Perfect for trying out our tools",
@@ -36,10 +35,8 @@ const plans = [
     },
     {
         name: "Pro",
-        priceINR: "₹499",
         priceUSD: "$6",
         period: "/month",
-        yearlyPriceINR: "₹4,999",
         yearlyPriceUSD: "$59",
         description: "For serious content creators",
         icon: FaCrown,
@@ -73,20 +70,6 @@ const comparison = [
 
 export default function PricingClient() {
     const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
-    // Default to USD globally (US, UK, CA, AU, EU & search crawlers); auto-switch to INR for Indian visitors
-    const [currency, setCurrency] = useState<"USD" | "INR">("USD");
-
-    useEffect(() => {
-        try {
-            const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-            if (tz === "Asia/Kolkata" || tz === "Asia/Calcutta") {
-                const id = setTimeout(() => setCurrency("INR"), 0);
-                return () => clearTimeout(id);
-            }
-        } catch {
-            /* keep USD default */
-        }
-    }, []);
 
     return (
         <div className="min-h-screen py-12 bg-slate-50">
@@ -100,7 +83,7 @@ export default function PricingClient() {
                         Start free, upgrade when you need more. No hidden fees, cancel anytime.
                     </p>
 
-                    {/* Billing & Currency Toggles */}
+                    {/* Billing Cycle Toggle + USD Global Badge */}
                     <div className="flex flex-wrap items-center justify-center gap-3">
                         <div className="inline-flex items-center bg-white rounded-xl p-1 shadow-md border border-slate-200/80" role="group" aria-label="Billing cycle">
                             <button
@@ -130,29 +113,9 @@ export default function PricingClient() {
                             </button>
                         </div>
 
-                        <div className="inline-flex items-center bg-white rounded-xl p-1 shadow-md border border-slate-200/80" role="group" aria-label="Display currency">
-                            <button
-                                type="button"
-                                onClick={() => setCurrency("USD")}
-                                aria-pressed={currency === "USD"}
-                                className={`px-3.5 py-2 min-h-11 rounded-lg text-sm font-bold transition-all cursor-pointer ${currency === "USD"
-                                    ? "bg-slate-900 text-white shadow-sm"
-                                    : "text-slate-600 hover:text-slate-900"
-                                    }`}
-                            >
-                                USD ($)
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setCurrency("INR")}
-                                aria-pressed={currency === "INR"}
-                                className={`px-3.5 py-2 min-h-11 rounded-lg text-sm font-bold transition-all cursor-pointer ${currency === "INR"
-                                    ? "bg-slate-900 text-white shadow-sm"
-                                    : "text-slate-600 hover:text-slate-900"
-                                    }`}
-                            >
-                                INR (₹)
-                            </button>
+                        <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 shadow-sm text-xs font-bold text-slate-700">
+                            <FaGlobe className="w-3.5 h-3.5 text-purple-600" aria-hidden="true" />
+                            <span>USD ($) Global Billing · International Cards Accepted</span>
                         </div>
                     </div>
                 </div>
@@ -192,16 +155,10 @@ export default function PricingClient() {
                                     <div className="flex items-baseline gap-1 mt-6">
                                         <span className="text-4xl font-bold">
                                             {plan.isPaid
-                                                ? currency === "USD"
-                                                    ? billingCycle === "yearly"
-                                                        ? plan.yearlyPriceUSD
-                                                        : plan.priceUSD
-                                                    : billingCycle === "yearly"
-                                                        ? plan.yearlyPriceINR
-                                                        : plan.priceINR
-                                                : currency === "USD"
-                                                    ? plan.priceUSD
-                                                    : plan.priceINR}
+                                                ? billingCycle === "yearly"
+                                                    ? plan.yearlyPriceUSD
+                                                    : plan.priceUSD
+                                                : plan.priceUSD}
                                         </span>
                                         <span className="text-white/80 text-lg font-medium">
                                             {plan.isPaid
@@ -210,16 +167,15 @@ export default function PricingClient() {
                                                     : plan.period
                                                 : plan.period}
                                         </span>
+                                        <span className="ml-1.5 text-xs font-extrabold uppercase tracking-wider text-white/80">
+                                            USD
+                                        </span>
                                     </div>
                                     {plan.isPaid && (
-                                        <p className="text-sm text-white/75 mt-2 font-medium">
-                                            {currency === "USD"
-                                                ? billingCycle === "yearly"
-                                                    ? `Approx. ${plan.yearlyPriceINR}/year · Save 17%`
-                                                    : `Billed at ${plan.priceINR}/month via card or UPI`
-                                                : billingCycle === "yearly"
-                                                    ? `Approx. ${plan.yearlyPriceUSD}/year USD · Save 17%`
-                                                    : `Approx. ${plan.priceUSD}/month USD`}
+                                        <p className="text-sm text-white/80 mt-2 font-medium">
+                                            {billingCycle === "yearly"
+                                                ? "Equivalent to $4.92/month USD · Save 17%"
+                                                : "Billed at $6.00 USD/month · International cards accepted"}
                                         </p>
                                     )}
                                     <p className="text-white/90 mt-4 font-medium">{plan.description}</p>
@@ -251,10 +207,16 @@ export default function PricingClient() {
                                     </ul>
 
                                     {plan.isPaid ? (
-                                        <PaymentButton
-                                            plan={billingCycle}
-                                            className="w-full"
-                                        />
+                                        <>
+                                            <PaymentButton
+                                                plan={billingCycle}
+                                                className="w-full"
+                                            />
+                                            <p className="mt-3 text-center text-xs text-slate-500 flex items-center justify-center gap-1.5">
+                                                <FaShieldAlt className="w-3 h-3 text-emerald-600" aria-hidden="true" />
+                                                <span>Secure USD checkout · Visa, Mastercard, Amex &amp; global wallets</span>
+                                            </p>
+                                        </>
                                     ) : (
                                         <Link
                                             href={plan.href}
@@ -326,11 +288,11 @@ export default function PricingClient() {
                         items={[
                             {
                                 question: "What payment methods do you accept?",
-                                answer: "We accept all major credit/debit cards (Visa, Mastercard, Amex), UPI, Paytm, Google Pay, and net banking via Razorpay."
+                                answer: "All prices are shown and billed in US Dollars (USD). We accept international Visa, Mastercard, and American Express credit/debit cards as well as supported digital wallets via Razorpay."
                             },
                             {
                                 question: "What counts as an AI generation?",
-                                answer: "Each time you use one of our AI-powered tools (title generator, description writer, tag generator, etc.), it counts as one generation. Free users get 2 generations per day, plus 1 AI thumbnail image per week.",
+                                answer: `Each time you run an AI-powered tool (title generator, description writer, tag generator, video summary, hook auditor, thumbnail critique, or AI thumbnails), it uses 1 credit. Signed-in free members receive ${AI_FREE_DAILY_CREDITS} shared AI prompt credits every 24 hours across all ${AI_TOOLS_COUNT} AI tools.`,
                             },
                             {
                                 question: "When do my daily limits reset?",

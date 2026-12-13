@@ -4,16 +4,20 @@ import { FaCrown, FaSpinner } from "react-icons/fa";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "@/components/ui/Toast";
 
 interface PaymentButtonProps {
     plan: "monthly" | "yearly";
     className?: string;
 }
 
-// Razorpay type definition
+// Razorpay type definition (supports both USD Subscriptions and USD International Orders)
 interface RazorpayOptions {
     key: string;
-    subscription_id: string;
+    subscription_id?: string;
+    order_id?: string;
+    amount?: number;
+    currency?: string;
     name: string;
     description: string;
     handler: (response: RazorpayResponse) => Promise<void>;
@@ -28,12 +32,14 @@ interface RazorpayOptions {
 
 interface RazorpayResponse {
     razorpay_payment_id: string;
-    razorpay_subscription_id: string;
+    razorpay_subscription_id?: string;
+    razorpay_order_id?: string;
     razorpay_signature: string;
 }
 
 interface RazorpayInstance {
     open: () => void;
+    on?: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
 }
 
 declare global {
@@ -48,6 +54,9 @@ export default function PaymentButton({ plan, className = "" }: PaymentButtonPro
     const [loading, setLoading] = useState(false);
 
     const loadRazorpay = () => {
+        if (typeof window !== "undefined" && typeof window.Razorpay === "function") {
+            return Promise.resolve(true);
+        }
         return new Promise((resolve) => {
             const script = document.createElement("script");
             script.src = "https://checkout.razorpay.com/v1/checkout.js";
@@ -68,12 +77,12 @@ export default function PaymentButton({ plan, className = "" }: PaymentButtonPro
         try {
             const res = await loadRazorpay();
             if (!res) {
-                alert("Razorpay SDK failed to load. Are you online?");
+                toast.error("Checkout SDK failed to load. Please check your connection and retry.");
                 setLoading(false);
                 return;
             }
 
-            // Create Subscription
+            // Initialize USD Checkout (recurring USD subscription if USD plan configured, otherwise USD order)
             const response = await fetch("/api/create-subscription", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -83,36 +92,46 @@ export default function PaymentButton({ plan, className = "" }: PaymentButtonPro
             const data = await response.json();
 
             if (!data.success) {
-                alert("Error creating subscription: " + data.error);
+                toast.error(data.error || "Unable to start USD checkout right now.");
                 setLoading(false);
                 return;
             }
 
             const options: RazorpayOptions = {
                 key: data.keyId,
-                subscription_id: data.subscriptionId,
-                name: "Youtube Tools Hub",
-                description: `Pro ${plan.charAt(0).toUpperCase() + plan.slice(1)} Subscription`,
-                handler: async function (response: RazorpayResponse) {
-                    // Verify Payment
+                ...(data.mode === "order"
+                    ? {
+                        order_id: data.orderId,
+                        amount: data.amount,
+                        currency: data.currency || "USD",
+                    }
+                    : {
+                        subscription_id: data.subscriptionId,
+                    }),
+                name: "YouTube Tools Hub",
+                description:
+                    data.description ||
+                    (plan === "yearly" ? "Pro Yearly ($59.00 USD)" : "Pro Monthly ($6.00 USD)"),
+                handler: async function (resp: RazorpayResponse) {
                     const verifyRes = await fetch("/api/verify-payment", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
-                            razorpay_payment_id: response.razorpay_payment_id,
-                            razorpay_subscription_id: response.razorpay_subscription_id,
-                            razorpay_signature: response.razorpay_signature,
+                            razorpay_payment_id: resp.razorpay_payment_id,
+                            razorpay_subscription_id: resp.razorpay_subscription_id,
+                            razorpay_order_id: resp.razorpay_order_id,
+                            razorpay_signature: resp.razorpay_signature,
                         }),
                     });
 
                     const verifyData = await verifyRes.json();
 
                     if (verifyData.success) {
-                        alert("Payment Successful! Your subscription is active.");
-                        router.push("/dashboard"); // Redirect to dashboard
+                        toast.success("Payment verified! Your Pro account is now active.");
+                        router.push(`/upgrade/success?payment_id=${encodeURIComponent(resp.razorpay_payment_id)}`);
                         router.refresh();
                     } else {
-                        alert("Payment verification failed: " + verifyData.error);
+                        toast.error("Payment verification failed: " + (verifyData.error || "Please contact support."));
                     }
                 },
                 prefill: {
@@ -120,16 +139,22 @@ export default function PaymentButton({ plan, className = "" }: PaymentButtonPro
                     name: session.user?.name || "",
                 },
                 theme: {
-                    color: "#7c3aed", // Purple
+                    color: "#7c3aed",
                 },
             };
 
             const paymentObject = new window.Razorpay(options);
+            paymentObject.on?.("payment.failed", (failedResp) => {
+                toast.error(
+                    failedResp?.error?.description ||
+                        "Card declined or international payment blocked by issuer. Please try another card.",
+                );
+            });
             paymentObject.open();
 
         } catch (error) {
             console.error("Payment error:", error);
-            alert("Something went wrong. Please try again.");
+            toast.error("Something went wrong initializing checkout. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -137,16 +162,17 @@ export default function PaymentButton({ plan, className = "" }: PaymentButtonPro
 
     return (
         <button
+            type="button"
             onClick={handlePayment}
             disabled={loading}
-            className={`flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 text-white py-4 px-8 rounded-xl font-bold text-lg transition-all shadow-xl shadow-purple-600/30 hover:shadow-purple-600/50 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:cursor-not-allowed ${className}`}
+            className={`cursor-pointer flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 text-white py-4 px-8 rounded-xl font-bold text-lg transition-all shadow-xl shadow-purple-600/30 hover:shadow-purple-600/50 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:cursor-not-allowed ${className}`}
         >
             {loading ? (
                 <FaSpinner className="w-5 h-5 animate-spin" />
             ) : (
                 <FaCrown className="w-5 h-5 mb-0.5" />
             )}
-            {plan === "yearly" ? "Get Pro Yearly" : "Get Pro Monthly"}
+            {plan === "yearly" ? "Get Pro Yearly — $59 USD" : "Get Pro Monthly — $6 USD"}
         </button>
     );
 }

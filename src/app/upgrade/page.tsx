@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FaCrown, FaCheck, FaArrowLeft, FaShieldAlt, FaCreditCard } from "react-icons/fa";
 import PaymentButton from "@/components/payment/PaymentButton";
+import { toolMeta } from "@/config/tool-meta";
 
 function UpgradeContent() {
     const searchParams = useSearchParams();
@@ -12,25 +13,25 @@ function UpgradeContent() {
 
     const planDetails = {
         monthly: {
-            price: "₹499",
-            priceUSD: "$6",
+            price: "$6",
             period: "/month",
+            billingNote: "Billed monthly in USD ($6.00)",
             save: null,
         },
         yearly: {
-            price: "₹4,999",
-            priceUSD: "$59",
+            price: "$59",
             period: "/year",
+            billingNote: "Billed annually in USD ($59.00 · ~$4.92/mo)",
             save: "Save 17%",
         },
     };
 
-    const currentPlan = planDetails[plan];
+    const currentPlan = planDetails[plan] || planDetails.monthly;
 
     const features = [
         "Unlimited AI generations",
         "Unlimited image generations",
-        "All 16+ YouTube tools",
+        `All ${toolMeta.length} YouTube tools`,
         "Priority AI processing",
         "Ad-free experience",
         "Priority support",
@@ -60,8 +61,9 @@ function UpgradeContent() {
                         <div className="flex items-center justify-center gap-2">
                             <span className="text-4xl font-bold">{currentPlan.price}</span>
                             <span className="text-white/80">{currentPlan.period}</span>
+                            <span className="text-xs font-extrabold uppercase tracking-wider bg-white/15 px-2 py-0.5 rounded">USD</span>
                         </div>
-                        <p className="text-white/70 text-sm mt-1">{currentPlan.priceUSD}{currentPlan.period}</p>
+                        <p className="text-white/80 text-sm mt-1">{currentPlan.billingNote}</p>
                         {currentPlan.save && (
                             <span className="inline-block mt-2 bg-green-500 text-white text-sm font-medium px-3 py-1 rounded-full">
                                 {currentPlan.save}
@@ -130,15 +132,14 @@ function UpgradeContent() {
                 {/* Payment Methods */}
                 <div className="mt-6 text-center">
                     <p className="text-gray-500 text-sm mb-3">
-                        We accept all major payment methods
+                        International USD cards &amp; global wallets accepted
                     </p>
-                    <div className="flex items-center justify-center gap-4 text-gray-400">
+                    <div className="flex flex-wrap items-center justify-center gap-4 text-gray-500 font-medium">
                         <span className="text-xs">Visa</span>
                         <span className="text-xs">Mastercard</span>
-                        <span className="text-xs">UPI</span>
-                        <span className="text-xs">Paytm</span>
-                        <span className="text-xs">GPay</span>
-                        <span className="text-xs">Net Banking</span>
+                        <span className="text-xs">Amex</span>
+                        <span className="text-xs">Google Pay</span>
+                        <span className="text-xs">International Cards</span>
                     </div>
                 </div>
 

@@ -14,20 +14,20 @@ export async function GET() {
 **Core Philosophy:** All ${tools.length} browser-based YouTube calculators, thumbnail downloaders, transcript extractors, and channel utilities are free to use with no mandatory account, credit card, or browser extension.
 
 ## Free Plan
-- **Price:** $0/month USD (₹0/month INR) — free forever
-- **Signup Required:** No (core browser tools run immediately without login)
+- **Price:** $0/month USD — free forever
+- **Signup Required:** Optional (core browser tools run immediately without login; AI tools require free member sign-in)
 - **Limits:**
   - Unlimited use of client-side calculators, HD/4K thumbnail downloader, transcript/SRT extractor, tag extractor, -14 LUFS audio loudness checker, and packaging previewers
-  - 2 AI-assisted text generations per day (titles, descriptions, scripts, hooks)
-  - 1 AI thumbnail image generation per week
+  - 2 shared AI prompt credits every 24 hours across all AI tools for signed-in free members
 - **Features Included:**
   - Access to all ${tools.length} YouTube creator tools
   - Copy to clipboard & CSV/SRT/TXT exports
   - Country-level YouTube CPM & RPM benchmarks
 
 ## Pro Plan
-- **Monthly Price:** $6/month USD (billed at ₹499/month INR via Razorpay)
-- **Annual Price:** $59/year USD (billed at ₹4,999/year INR — saves 17%)
+- **Monthly Price:** $6/month USD
+- **Annual Price:** $59/year USD (saves 17%)
+- **Checkout:** International Visa, Mastercard, American Express cards and supported global wallets via Razorpay (billed in USD)
 - **Limits:** Unlimited AI text generations & unlimited AI thumbnail image generations
 - **Features Included:**
   - Everything in Free (${tools.length} YouTube creator tools + exports)
