@@ -40,6 +40,67 @@ const SUMMARY_PRESETS = [
   { label: "🎥 First YouTube Video", url: "https://www.youtube.com/watch?v=jNQXAC9IVRw" },
 ];
 
+function formatStructuredValue(value: unknown, headingLevel = 0): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return String(value).trim();
+  }
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => {
+        if (item && typeof item === "object") {
+          const nested = formatStructuredValue(item, headingLevel + 1);
+          return nested ? `• ${nested.replace(/\n/g, "\n  ")}` : "";
+        }
+        const text = String(item ?? "").trim();
+        return text ? `• ${text}` : "";
+      })
+      .filter(Boolean)
+      .join("\n");
+  }
+  if (typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (
+      headingLevel === 0 &&
+      entries.length === 1 &&
+      entries[0][1] &&
+      typeof entries[0][1] === "object"
+    ) {
+      return formatStructuredValue(entries[0][1], 0);
+    }
+    return entries
+      .map(([rawKey, val]) => {
+        const body = formatStructuredValue(val, headingLevel + 1);
+        if (!body) return "";
+        const label = rawKey
+          .replace(/[_-]+/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+        return headingLevel === 0 ? `${label}\n${body}` : `${label}: ${body}`;
+      })
+      .filter(Boolean)
+      .join(headingLevel === 0 ? "\n\n" : "\n");
+  }
+  return "";
+}
+
+function formatSummaryOutput(raw: string): string {
+  const unwrapped = raw
+    .trim()
+    .replace(/^```(?:json|markdown|md|text)?\s*\r?\n?([\s\S]*?)\r?\n?```$/i, "$1")
+    .trim();
+  if (!unwrapped) return "";
+  if (unwrapped.startsWith("{") || unwrapped.startsWith("[")) {
+    try {
+      const parsed: unknown = JSON.parse(unwrapped);
+      const formatted = formatStructuredValue(parsed, 0).trim();
+      if (formatted) return formatted;
+    } catch {
+      // Fall back to cleaned text when response is not valid JSON
+    }
+  }
+  return unwrapped;
+}
+
 function VideoSummarySearchSync({
   onSyncUrl,
 }: {
@@ -231,7 +292,8 @@ TRANSCRIPT:
         return;
       }
 
-      const summaryText = typeof genData.result === "string" ? genData.result.trim() : "";
+      const summaryText =
+        typeof genData.result === "string" ? formatSummaryOutput(genData.result) : "";
       if (!summaryText) {
         setError("AI returned an empty summary. Please try again.");
         return;

@@ -1558,11 +1558,11 @@ ${transcriptText.slice(0, 6000)}
 """
 
 ## Instructions
-Generate a crisp, structured, creator-ready output in clean Markdown following the selected framework (${framework}):
+Generate a crisp, structured, creator-ready summary using clean human-readable section headings and bullet points tailored to the selected framework (${framework}):
 - \`executive\`: Core Thesis (2 sentences), 5 Key Takeaways, ${includeMetrics ? "Key Figures & Benchmarks, " : ""}and 3 Actionable Next Steps.
 - \`study\`: Module Overview, ${includeTimestamps ? "Chronological Study Notes with timestamps, " : "Concept Breakdown, "}Key Terminology Glossary, and 3 Review Questions with answers.
-- \`seo-article\`: Compelling H1/H2 Article Draft (approx. 500-700 words) with clear subheadings and takeaway bullets grounded in the video.
+- \`seo-article\`: Compelling Article Title, clear section headings (approx. 500-700 words), and takeaway bullets grounded in the video.
 - \`shorts-script\`: 60-second vertical Shorts script adapted from the sharpest insight with [Visual Direction], Hook (0:00-0:03), Turn (0:04-0:15), Value Beats (0:16-0:45), and Loop CTA.
 
-Strictly stay grounded in the provided video context and transcript—do not invent unrelated facts.`,
+Formatting rules: Output readable headings and bullet points directly. NEVER return JSON objects, key-value braces, or wrap the response inside markdown code fences. Strictly stay grounded in the provided video context and transcript—do not invent unrelated facts.`,
 };
