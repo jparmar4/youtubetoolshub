@@ -249,6 +249,25 @@ export default function APIDocsPage() {
                                 </a>
                             ))}
                         </div>
+                        <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    Verified MCP Registry
+                                </p>
+                                <p className="text-sm font-semibold text-slate-900 mt-1">
+                                    Verified on Glama MCP Connectors — inspect and test our remote MCP tools online.
+                                </p>
+                            </div>
+                            <a
+                                href="https://glama.ai/mcp/connectors/com.youtubetoolshub/you-tube-tools-hub"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm font-bold hover:bg-slate-100 transition-all shrink-0"
+                            >
+                                View on Glama MCP
+                                <FaExternalLinkAlt className="w-3.5 h-3.5" />
+                            </a>
+                        </div>
                     </section>
 
                     {/* API Endpoints */}
