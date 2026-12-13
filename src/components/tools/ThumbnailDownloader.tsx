@@ -14,7 +14,7 @@ import CreatorSoftwareCard from "@/components/ads/CreatorSoftwareCard";
 import Link from "next/link";
 
 const thumbnailPresets = [
-    { label: "Sample Travel Video", url: "https://www.youtube.com/watch?v=Bey4XXJAqS8" },
+    { label: "Sample 4K Animation", url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ" },
     { label: "Sample Popular Video", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" },
     { label: "Sample Shorts", url: "https://www.youtube.com/shorts/LXb3EKWsInQ" },
 ];

@@ -44,9 +44,9 @@ const SAMPLE_VIDEOS = [
     title: "Why Creators Switched Back After 30 Days",
   },
   {
-    label: "Creator Documentary",
-    url: "https://www.youtube.com/watch?v=Bey4XXJAqS8",
-    title: "48 Hours Alone in the Arctic Wilderness",
+    label: "4K Animation Demo",
+    url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+    title: "Big Buck Bunny 4K — Open Visual Storytelling Study",
   },
 ];
 

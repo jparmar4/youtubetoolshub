@@ -30,14 +30,14 @@ function AnnouncementBar() {
         <div className="flex-1 min-w-0 flex items-center justify-center gap-2 sm:gap-3 text-center">
           <span className="hidden sm:inline-flex shrink-0 items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-bold text-[11px] tracking-wide border border-emerald-400/25">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            2026 Suite
+            2027 Suite
           </span>
 
           <span className="hidden md:inline font-medium text-slate-200 truncate">
             {toolMeta.length} Free YouTube Creator Tools · HD Thumbnail Studio, 4,000 Watch Hours &amp; {countryCPMData.length}-Country CPM Data
           </span>
           <span className="md:hidden font-medium text-slate-200 truncate text-[11px]">
-            {toolMeta.length} Free YouTube Tools · 2026 Suite
+            {toolMeta.length} Free YouTube Tools · 2027 Suite
           </span>
 
           <Link

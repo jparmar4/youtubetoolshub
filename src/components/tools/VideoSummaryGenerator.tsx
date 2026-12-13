@@ -389,6 +389,8 @@ TRANSCRIPT:
 
       try {
         await saveHistory("youtube-video-summary-generator", {
+          title: videoTitle,
+          description: summaryText,
           videoUrl: videoUrl.trim(),
           videoTitle,
           framework: activeFramework,

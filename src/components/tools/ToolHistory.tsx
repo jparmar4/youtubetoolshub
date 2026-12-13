@@ -133,17 +133,23 @@ function MiniHistoryCard({
     const content = isRecord(item.content) ? item.content : {};
     const title =
         getString(content.title) ||
+        getString(content.videoTitle) ||
         getString(content.topic) ||
         getString(content.prompt) ||
-        "Untitled";
+        getString(content.handle) ||
+        getString(content.url) ||
+        "Saved Result";
 
     const getDescription = (value: unknown) => {
         if (typeof value === "string") return value;
         if (Array.isArray(value)) return `${value.length} items`;
         if (!isRecord(value)) return "Click to view details";
         if (value.description) return String(value.description);
+        if (value.summaryPreview) return String(value.summaryPreview);
+        if (value.summary) return String(value.summary);
         if (value.concept) return String(value.concept);
         if (value.script) return String(value.script).slice(0, 80) + "...";
+        if (value.framework) return `Framework: ${String(value.framework)}`;
         if (value.results && Array.isArray(value.results)) return `${value.results.length} results`;
         return "Click to view details";
     };
@@ -276,14 +282,47 @@ function HistoryDetailModal({
             );
         }
 
-        const title = getString(content.title);
+        const title =
+            getString(content.title) ||
+            getString(content.videoTitle) ||
+            getString(content.topic) ||
+            getString(content.handle) ||
+            getString(content.prompt);
         const concept = getString(content.concept);
-        const description = getString(content.description);
+        const description =
+            getString(content.description) ||
+            getString(content.summary) ||
+            getString(content.summaryPreview) ||
+            getString(content.script) ||
+            getString(content.output);
         const thumbnailConcept = getString(content.thumbnail_concept);
         const difficulty = getString(content.difficulty);
         const angle = getString(content.angle);
         const images = getStringArray(content.images);
         const score = typeof content.score === "number" ? content.score : Number(content.score);
+        const extraFields = Object.entries(content).filter(
+            ([key, val]) =>
+                ![
+                    "title",
+                    "videoTitle",
+                    "topic",
+                    "handle",
+                    "prompt",
+                    "concept",
+                    "description",
+                    "summary",
+                    "summaryPreview",
+                    "script",
+                    "output",
+                    "thumbnail_concept",
+                    "difficulty",
+                    "angle",
+                    "images",
+                    "score",
+                ].includes(key) &&
+                (typeof val === "string" || typeof val === "number" || typeof val === "boolean") &&
+                String(val).trim().length > 0,
+        );
 
         // Render structured content
         return (
@@ -399,6 +438,21 @@ function HistoryDetailModal({
                         </div>
                     </div>
                 )}
+
+                {extraFields.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {extraFields.map(([key, val]) => (
+                            <div key={key} className="bg-slate-50 rounded-lg p-3 border border-slate-100">
+                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                                    {key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ")}
+                                </span>
+                                <span className="text-xs text-slate-800 font-medium break-all mt-0.5 block">
+                                    {String(val)}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                )}
             </div>
         );
     };
@@ -406,7 +460,13 @@ function HistoryDetailModal({
     const fullText = (() => {
         if (typeof content === "string") return content;
         if (!isRecord(content)) return JSON.stringify(content, null, 2);
-        return [getString(content.title), getString(content.concept), getString(content.description), getString(content.thumbnail_concept)]
+        return [
+            getString(content.title) || getString(content.videoTitle) || getString(content.topic),
+            getString(content.concept),
+            getString(content.description) || getString(content.summary) || getString(content.summaryPreview) || getString(content.script),
+            getString(content.thumbnail_concept),
+            getString(content.videoUrl) || getString(content.url),
+        ]
             .filter((v): v is string => typeof v === "string" && v.length > 0)
             .join("\n\n");
     })();
