@@ -13,7 +13,7 @@ import { resolveBlogDiscoverImage } from "@/lib/discover-image";
 import { resolveAuthor, getAuthorPageUrl } from "@/config/blog/authors";
 import { siteConfig } from "@/config/site";
 import { NOINDEX_BLOG_SLUGS } from "@/config/index-policy";
-import { getArticleSchema, getBreadcrumbSchema, getFAQSchema, getVideoObjectSchema, getGlobalAlternates, getPersonSchema, getHowToSchema, noIndexRobots } from "@/lib/seo";
+import { getArticleSchema, getBreadcrumbSchema, getDatasetSchema, getFAQSchema, getVideoObjectSchema, getGlobalAlternates, getPersonSchema, getHowToSchema, noIndexRobots } from "@/lib/seo";
 import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
 import { getClusterSiblings } from "@/lib/topic-clusters";
 import { processContent, extractYoutubeVideoIds, extractTocHeadings } from "@/lib/content-processor";
@@ -316,6 +316,18 @@ export default async function BlogPostPage({
         contentUrl: `https://www.youtube.com/watch?v=${id}`
     }));
 
+    const datasetSchema = post.dataset
+        ? getDatasetSchema({
+            name: post.dataset.name,
+            description: post.dataset.description,
+            url: `${siteConfig.url}/blog/${slug}`,
+            dateModified: modifiedIso,
+            temporalCoverage: post.dataset.temporalCoverage,
+            variableMeasured: post.dataset.variableMeasured,
+            spatialCoverage: post.dataset.spatialCoverage,
+        })
+        : null;
+
     const blogSchemasToCombine: Record<string, unknown>[] = [
         articleSchema,
         breadcrumbSchema,
@@ -323,6 +335,7 @@ export default async function BlogPostPage({
     ];
     if (faqSchema) blogSchemasToCombine.push(faqSchema);
     if (howToSchema) blogSchemasToCombine.push(howToSchema);
+    if (datasetSchema) blogSchemasToCombine.push(datasetSchema);
     if (videoSchemas.length > 0) blogSchemasToCombine.push(...videoSchemas);
 
     const combinedBlogGraphSchema = {

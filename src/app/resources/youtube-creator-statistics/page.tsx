@@ -346,6 +346,12 @@ export default function YouTubeStatistics() {
                   >
                     View CPM by Country
                   </Link>
+                  <Link
+                    href="/blog/youtube-rpm-cpm-benchmarks-study-2026"
+                    className="btn-3d-glass inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold"
+                  >
+                    Read 50-Country RPM Study
+                  </Link>
                 </div>
               </AdSectionIgnore>
             </div>

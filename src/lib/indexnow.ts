@@ -32,6 +32,7 @@ export const INDEXNOW_PRIORITY_PATHS = [
   "/blog/youtube-january-2027-cpm-drop-recovery-data",
   "/blog/youtube-monetization-2027-changes-rpm-guide",
   "/blog/youtube-comment-picker-giveaway-community-polls",
+  "/blog/youtube-rpm-cpm-benchmarks-study-2026",
   // Wave-1 & Wave-2 Multilingual Hubs (ES, PT, DE, FR, HI Flagship Pages)
   "/es",
   "/pt",

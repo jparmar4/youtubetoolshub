@@ -6684,7 +6684,7 @@ Monthly Earnings = (Total Monthly Views / 1,000) × RPM
 - Earnings = 500 × $14.30 = **$7,150/month**
 
 > [!TIP]
-> Use our **[YouTube Earnings Calculator](/tools/youtube-earnings-calculator)** to instantly calculate your potential earnings based on views, niche, and geography. It accounts for both RPM and CPM variations.
+> Use our **[YouTube Earnings Calculator](/tools/youtube-earnings-calculator)** to instantly calculate your potential earnings based on views, niche, and geography, or compare all 52 global markets and 25 niches in our **[2026 YouTube RPM & CPM Benchmark Study](/blog/youtube-rpm-cpm-benchmarks-study-2026)**.
 
 ## How to Increase Your CPM (Advertiser Demand Strategy)
 

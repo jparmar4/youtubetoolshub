@@ -55,4 +55,15 @@ export interface BlogPost {
     duration: string;
     embedUrl: string;
   };
+  /**
+   * Optional Dataset JSON-LD metadata for original benchmark studies and
+   * multi-country / multi-niche data tables (GEO & Google Dataset Search).
+   */
+  dataset?: {
+    name: string;
+    description: string;
+    temporalCoverage?: string;
+    variableMeasured?: string[];
+    spatialCoverage?: string;
+  };
 }

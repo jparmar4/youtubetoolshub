@@ -3388,6 +3388,7 @@ Published tables (including ours) are planning ranges. Your actual number is one
 
 - [YouTube earnings calculator](/tools/youtube-earnings-calculator)
 - [CPM rates by country](/resources/youtube-cpm-rates)
+- [2026 YouTube RPM & CPM Benchmark Study (50 Countries, 25 Niches & W-8BEN Tax Guide)](/blog/youtube-rpm-cpm-benchmarks-study-2026)
 - [YouTube Video Ads Cost in 2026 (CPV & CPM Benchmarks)](/blog/youtube-ads-cost-per-view-cpv-marketing-tools)
 - [Monetization guide](/resources/youtube-monetization-guide)
 
