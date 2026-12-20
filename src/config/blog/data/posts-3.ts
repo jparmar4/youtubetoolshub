@@ -1383,7 +1383,7 @@ Same creator energy, better architecture.
   {
     slug: "youtube-shorts-ideas-2026",
     title: "100 YouTube Shorts Ideas That Go Viral in 2026 | Every Niche",
-    seoTitle: "100 Viral YouTube Shorts Ideas in 2026 (By Niche + Hooks)",
+    seoTitle: "100 Quick Viral YouTube Shorts Ideas (2026 Film-Today List)",
     excerpt:
       "Get 100 viral YouTube Shorts ideas for 2026. Ideas for gaming, beauty, fitness, finance, comedy, education and more. Start creating today with these proven concepts.",
     date: "Feb 4, 2026",
@@ -1393,7 +1393,7 @@ Same creator energy, better architecture.
     authorRole: "Founder & Author",
     readTime: "18 min read",
     metaDescription:
-      "100 YouTube Shorts ideas organized across 10 niches for 2026—with 2-second hook formulas, faceless formats, and a free Shorts Script & Series Planner.",
+      "100 quick, film-today YouTube Shorts ideas across 10 niches for 2026—with 2-second hook formulas, faceless concepts & our free Shorts Script Planner.",
     keywords: [
       "youtube shorts ideas",
       "youtube short ideas",
@@ -8422,6 +8422,7 @@ Do that consistently and the calendar stops being a document you maintain and be
       ],
     },
     title: "YouTube End Screens: Layout, Timing, and CTA Examples",
+    seoTitle: "Best YouTube End Screen Format, Size & Layouts (2026)",
     excerpt:
       "YouTube end screen best practices: the element options and the 5–20 second window, layout patterns that fit each video type, verbal CTA examples you can script, the mistakes that kill clicks, and how to read end screen metrics in Studio.",
     date: "October 1, 2026",
@@ -8430,7 +8431,7 @@ Do that consistently and the calendar stops being a document you maintain and be
     authorRole: "YouTube Growth Strategist",
     readTime: "11 min read",
     metaDescription:
-      "YouTube end screen best practices: element options, the 20-second window, layout patterns by video type, CTA scripts and how to read Studio metrics.",
+      "Best YouTube end screen format (16:9, 20-sec window), winning element layouts, CTA scripts, and mobile safe zones that turn viewers into binge sessions.",
     keywords: [
       "youtube end screen best practices",
       "youtube end screens",

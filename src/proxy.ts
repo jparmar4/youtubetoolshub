@@ -368,9 +368,17 @@ export default async function middleware(request: NextRequest) {
     }
   }
 
-  // 0.05 Collapse whitespace around hyphens / spaces in slug paths (fixes external scraper 404s like /tools/youtube - tag - generator)
-  if (/\s/.test(pathname) && !pathname.startsWith("/api/") && !pathname.startsWith("/_next/")) {
-    const cleaned = pathname
+  // 0.05 Collapse whitespace / %20 around hyphens in slug paths (fixes external scraper & GSC 404s like /tools/youtube%20-%20tag%20-%20generator)
+  let decodedPathname = pathname;
+  if (pathname.includes("%")) {
+    try {
+      decodedPathname = decodeURIComponent(pathname);
+    } catch {
+      decodedPathname = pathname;
+    }
+  }
+  if (/\s/.test(decodedPathname) && !pathname.startsWith("/api/") && !pathname.startsWith("/_next/")) {
+    const cleaned = decodedPathname
       .replace(/\s*-\s*/g, "-")
       .replace(/\s+/g, "-")
       .replace(/-{2,}/g, "-")

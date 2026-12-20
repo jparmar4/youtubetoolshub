@@ -1099,11 +1099,13 @@ export function processContent(
     return elements;
 }
 
-// Helper to extract YouTube IDs for Schema
+// Helper to extract genuine YouTube video IDs for VideoObject Schema
 export function extractYoutubeVideoIds(content: string): string[] {
     const ids: string[] = [];
-    // Regex for standard and short YouTube URLs
-    const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/gi;
+    // Strict matcher: only real watch?v=, /embed/, /v/, /shorts/, or youtu.be/ 11-char IDs.
+    // The previous greedy `youtube.com/[^/]+/.+/` pattern matched markdown prose and URLs
+    // (e.g. `knowledge)*`, `support.goo`, `youtube-vid`), emitting invalid VideoObject JSON-LD.
+    const regex = /(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^"'\s#&]+&)*v=|embed\/|v\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?=[&#?"'\s)<]|$)/gi;
     let match;
     while ((match = regex.exec(content)) !== null) {
         if (match[1]) {

@@ -37,10 +37,10 @@ const REPORT_URL = `${siteConfig.url}${REPORT_PATH}`;
 
 export const metadata: Metadata = {
   title: {
-    absolute: `2026–2027 YouTube CPM & RPM Study: ${countryCPMData.length}-Country Rates`,
+    absolute: `YouTube CPM & RPM Report 2026–2027 (${countryCPMData.length} Countries + Data)`,
   },
   description:
-    `How much does YouTube pay per 1,000 views entering 2027? Compare ${countryCPMData.length}-country CPM & RPM data, high-paying niches, Long-Form vs Shorts & Q4 spikes.`,
+    `Real 2026–2027 YouTube CPM & RPM benchmarks: USA $14.50, Canada $12, UK $11, India $1.50 avg CPM across ${countryCPMData.length} countries, 12 niches & W-8BEN tax rates.`,
   keywords: [
     "youtube cpm rpm benchmark report 2026 2027",
     "youtube creator economy report 2027",

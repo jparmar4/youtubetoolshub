@@ -639,7 +639,7 @@ YouTube auto-generates captions for most videos, but accuracy varies significant
 
 If your channel is part of the YouTube Partner Program, the Monetization section is where your channel's financial data lives.
 
-**Earn tab:** Shows your current month's estimated revenue, last month's finalized revenue, and your complete payout history. Revenue shown here is an estimate until YouTube processes final advertiser data — usually finalized around the 10th of the following month, with payment arriving between the 21st and 26th (for channels above the $100 payment threshold).
+**Earn tab:** Shows your current month's estimated revenue, last month's finalized revenue, and your complete payout history. Revenue shown here is an estimate until YouTube processes final advertiser data — usually finalized around the 10th of the following month, with payment arriving between the 21st and 26th (for channels above the $100 payment threshold). Compare your Studio RPM against 52 markets and 25 niches in our **[2026 YouTube RPM & CPM Benchmark Study](/blog/youtube-rpm-cpm-benchmarks-study-2026)**.
 
 **Memberships tab:** If channel memberships are enabled, this shows active member count by tier and total membership revenue month-over-month.
 

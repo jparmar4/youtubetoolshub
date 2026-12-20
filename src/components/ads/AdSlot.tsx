@@ -37,7 +37,7 @@ const PRESET_CHROME: Record<AdSlotPreset, string> = {
     // Reserved min-height containers + 24px (my-6) vertical breathing room prevent
     // Cumulative Layout Shift (CLS) and accidental taps across mobile & desktop.
     leaderboard:
-        "my-6 rounded-2xl overflow-hidden shadow-xs border border-slate-200/80 bg-white/95 px-3 py-2.5 min-h-[100px] flex flex-col items-center justify-center",
+        "my-6 rounded-2xl overflow-hidden shadow-xs border border-slate-200/80 bg-white/95 px-3 py-2.5 min-h-[280px] md:min-h-[100px] flex flex-col items-center justify-center",
     "in-article":
         "my-6 rounded-2xl overflow-hidden shadow-xs border border-slate-200/80 bg-white/95 px-3 py-3 min-h-[280px] flex flex-col items-center justify-center",
     // In-feed units interleave card grids as full-width rows; same reserved

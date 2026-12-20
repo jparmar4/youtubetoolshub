@@ -5645,7 +5645,7 @@ Pick up the free plan, import your worst raw footage — the messy, fumbling kin
   {
     slug: "youtube-super-thanks-earnings",
     title: "YouTube Super Thanks: How Much Creators Really Earn",
-    seoTitle: "YouTube Super Thanks Payouts (2026): Net Cut After Apple Fees",
+    seoTitle: "YouTube Super Thanks Payout %: Real Creator Cut (2026)",
     excerpt:
       "YouTube Super Thanks sounds like easy money — a fan clicks a button, you get a tip. But the actual payout is messier, smaller, and far more nuanced than most creators realize. This guide breaks down exactly what Super Thanks pays, who really earns meaningful income from it, and how to set your channel up to maximize it.",
     date: "Mar 11, 2026",
@@ -5654,7 +5654,7 @@ Pick up the free plan, import your worst raw footage — the messy, fumbling kin
     author: "Jitu",
     authorRole: "Founder & Author",
     readTime: "14 min read",
-    metaDescription: "See what creators actually keep from $2 to $500 YouTube Super Thanks tips after Apple's 30% iOS fee, taxes & AdSense cuts—plus our free payout calculator.",
+    metaDescription: "Creators keep ~67–70% of YouTube Super Thanks ($35 on $50, ~$350 on $500 web vs ~$245 on iOS after Apple's 30% cut). See the exact 2026 payout table.",
     keywords: [
       "youtube super thanks earnings",
       "how much does youtube take from super thanks",
@@ -6375,6 +6375,7 @@ Keep uploading, trust the data, and that Silver Play Button will arrive faster t
   {
     slug: "youtube-shorts-best-editing-apps-techniques",
     title: "YouTube Shorts Best Editing Apps & Techniques",
+    seoTitle: "Best YouTube Shorts Editing Apps 2026 (Viral & Free)",
     excerpt:
       "Creating viral YouTube Shorts requires more than just pointing a camera. Discover the top editing apps and retention-focused techniques used by the fastest-growing channels in 2026.",
     date: "Mar 8, 2026",
@@ -6383,7 +6384,7 @@ Keep uploading, trust the data, and that Silver Play Button will arrive faster t
     authorRole: "YouTube Growth Strategist",
     readTime: "18 min read",
     metaDescription:
-      "Discover the best YouTube Shorts editing apps and techniques for 2026. Learn how to increase viewer retention using top mobile and desktop editing software.",
+      "Compare the best free YouTube Shorts editing apps in 2026 (CapCut, VN, DaVinci Resolve) plus 2-second hook & loop techniques used by viral channels.",
     keywords: [
       "youtube shorts editing apps",
       "best video editor for youtube shorts",
@@ -6407,7 +6408,7 @@ Pair **CapCut** (fastest auto-captions & vertical templates), **VN Video Editor*
 
 You've likely noticed a pattern when scrolling through YouTube Shorts: the videos that grab your attention and hold it until the end have a distinct rhythm. They don't just rely on good content; they rely on invisible editing techniques designed to maximize viewer retention.
 
-Editing for long-form YouTube and editing for Shorts are fundamentally different skills. A long-form video needs to build investment over 15 minutes. A Short needs to hook a viewer in 2 seconds, deliver a payoff every 5 seconds, and loop seamlessly at the end. To do that efficiently, you need the right**youtube shorts editing apps**and a deep understanding of vertical video pacing.
+Editing for long-form YouTube and editing for Shorts are fundamentally different skills. A long-form video needs to build investment over 15 minutes. A Short needs to hook a viewer in 2 seconds, deliver a payoff every 5 seconds, and loop seamlessly at the end. To do that efficiently, you need the right **youtube shorts editing apps** and a deep understanding of vertical video pacing.
 
 In this guide, we'll break down the top tools creators use to edit viral Shorts in 2026, and the hidden timeline techniques that separate stagnant channels from those scaling rapidly.
 

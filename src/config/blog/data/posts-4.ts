@@ -6389,7 +6389,7 @@ Ready to level up your YouTube game? Explore our complete [collection of AI tool
   {
     slug: "youtube-memberships-pricing-setup-guide",
     title: "YouTube Channel Memberships: Pricing & Setup Guide (2026)",
-    seoTitle: "YouTube Channel Memberships Pricing, iOS Fees & Setup (2026)",
+    seoTitle: "YouTube Memberships: 70% Split, Tiers & Pricing (2026)",
     excerpt:
       "The definitive guide to YouTube channel memberships pricing, setup, eligibility, and revenue strategy. Learn how to create up to 6 membership tiers, set optimal pricing for Tier 1 audiences, and maximize recurring revenue from your most loyal fans in 2026.",
     date: "Feb 14, 2026",
@@ -6816,7 +6816,7 @@ Understanding the nuances of YouTube memberships helps you make informed decisio
     author: "Jitu",
     authorRole: "Founder & Author",
     readTime: "19 min read",
-    metaDescription: "7 best microphones under $100 for YouTube in 2026 ($28–$99): Rode NT-USB Mini, Samson Q2U dynamic & wireless lavs compared for echoey bedrooms and vlogs.",
+    metaDescription: "7 best budget microphones under $100 (~€95) for YouTube in 2026: Rode NT-USB Mini, Samson Q2U dynamic & wireless lavs compared for echoey rooms & vlogs.",
     keywords: [
       "budget microphone youtube",
       "best microphone under 100",

@@ -66,9 +66,11 @@ export async function generateMetadata({
     const title = isPriorityTier1
         ? (tier1Candidate.length <= 62 ? tier1Candidate : `YouTube CPM & Pay in ${countryData.name} (2027)`)
         : (globalCandidate.length <= 60 ? globalCandidate : `How Much YouTube Pays in ${countryData.name} (1K–1M Views)`);
+    const avgCpm = countryData.cpmRange.avg.toFixed(2);
+    const avgRpm = countryData.rpmRange.avg.toFixed(2);
     const description = isPriorityTier1
-        ? `Estimate 2027 YouTube CPM & pay per 1,000 views in ${countryData.name} (${countryData.currency}). Compare niche RPMs, 100K/1M payouts & local tax rules—free calculator.`
-        : `See how much YouTube pays in ${countryData.name} (${countryData.currency} & USD) for 1K, 100K & 1M views. Live 2027 CPM/RPM rates, niche payouts & free earnings calculator.`;
+        ? `2027 ${countryData.name} YouTube pay: ~$${avgRpm} avg RPM ($${avgCpm} CPM). Estimate 1K, 100K & 1M views in ${countryData.currency}/USD + niche & tax rules—free tool.`
+        : `How much YouTube pays in ${countryData.name}: ~$${avgRpm} avg RPM ($${avgCpm} CPM). Calculate 1K, 100K & 1M views in ${countryData.currency}/USD—2027 free calculator.`;
 
     return {
         title: { absolute: title },

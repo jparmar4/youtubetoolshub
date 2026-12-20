@@ -226,12 +226,14 @@ export default function HighRpmSidebar({
 
   return (
     <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
-      {/* Dedicated Sticky Sidebar AdSense Container above the fold (reserved min-h-[280px], supports 300x600/responsive) */}
+      {/* Dedicated Sticky Sidebar AdSense Container (reserved min-h-[280px], supports 300x600/responsive).
+          Use lazy=true so desktop above-the-fold still fills via IntersectionObserver while mobile (<1024px)
+          stops firing wasted off-screen requests 3,000px below the fold (protects Viewability, RPM & INP). */}
       <AdSlot
         slot={AD_SLOTS.STICKY_SIDEBAR}
         preset="sidebar"
         format="auto"
-        lazy={false}
+        lazy={true}
         className="w-full mt-0"
       />
 

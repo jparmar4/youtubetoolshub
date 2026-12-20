@@ -26,7 +26,7 @@ export const metadata: Metadata = {
         absolute: `YouTube CPM & RPM Rates by Country 2027 (${countryCPMData.length}-Country Table)`,
     },
     description:
-        `Compare 2027 YouTube CPM & RPM rates across ${countryCPMData.length} countries and 12 niches in our sortable rate table—plus estimate your payout with our free calculator.`,
+        `See 2027 YouTube CPM & RPM rates for ${countryCPMData.length} countries (USA $14.50, Canada $12, UK $11, India $1.50 avg CPM) + 12 niches & free calculator. Updated Dec 2026.`,
     keywords: [
         "youtube cpm rates by country 2027",
         "youtube cpm rates",
