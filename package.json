@@ -32,9 +32,9 @@
     "critters": "^0.0.23",
     "framer-motion": "^12.23.26",
     "mysql2": "^3.26.6",
-    "next": "^16.4.6",
+    "next": "^16.5.3",
     "next-auth": "^5.0.0-beta.30",
-    "nodemailer": "^10.6.6",
+    "nodemailer": "^10.6.8",
     "razorpay": "^2.9.6",
     "react": "19.2.0",
     "react-dom": "19.2.0",
@@ -51,7 +51,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^16.4.6",
+    "eslint-config-next": "^16.5.3",
     "sharp": "^0.35.5",
     "tailwindcss": "^4",
     "typescript": "^5"
@@ -69,6 +69,24 @@
     "nodemailer": "$nodemailer",
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.12"
+    },
+    "sharp": {
+      "semver": "^7.8.6"
+    },
+    "is-bun-module": {
+      "semver": "^7.8.6"
+    },
+    "eslint-plugin-import": {
+      "semver": "^6.3.2"
+    },
+    "eslint-plugin-react": {
+      "semver": "^6.3.2"
+    },
+    "@babel/core": {
+      "semver": "^6.3.2"
+    },
+    "@babel/helper-compilation-targets": {
+      "semver": "^6.3.2"
     }
   }
 }
