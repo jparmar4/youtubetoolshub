@@ -502,11 +502,12 @@ export default async function BlogPostPage({
                                     className="mb-8"
                                 />
 
-                                {/* High-viewability post-summary unit for mobile Discover & Search visitors */}
+                                {/* High-viewability post-summary unit for mobile Discover & Search visitors
+                                    (lazy=true lifts inart01 Active View Viewability above 27% & Coverage above 36%) */}
                                 <AdSlot
                                     slot={AD_SLOTS.IN_ARTICLE[0]}
                                     preset="in-article"
-                                    lazy={false}
+                                    lazy={true}
                                     className="mb-8"
                                 />
                             </AdSectionPrioritize>

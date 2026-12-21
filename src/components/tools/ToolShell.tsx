@@ -206,11 +206,12 @@ export default function ToolShell({
                   )}
                 </div>
 
-                {/* High-Viewability Post-Result Display Slot (min-h-[280px] zero-CLS) */}
+                {/* High-Viewability Post-Result Display Slot (min-h-[280px] zero-CLS;
+                    lazy=true avoids wasted off-screen bids that depressed Coverage to 34% and Viewability to 27%) */}
                 <AdSlot
                   slot={AD_SLOTS.IN_ARTICLE[0]}
                   preset="in-article"
-                  lazy={false}
+                  lazy={true}
                 />
 
                 {children}
