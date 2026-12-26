@@ -47,7 +47,7 @@ export default function UserMenu() {
 
     if (status === "loading") {
         return (
-            <div className="w-16 sm:w-[74px] h-8 sm:h-9 rounded-full bg-slate-200 animate-pulse shrink-0" />
+            <div className="w-[84px] sm:w-[92px] h-8 sm:h-9 rounded-full bg-slate-200 animate-pulse shrink-0" />
         );
     }
 
@@ -56,7 +56,7 @@ export default function UserMenu() {
             <Link
                 href={signInHref}
                 rel="nofollow"
-                className="h-8 sm:h-9 px-3 sm:px-4 inline-flex items-center justify-center gap-1.5 text-xs font-bold bg-slate-900 hover:bg-purple-700 text-white rounded-full shadow-xs transition-all whitespace-nowrap shrink-0"
+                className="w-[84px] sm:w-[92px] h-8 sm:h-9 px-3 sm:px-4 inline-flex items-center justify-center gap-1.5 text-xs font-bold bg-slate-900 hover:bg-purple-700 text-white rounded-full shadow-xs transition-all whitespace-nowrap shrink-0"
             >
                 <FaUser className="w-2.5 h-2.5 text-purple-300" aria-hidden="true" />
                 <span>Sign In</span>
@@ -78,7 +78,7 @@ export default function UserMenu() {
                 {session.user.image && !imageError ? (
                     <NextImage
                         src={session.user.image}
-                        alt=""
+                        alt={session.user.name ? `${session.user.name} profile avatar` : "Creator account avatar"}
                         width={36}
                         height={36}
                         className="w-9 h-9 rounded-full border-2 border-purple-500 object-cover"

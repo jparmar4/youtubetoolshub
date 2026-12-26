@@ -1,24 +1,24 @@
 /**
  * IndexNow submitter for Bing, DuckDuckGo, Yandex, and AI search crawlers.
  *
- * Reads priority paths from src/lib/indexnow.ts and newest/updated URLs from the
- * built sitemap (.next/server/app/sitemap.xml.body) or live sitemap.xml, then
- * submits batches to https://api.indexnow.org/indexnow.
+ * Supports Bing-recommended Streaming Mode (--changed / --urls) so pushes only
+ * notify search engines of newly added or materially updated URLs instead of
+ * triggering Bing's "IndexNow is in batch mode" (ruleId=120) warning.
  *
  * Usage:
- *   node scripts/submit-indexnow.mjs              # newest + priority sitemap (batched)
- *   node scripts/submit-indexnow.mjs --priority   # money & research pages first
- *   node scripts/submit-indexnow.mjs --recent 14  # URLs modified within last 14 days + priority
- *   node scripts/submit-indexnow.mjs --limit 50   # cap URL count
- *   node scripts/submit-indexnow.mjs --dry-run    # preview URLs without sending POST
- *
- * After deploy: npm run seo:indexnow
+ *   node scripts/submit-indexnow.mjs --changed          # streaming: only URLs changed in latest commit (recommended for CI push)
+ *   node scripts/submit-indexnow.mjs --urls u1,u2       # streaming: submit specific URL(s) individually
+ *   node scripts/submit-indexnow.mjs --priority         # manual: curated priority URLs
+ *   node scripts/submit-indexnow.mjs --recent 7         # manual: sitemap URLs updated in last 7 days
+ *   node scripts/submit-indexnow.mjs                    # manual: full sitemap (batched; opt-in only)
+ *   node scripts/submit-indexnow.mjs --dry-run          # preview URLs without sending requests
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import https from "node:https";
 import http from "node:http";
+import { execSync } from "node:child_process";
 
 const SITE_URL = "https://www.youtubetoolshub.com";
 const API_KEY = "01d46652569c40eaa19149073834de57";
@@ -27,13 +27,14 @@ const SITEMAP_URL = `${SITE_URL}/sitemap.xml`;
 const LOCAL_SITEMAP_PATH = path.resolve(".next", "server", "app", "sitemap.xml.body");
 const LIB_INDEXNOW_PATH = path.resolve("src", "lib", "indexnow.ts");
 
+const MAX_STREAMING_URLS_PER_PUSH = 15;
+
 const PRIORITY_PATHS = [
   "/",
   "/tools",
   "/blog",
   "/faq",
   "/about",
-  // Money / commercial intent
   "/tools/youtube-earnings-calculator",
   "/tools/youtube-ads-cost-calculator",
   "/tools/youtube-adsense-fee-calculator",
@@ -48,12 +49,15 @@ const PRIORITY_PATHS = [
   "/tools/youtube-channel-id-finder",
   "/tools/youtube-playlist-length-calculator",
   "/tools/youtube-milestone-countdown-calculator",
+  "/tools/youtube-niche-finder-quiz",
+  "/tools/youtube-shorts-music-royalty-split-calculator",
+  "/tools/youtube-shorts-vs-long-form-calculator",
+  "/tools/patreon-vs-youtube-memberships-vs-fourthwall-fee-calculator",
   "/resources/youtube-cpm-rates",
   "/resources/youtube-monetization-guide",
   "/resources/youtube-algorithm-guide",
   "/resources/youtube-creator-statistics",
   "/resources/link-to-us",
-  // High-volume acquisition tools
   "/tools/youtube-thumbnail-downloader",
   "/tools/youtube-subscribe-link-generator",
   "/tools/youtube-video-summary-generator",
@@ -71,6 +75,10 @@ const PRIORITY_PATHS = [
   "/tools/youtube-channel-name-generator",
   "/tools/youtube-timestamp-generator",
   "/tools/youtube-transcript-downloader",
+  "/blog/youtube-niche-finder-b2b-profitability-guide",
+  "/blog/youtube-rpm-cpm-benchmarks-study-2026",
+  "/blog/youtube-january-2027-cpm-drop-recovery-data",
+  "/blog/youtube-monetization-2027-changes-rpm-guide",
   "/blog/youtube-transcript-downloader-extract-subtitles-free",
   "/blog/youtube-channel-valuation-calculator-guide",
   "/blog/youtube-video-summary-generator-ai-free",
@@ -79,78 +87,7 @@ const PRIORITY_PATHS = [
   "/tools/creator-partnership-boost-calculator",
   "/tools/creator-tax-calculator",
   "/alternatives",
-  "/alternatives/1of10-free-alternative",
-  "/alternatives/pikzels-free-alternative",
-  "/alternatives/socialblade-alternative",
-  "/alternatives/vidiq-tubebuddy-free-alternative",
-  "/alternatives/viewstats-free-alternative",
-  "/alternatives/nexlev-free-alternative",
-  "/alternatives/spotter-studio-free-alternative",
-  "/alternatives/morningfame-free-alternative",
   "/research/youtube-cpm-rpm-report-2026",
-  "/tools/seo-tools",
-  "/tools/thumbnail-tools",
-  "/tools/analytics-tools",
-  "/tools/channel-tools",
-  "/tools/utility-tools",
-  // Top indexable country calculators (Tier-1, Tier-2 & GSC-allowlisted EG/ID/ZA)
-  "/tools/youtube-earnings-calculator/usa",
-  "/tools/youtube-earnings-calculator/uk",
-  "/tools/youtube-earnings-calculator/canada",
-  "/tools/youtube-earnings-calculator/australia",
-  "/tools/youtube-earnings-calculator/germany",
-  "/tools/youtube-earnings-calculator/switzerland",
-  "/tools/youtube-earnings-calculator/singapore",
-  "/tools/youtube-earnings-calculator/uae",
-  "/tools/youtube-earnings-calculator/qatar",
-  "/tools/youtube-earnings-calculator/greece",
-  "/tools/youtube-earnings-calculator/egypt",
-  "/tools/youtube-earnings-calculator/indonesia",
-  "/tools/youtube-earnings-calculator/south-africa",
-  // Flagship guides (canonical URLs only — never retired/redirecting slugs)
-  "/blog/youtube-tags-how-to-find-the-best-tags-2026",
-  "/blog/youtube-thumbnail-size-2026",
-  "/blog/how-to-download-youtube-thumbnail-2026",
-  "/blog/youtube-description-template-2026",
-  "/blog/youtube-channel-name-ideas-2026",
-  "/blog/youtube-chapters-template-2026",
-  "/blog/youtube-shorts-monetization-2026",
-  "/blog/how-much-youtube-pays-per-1000-views-2026",
-  "/blog/youtube-adsense-payment-schedule-2026",
-  "/blog/youtube-media-kit-template-2026",
-  "/blog/youtube-script-formula-retention",
-  "/blog/get-1000-subscribers-youtube-fast-2026",
-  "/blog/faceless-youtube-channel-2026",
-  "/blog/youtube-hashtag-generator-best-tags-videos-2026",
-  // Category hubs, glossary, alternatives, and Q4/finance guides
-  "/blog/category/channel-growth",
-  "/blog/category/monetization",
-  "/blog/category/youtube-seo",
-  "/blog/category/ai-tools",
-  "/blog/category/thumbnails-design",
-  "/blog/category/gear-equipment",
-  "/blog/category/video-editing",
-  "/blog/category/shorts",
-  "/blog/category/creator-tools",
-  "/resources/youtube-glossary",
-  "/blog/vidiq-tubebuddy-alternatives-2026",
-  "/blog/youtube-banner-size-2026",
-  "/blog/youtube-q4-cpm-rpm-surge-2026-black-friday-data",
-  "/blog/youtube-creator-business-bank-account-credit-cards-2026",
-  "/blog/youtube-1099-nec-quarterly-estimated-taxes-2026-2027",
-  "/blog/best-ai-video-dubbing-translator-tools-youtube-2026",
-  "/blog/best-youtube-growth-outlier-tools-2026",
-  "/blog/youtube-ads-cost-per-view-cpv-marketing-tools",
-  "/blog/youtube-money-per-subscriber-2026",
-  "/blog/best-video-editing-laptops-2026",
-  "/blog/youtube-memberships-pricing-setup-guide",
-  "/blog/youtube-super-thanks-earnings",
-  "/blog/youtube-subscriber-milestones",
-  "/blog/youtube-music-copyright-guide",
-  "/blog/youtube-keyword-research-tools-2026",
-  "/blog/youtube-shorts-ideas-2026",
-  "/blog/youtube-banner-makers-2026",
-  "/blog/author/jitu",
 ];
 
 function loadLibPriorityPaths() {
@@ -165,12 +102,34 @@ function loadLibPriorityPaths() {
 }
 
 function parseArgs(argv) {
-  const args = { priority: false, limit: 0, recentDays: 0, dryRun: false, live: false };
+  const args = {
+    priority: false,
+    changed: false,
+    stream: false,
+    urls: [],
+    limit: 0,
+    recentDays: 0,
+    dryRun: false,
+    live: false,
+    sinceRef: "HEAD~1",
+  };
   for (let i = 2; i < argv.length; i++) {
     if (argv[i] === "--priority") args.priority = true;
+    else if (argv[i] === "--changed") {
+      args.changed = true;
+      args.stream = true;
+    } else if (argv[i] === "--stream") args.stream = true;
     else if (argv[i] === "--dry-run") args.dryRun = true;
     else if (argv[i] === "--live") args.live = true;
-    else if (argv[i] === "--recent") {
+    else if (argv[i] === "--since" && argv[i + 1]) {
+      args.sinceRef = argv[++i];
+    } else if (argv[i] === "--urls" && argv[i + 1]) {
+      const raw = argv[++i];
+      for (const piece of raw.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean)) {
+        args.urls.push(piece);
+      }
+      args.stream = true;
+    } else if (argv[i] === "--recent") {
       const next = argv[i + 1];
       if (next && /^\d+$/.test(next)) {
         args.recentDays = parseInt(argv[++i], 10);
@@ -184,11 +143,112 @@ function parseArgs(argv) {
   return args;
 }
 
+function toCanonicalUrl(input) {
+  const trimmed = String(input || "").trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) {
+    const u = new URL(trimmed);
+    const cleanPath = u.pathname === "/" ? "" : u.pathname.replace(/\/+$/, "");
+    return `${SITE_URL}${cleanPath}`;
+  }
+  const normalizedPath = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  const cleanPath = normalizedPath === "/" ? "" : normalizedPath.replace(/\/+$/, "");
+  return `${SITE_URL}${cleanPath}`;
+}
+
+/**
+ * Inspects git diff against `sinceRef` to find ONLY newly added or modified
+ * public content URLs (blog posts, tools, static app pages).
+ * Avoids bulk batch resubmissions of unchanged URLs on code-only commits.
+ */
+function detectChangedContentUrls(sinceRef = "HEAD~1") {
+  let changedFiles = [];
+  try {
+    const out = execSync(`git diff --name-only ${sinceRef} HEAD`, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    changedFiles = out
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+
+  const paths = new Set();
+
+  for (const file of changedFiles) {
+    // 1. Blog data file edits -> extract only newly added or modified post slugs
+    if (/^src\/config\/blog\/data\/posts-\d+\.ts$/.test(file)) {
+      try {
+        const diff = execSync(`git diff -U0 ${sinceRef} HEAD -- "${file}"`, {
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "ignore"],
+        });
+        const addedSlugs = [...diff.matchAll(/^\+\s*slug:\s*["']([^"']+)["']/gm)].map(
+          (m) => m[1],
+        );
+        for (const slug of addedSlugs) {
+          paths.add(`/blog/${slug}`);
+        }
+        if (addedSlugs.length > 0) {
+          paths.add("/blog");
+        }
+      } catch {
+        /* ignore */
+      }
+      continue;
+    }
+
+    // 2. Tools registry edits -> extract added tool slugs
+    if (file === "src/config/tools.ts") {
+      try {
+        const diff = execSync(`git diff -U0 ${sinceRef} HEAD -- "${file}"`, {
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "ignore"],
+        });
+        const addedToolSlugs = [...diff.matchAll(/^\+\s*slug:\s*["']([^"']+)["']/gm)].map(
+          (m) => m[1],
+        );
+        for (const slug of addedToolSlugs) {
+          paths.add(`/tools/${slug}`);
+        }
+        if (addedToolSlugs.length > 0) {
+          paths.add("/tools");
+        }
+      } catch {
+        /* ignore */
+      }
+      continue;
+    }
+
+    // 3. Static public page routes under src/app/**/page.tsx (skip dynamic brackets & private UI)
+    const pageMatch = file.match(/^src\/app\/(.*)\/page\.tsx$/);
+    if (pageMatch) {
+      const routeSegment = pageMatch[1];
+      if (
+        !routeSegment.includes("[") &&
+        !/^(sign-in|dashboard|history|upgrade|auth|search|watch|embed)(\/|$)/.test(routeSegment)
+      ) {
+        paths.add(`/${routeSegment}`);
+      }
+    } else if (file === "src/app/page.tsx") {
+      paths.add("/");
+    }
+  }
+
+  return [...paths]
+    .map((p) => toCanonicalUrl(p))
+    .filter(Boolean)
+    .slice(0, MAX_STREAMING_URLS_PER_PUSH);
+}
+
 function fetchUrl(url) {
   return new Promise((resolve, reject) => {
     const lib = url.startsWith("https") ? https : http;
     lib
-      .get(url, { headers: { "User-Agent": "YouTubeToolsHub-IndexNow/1.0" } }, (res) => {
+      .get(url, { headers: { "User-Agent": "YouTubeToolsHub-IndexNow/2.0" } }, (res) => {
         if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
           fetchUrl(res.headers.location).then(resolve).catch(reject);
           return;
@@ -207,6 +267,37 @@ function fetchUrl(url) {
   });
 }
 
+/**
+ * Bing-preferred Streaming submission: single-URL GET request per changed URL.
+ */
+function submitSingleUrl(url) {
+  const query = new URLSearchParams({
+    url,
+    key: API_KEY,
+    keyLocation: KEY_LOCATION,
+  });
+  const options = {
+    hostname: "api.indexnow.org",
+    path: `/indexnow?${query.toString()}`,
+    method: "GET",
+    headers: {
+      "User-Agent": "YouTubeToolsHub-IndexNow/2.0",
+    },
+  };
+
+  return new Promise((resolve, reject) => {
+    const req = https.request(options, (res) => {
+      let body = "";
+      res.on("data", (chunk) => (body += chunk));
+      res.on("end", () =>
+        resolve({ statusCode: res.statusCode, body: body || "(empty)" }),
+      );
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
 function submitBatch(urls) {
   const payload = JSON.stringify({
     host: "www.youtubetoolshub.com",
@@ -222,7 +313,7 @@ function submitBatch(urls) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Content-Length": Buffer.byteLength(payload),
-      "User-Agent": "YouTubeToolsHub-IndexNow/1.0",
+      "User-Agent": "YouTubeToolsHub-IndexNow/2.0",
     },
   };
 
@@ -290,21 +381,40 @@ async function main() {
   const libPriorityPaths = loadLibPriorityPaths();
   const mergedPriorityPaths = [...new Set([...libPriorityPaths, ...PRIORITY_PATHS])];
 
+  const modeLabel = args.urls.length > 0
+    ? "streaming (explicit --urls)"
+    : args.changed
+      ? `streaming (--changed vs ${args.sinceRef})`
+      : args.priority
+        ? "priority-first"
+        : args.recentDays > 0
+          ? `recent (${args.recentDays}d)`
+          : "full sitemap (manual opt-in)";
+
   console.log("IndexNow submitter");
   console.log(`  site: ${SITE_URL}`);
   console.log(`  endpoint: https://api.indexnow.org/indexnow`);
-  console.log(
-    `  mode: ${args.priority ? "priority-first" : args.recentDays > 0 ? `recent (${args.recentDays}d)` : "newest + full sitemap"}${args.dryRun ? " [dry-run]" : ""}`,
-  );
+  console.log(`  mode: ${modeLabel}${args.dryRun ? " [dry-run]" : ""}`);
 
   let urls = [];
   let lastmodMap = new Map();
 
-  if (args.priority) {
+  if (args.urls.length > 0) {
+    urls = [...new Set(args.urls.map(toCanonicalUrl).filter(Boolean))];
+  } else if (args.changed) {
+    urls = detectChangedContentUrls(args.sinceRef);
+    if (urls.length === 0) {
+      console.log(
+        "No new/updated content page URLs detected in commit diff — skipping IndexNow cleanly (avoids Bing batch-mode overload).",
+      );
+      return;
+    }
+    console.log(`Detected ${urls.length} changed content URL(s) for streaming ping.`);
+  } else if (args.priority) {
     urls = mergedPriorityPaths.map((p) =>
       p === "/" ? SITE_URL : `${SITE_URL}${p}`,
     );
-    console.log(`Priority list from src/lib/indexnow.ts: ${urls.length} URLs`);
+    console.log(`Priority list: ${urls.length} URLs`);
   } else if (!args.live && fs.existsSync(LOCAL_SITEMAP_PATH)) {
     console.log(`Reading local build sitemap: ${LOCAL_SITEMAP_PATH}`);
     const xml = fs.readFileSync(LOCAL_SITEMAP_PATH, "utf8");
@@ -320,7 +430,6 @@ async function main() {
       console.log(`Found ${urls.length} URLs in live sitemap`);
     } catch (err) {
       console.error("Sitemap fetch failed:", err.message);
-      console.log("Falling back to src/lib/indexnow.ts priority URL list...");
       urls = mergedPriorityPaths.map((p) =>
         p === "/" ? SITE_URL : `${SITE_URL}${p}`,
       );
@@ -334,13 +443,13 @@ async function main() {
     console.log(`Filtered to ${urls.length} URLs updated within ${args.recentDays} days`);
   }
 
-  // Always ensure curated URLs from src/lib/indexnow.ts are included
-  for (const p of mergedPriorityPaths) {
-    const u = p === "/" ? SITE_URL : `${SITE_URL}${p}`;
-    if (!urls.includes(u)) urls.unshift(u);
+  if (!args.changed && args.urls.length === 0) {
+    for (const p of mergedPriorityPaths) {
+      const u = p === "/" ? SITE_URL : `${SITE_URL}${p}`;
+      if (!urls.includes(u)) urls.unshift(u);
+    }
+    urls = prioritize([...new Set(urls)], libPriorityPaths, lastmodMap);
   }
-
-  urls = prioritize([...new Set(urls)], libPriorityPaths, lastmodMap);
 
   if (args.limit > 0) {
     urls = urls.slice(0, args.limit);
@@ -348,13 +457,37 @@ async function main() {
   }
 
   if (urls.length === 0) {
-    console.error("No URLs to submit.");
-    process.exit(1);
+    console.log("No URLs to submit.");
+    return;
   }
 
   if (args.dryRun) {
-    console.log(`Dry-run complete: ${urls.length} URLs ready for POST to https://api.indexnow.org/indexnow.`);
-    console.log("Top 10 URLs:", urls.slice(0, 10));
+    console.log(`Dry-run complete (${args.stream ? "streaming" : "batch"}): ${urls.length} URL(s).`);
+    console.log("URLs:", urls.slice(0, 15));
+    return;
+  }
+
+  // Streaming mode: send individual GET pings spaced politely (eliminates Bing batch-mode penalty)
+  if (args.stream || urls.length <= MAX_STREAMING_URLS_PER_PUSH) {
+    let ok = 0;
+    let fail = 0;
+    for (let i = 0; i < urls.length; i++) {
+      const url = urls[i];
+      try {
+        const result = await submitSingleUrl(url);
+        console.log(`  [stream ${i + 1}/${urls.length}] ${result.statusCode} ${url}`);
+        if (result.statusCode === 200 || result.statusCode === 202) ok++;
+        else fail++;
+      } catch (err) {
+        console.error(`  [stream ${i + 1}/${urls.length}] error ${url}: ${err.message}`);
+        fail++;
+      }
+      if (i + 1 < urls.length) {
+        await new Promise((r) => setTimeout(r, 350));
+      }
+    }
+    console.log(`Streaming done. ok=${ok} fail=${fail}. Total URLs=${urls.length}`);
+    if (fail > 0) process.exitCode = 1;
     return;
   }
 
@@ -370,14 +503,12 @@ async function main() {
     try {
       const result = await submitBatch(batch);
       console.log(`  status: ${result.statusCode} ${result.body}`);
-      // IndexNow: 200/202 success
       if (result.statusCode === 200 || result.statusCode === 202) ok++;
       else fail++;
     } catch (err) {
       console.error(`  error: ${err.message}`);
       fail++;
     }
-    // polite pause between batches
     if (i + batchSize < urls.length) {
       await new Promise((r) => setTimeout(r, 800));
     }

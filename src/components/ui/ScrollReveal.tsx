@@ -11,10 +11,10 @@ interface ScrollRevealProps {
 
 /**
  * Reveals a below-fold section with a one-time fade-up when it first scrolls
- * into view. Content is always server-rendered (SEO-safe); the hidden
- * `.reveal-pending` state is only applied client-side to sections that are
- * still below the fold at mount, so in-view content never flashes.
- * Global prefers-reduced-motion handling makes the reveal instant.
+ * into view. Content is always server-rendered (SEO-safe).
+ * Uses IntersectionObserver's cached layout rect instead of calling
+ * getBoundingClientRect() synchronously on mount so mobile hydration avoids
+ * forced reflows (protects INP & TBT) and never causes CLS.
  */
 export default function ScrollReveal({ children, className = "", delay = 0 }: ScrollRevealProps) {
     const ref = useRef<HTMLDivElement>(null);
@@ -23,14 +23,21 @@ export default function ScrollReveal({ children, className = "", delay = 0 }: Sc
         const el = ref.current;
         if (!el || typeof IntersectionObserver === "undefined") return;
 
-        // Already in view at mount → leave it visible, no hide/reveal flash.
-        const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight && rect.bottom > 0) return;
-
-        el.classList.add("reveal-pending");
+        let initialized = false;
         const observer = new IntersectionObserver(
             ([entry]) => {
-                if (!entry?.isIntersecting) return;
+                if (!entry) return;
+                if (!initialized) {
+                    initialized = true;
+                    // Already in view or above fold at mount -> stay visible, zero flash
+                    if (entry.isIntersecting || entry.boundingClientRect.top <= 0) {
+                        observer.disconnect();
+                        return;
+                    }
+                    el.classList.add("reveal-pending");
+                    return;
+                }
+                if (!entry.isIntersecting) return;
                 el.classList.add("is-visible");
                 el.classList.remove("reveal-pending");
                 observer.disconnect();

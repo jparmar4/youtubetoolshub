@@ -1,21 +1,21 @@
 # Runs after code is pushed to main/master (or manually).
-# Submits IndexNow + verifies production is healthy.
-#
-# Secrets (optional but recommended for --via-api):
-#   INDEXNOW_ADMIN_SECRET  — same as production env
-#
-# If the site is on Hostinger and deploy is manual FTP/SSH,
-# still use: npm run deploy:post after you go live.
+# Uses Bing-recommended IndexNow Streaming Mode (--changed) so pushes only ping
+# newly added or modified content URLs instead of bulk-blasting the full sitemap
+# (which triggers Bing Webmaster's "IndexNow is in batch mode" warning).
 
-name: Post-deploy SEO (IndexNow)
+name: Post-deploy SEO (IndexNow Streaming)
 
 on:
   workflow_dispatch:
     inputs:
+      urls:
+        description: "Optional comma-separated URLs or paths to stream to IndexNow"
+        type: string
+        default: ""
       full_sitemap:
-        description: "Also submit full sitemap to IndexNow"
+        description: "Opt-in bulk submit full sitemap (use sparingly — prefer streaming)"
         type: boolean
-        default: true
+        default: false
       base_url:
         description: "Production site URL"
         required: true
@@ -23,11 +23,9 @@ on:
   push:
     branches: [main, master]
     paths:
-      - "src/**"
-      - "public/**"
-      - "scripts/**"
-      - "package.json"
-      - "next.config.mjs"
+      - "src/config/blog/**"
+      - "src/config/tools.ts"
+      - "src/app/**/page.tsx"
 
 concurrency:
   group: post-deploy-seo
@@ -35,15 +33,14 @@ concurrency:
 
 jobs:
   indexnow:
-    name: Health + IndexNow + smoke
+    name: Health + IndexNow Streaming + Smoke
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      # Expose to step-level `if:` (secrets context is not readable there).
-      INDEXNOW_ADMIN_SECRET: ${{ secrets.INDEXNOW_ADMIN_SECRET }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -66,29 +63,23 @@ jobs:
             sleep 10
           done
           echo "Site not healthy after retries (deploy may still be in progress)."
-          echo "Re-run this workflow after production is live, or run: npm run deploy:post"
           exit 1
 
-      - name: IndexNow (priority)
-        run: node scripts/submit-indexnow.mjs --priority
-
-      - name: IndexNow (full sitemap)
-        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.full_sitemap == 'true' || github.event_name == 'push' }}
-        run: node scripts/submit-indexnow.mjs
-
-      - name: Optional server IndexNow API
-        if: ${{ env.INDEXNOW_ADMIN_SECRET != '' }}
+      - name: IndexNow Streaming (explicit URLs)
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.urls != '' }}
         env:
-          BASE: ${{ github.event.inputs.base_url || 'https://www.youtubetoolshub.com' }}
-        run: |
-          code=$(curl -s -o /tmp/indexnow.json -w "%{http_code}" \
-            -H "x-indexnow-secret: $INDEXNOW_ADMIN_SECRET" \
-            "$BASE/api/indexnow" || true)
-          echo "API IndexNow HTTP $code"
-          cat /tmp/indexnow.json || true
+          STREAM_URLS: ${{ github.event.inputs.urls }}
+        run: node scripts/submit-indexnow.mjs --urls "$STREAM_URLS"
+
+      - name: IndexNow Streaming (changed content URLs only)
+        if: ${{ github.event_name == 'push' }}
+        run: node scripts/submit-indexnow.mjs --changed
+
+      - name: IndexNow Full Sitemap (manual opt-in only)
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.full_sitemap == 'true' }}
+        run: node scripts/submit-indexnow.mjs --live
 
       - name: Production smoke checklist
         env:
-          # Pass via env — never interpolate workflow inputs into the shell command.
           BASE: ${{ github.event.inputs.base_url || 'https://www.youtubetoolshub.com' }}
         run: node scripts/deploy-checklist.mjs --post --base "$BASE"

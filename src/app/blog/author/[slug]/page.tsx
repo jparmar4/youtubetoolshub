@@ -119,6 +119,9 @@ export default async function AuthorPage({
                                 <img
                                     src={author.photo}
                                     alt={`${author.name} — ${author.role} at ${siteConfig.name}`}
+                                    width={64}
+                                    height={64}
+                                    loading="lazy"
                                     className="w-16 h-16 rounded-full object-cover shadow-md shrink-0"
                                 />
                             ) : (

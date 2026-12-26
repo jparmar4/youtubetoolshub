@@ -237,6 +237,9 @@ export default function AboutPage() {
               <img
                 src={founder.photo}
                 alt={`${founder.name} — founder of ${siteConfig.name}`}
+                width={112}
+                height={112}
+                loading="lazy"
                 className="w-28 h-28 rounded-full object-cover shadow-lg shrink-0"
               />
             ) : (

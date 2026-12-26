@@ -63,7 +63,6 @@ const nextConfig = {
 
   // Experimental features for better performance
   experimental: {
-    optimizeCss: true,
     optimizePackageImports: ["react-icons", "framer-motion"],
     // Limit build worker threads to prevent EAGAIN crashes on constrained hosting (Hostinger).
     // Next.js defaults to os.cpus().length which exceeds ulimits on VPS/shared plans.
@@ -268,12 +267,12 @@ const nextConfig = {
               "default-src 'self'",
               // unsafe-eval removed (audit): production Next + AdSense do not need eval.
               // Allowed only in non-production (`next dev`) so webpack HMR / hydration works.
-              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://*.googlesyndication.com https://*.googleadservices.com https://*.google.com https://*.googletagmanager.com https://*.google-analytics.com https://*.doubleclick.net https://*.2mdn.net https://*.gstatic.com https://adservice.google.com https://adservice.google.co.uk https://adservice.google.ca https://adservice.google.com.au https://adservice.google.de https://adservice.google.fr https://adservice.google.nl https://adservice.google.es https://adservice.google.it https://adservice.google.co.jp https://adservice.google.co.in https://adservice.google.com.br https://adservice.google.gr https://adservice.google.com.vn https://adservice.google.ch https://adservice.google.se https://adservice.google.no https://adservice.google.ie https://adservice.google.co.nz https://adservice.google.com.sg https://adservice.google.com.mx https://adservice.google.pl https://adservice.google.co.kr https://adservice.google.ae https://adservice.google.com.eg https://adservice.google.com.qa https://adservice.google.com.kw https://adservice.google.com.sa https://adservice.google.co.id https://adservice.google.com.pk https://adservice.google.com.bd https://adservice.google.co.za https://adservice.google.at https://adservice.google.be https://adservice.google.dk https://adservice.google.fi https://adservice.google.pt https://adservice.google.cz https://adservice.google.hu https://adservice.google.com.tr https://adservice.google.com.hk https://adservice.google.com.tw https://adservice.google.com.my https://adservice.google.com.ph https://adservice.google.co.il https://www.googletagservices.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://cdn.ampproject.org https://www.clarity.ms https://*.clarity.ms https://scripts.clarity.ms https://static.cloudflareinsights.com https://checkout.razorpay.com https://*.razorpay.com https://*.grow.me https://*.mediavine.com`,
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.googlesyndication.com https://*.doubleclick.net https://*.gstatic.com https://fundingchoicesmessages.google.com",
+              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://*.googlesyndication.com https://*.googleadservices.com https://*.google.com https://*.googletagmanager.com https://*.google-analytics.com https://*.doubleclick.net https://*.2mdn.net https://*.gstatic.com https://adservice.google.com https://adservice.google.co.uk https://adservice.google.ca https://adservice.google.com.au https://adservice.google.de https://adservice.google.fr https://adservice.google.nl https://adservice.google.es https://adservice.google.it https://adservice.google.co.jp https://adservice.google.co.in https://adservice.google.com.br https://adservice.google.gr https://adservice.google.com.vn https://adservice.google.ch https://adservice.google.se https://adservice.google.no https://adservice.google.ie https://adservice.google.co.nz https://adservice.google.com.sg https://adservice.google.com.mx https://adservice.google.pl https://adservice.google.co.kr https://adservice.google.ae https://adservice.google.com.eg https://adservice.google.com.qa https://adservice.google.com.kw https://adservice.google.com.sa https://adservice.google.co.id https://adservice.google.com.pk https://adservice.google.com.bd https://adservice.google.co.za https://adservice.google.at https://adservice.google.be https://adservice.google.dk https://adservice.google.fi https://adservice.google.pt https://adservice.google.cz https://adservice.google.hu https://adservice.google.com.tr https://adservice.google.com.hk https://adservice.google.com.tw https://adservice.google.com.my https://adservice.google.com.ph https://adservice.google.co.il https://www.googletagservices.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://cdn.ampproject.org https://www.clarity.ms https://*.clarity.ms https://scripts.clarity.ms https://static.cloudflareinsights.com https://checkout.razorpay.com https://*.razorpay.com https://grow.me https://*.grow.me https://*.mediavine.com`,
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.googlesyndication.com https://*.doubleclick.net https://*.gstatic.com https://fundingchoicesmessages.google.com https://grow.me https://*.grow.me https://*.mediavine.com",
               "img-src 'self' data: blob: https:",
-              "font-src 'self' data: https://fonts.gstatic.com https://*.gstatic.com",
-              "connect-src 'self' https://*.googlesyndication.com https://*.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.googleadservices.com https://*.doubleclick.net https://*.2mdn.net https://adservice.google.com https://adservice.google.co.uk https://adservice.google.ca https://adservice.google.com.au https://adservice.google.de https://adservice.google.fr https://adservice.google.nl https://adservice.google.es https://adservice.google.it https://adservice.google.co.jp https://adservice.google.co.in https://adservice.google.com.br https://adservice.google.gr https://adservice.google.com.vn https://adservice.google.ch https://adservice.google.se https://adservice.google.no https://adservice.google.ie https://adservice.google.co.nz https://adservice.google.com.sg https://adservice.google.com.mx https://adservice.google.pl https://adservice.google.co.kr https://adservice.google.ae https://adservice.google.com.eg https://adservice.google.com.qa https://adservice.google.com.kw https://adservice.google.com.sa https://adservice.google.co.id https://adservice.google.com.pk https://adservice.google.com.bd https://adservice.google.co.za https://adservice.google.at https://adservice.google.be https://adservice.google.dk https://adservice.google.fi https://adservice.google.pt https://adservice.google.cz https://adservice.google.hu https://adservice.google.com.tr https://adservice.google.com.hk https://adservice.google.com.tw https://adservice.google.com.my https://adservice.google.com.ph https://adservice.google.co.il https://*.googleapis.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://www.clarity.ms https://*.clarity.ms https://cloudflareinsights.com https://*.cloudflareinsights.com https://*.google.com https://api.razorpay.com https://*.razorpay.com https://lumberjack.razorpay.com https://*.grow.me https://*.mediavine.com",
-              "frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://*.doubleclick.net https://*.2mdn.net https://www.google.com https://*.google.com https://*.googleadservices.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://www.googletagmanager.com https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com https://*.grow.me https://*.mediavine.com",
+              "font-src 'self' data: https://fonts.gstatic.com https://*.gstatic.com https://grow.me https://*.grow.me https://*.mediavine.com",
+              "connect-src 'self' https://*.googlesyndication.com https://*.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.googleadservices.com https://*.doubleclick.net https://*.2mdn.net https://adservice.google.com https://adservice.google.co.uk https://adservice.google.ca https://adservice.google.com.au https://adservice.google.de https://adservice.google.fr https://adservice.google.nl https://adservice.google.es https://adservice.google.it https://adservice.google.co.jp https://adservice.google.co.in https://adservice.google.com.br https://adservice.google.gr https://adservice.google.com.vn https://adservice.google.ch https://adservice.google.se https://adservice.google.no https://adservice.google.ie https://adservice.google.co.nz https://adservice.google.com.sg https://adservice.google.com.mx https://adservice.google.pl https://adservice.google.co.kr https://adservice.google.ae https://adservice.google.com.eg https://adservice.google.com.qa https://adservice.google.com.kw https://adservice.google.com.sa https://adservice.google.co.id https://adservice.google.com.pk https://adservice.google.com.bd https://adservice.google.co.za https://adservice.google.at https://adservice.google.be https://adservice.google.dk https://adservice.google.fi https://adservice.google.pt https://adservice.google.cz https://adservice.google.hu https://adservice.google.com.tr https://adservice.google.com.hk https://adservice.google.com.tw https://adservice.google.com.my https://adservice.google.com.ph https://adservice.google.co.il https://*.googleapis.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://www.clarity.ms https://*.clarity.ms https://cloudflareinsights.com https://*.cloudflareinsights.com https://*.google.com https://api.razorpay.com https://*.razorpay.com https://lumberjack.razorpay.com https://grow.me https://*.grow.me https://*.mediavine.com",
+              "frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://*.doubleclick.net https://*.2mdn.net https://www.google.com https://*.google.com https://*.googleadservices.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://www.googletagmanager.com https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com https://grow.me https://*.grow.me https://*.mediavine.com",
               "frame-ancestors 'self'",
               "object-src 'none'",
               "base-uri 'self'",
@@ -1500,6 +1499,42 @@ const nextConfig = {
       {
         source: "/tools/youtube-shorts-earnings-calculator",
         destination: "/tools/youtube-shorts-vs-long-form-calculator",
+        permanent: true,
+      },
+      // Remaining legacy 404 slugs surfaced by GSC & Bing Site Explorer (Dec 2026 audit)
+      {
+        source: "/tools/youtube-channel-analyzer",
+        destination: "/tools/youtube-channel-audit",
+        permanent: true,
+      },
+      {
+        source: "/youtube-channel-analyzer",
+        destination: "/tools/youtube-channel-audit",
+        permanent: true,
+      },
+      {
+        source: "/tools/youtube-thumbnail-text-generator",
+        destination: "/tools/youtube-thumbnail-generator",
+        permanent: true,
+      },
+      {
+        source: "/youtube-thumbnail-text-generator",
+        destination: "/tools/youtube-thumbnail-generator",
+        permanent: true,
+      },
+      {
+        source: "/tools/youtube-subscriber-counter",
+        destination: "/tools/youtube-subscriber-count-checker",
+        permanent: true,
+      },
+      {
+        source: "/youtube-subscriber-counter",
+        destination: "/tools/youtube-subscriber-count-checker",
+        permanent: true,
+      },
+      {
+        source: "/blog/best-video-editing-software-youtube-2026",
+        destination: "/blog/best-ai-video-editing-software-2026",
         permanent: true,
       },
     ];

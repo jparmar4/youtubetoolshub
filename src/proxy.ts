@@ -378,12 +378,28 @@ export default async function middleware(request: NextRequest) {
     }
   }
   if (/\s/.test(decodedPathname) && !pathname.startsWith("/api/") && !pathname.startsWith("/_next/")) {
-    const cleaned = decodedPathname
-      .replace(/\s*-\s*/g, "-")
-      .replace(/\s+/g, "-")
-      .replace(/-{2,}/g, "-")
-      .replace(/\/+$/, "") || "/";
-    const dest = new URL(cleaned.toLowerCase(), "https://www.youtubetoolshub.com");
+    const cleanedRaw = (
+      decodedPathname
+        .replace(/\s*-\s*/g, "-")
+        .replace(/\s+/g, "-")
+        .replace(/-{2,}/g, "-")
+        .replace(/\/+$/, "") || "/"
+    ).toLowerCase();
+    // Resolve known legacy aliases in a single 308 hop (prevents 2-hop chains)
+    const collapsedAliases: Record<string, string> = {
+      "/tools/youtube-niche-finder": "/tools/youtube-niche-finder-quiz",
+      "/tools/youtube-rpm-calculator": "/tools/youtube-earnings-calculator",
+      "/tools/youtube-money-calculator": "/tools/youtube-earnings-calculator",
+      "/tools/youtube-script-generator": "/tools/youtube-intro-script-generator",
+      "/tools/youtube-channel-analyzer": "/tools/youtube-channel-audit",
+      "/tools/youtube-channel-health-auditor": "/tools/youtube-channel-audit",
+      "/tools/youtube-banner-downloader": "/tools/youtube-banner-logo-maker",
+      "/tools/youtube-thumbnail-text-generator": "/tools/youtube-thumbnail-generator",
+      "/tools/youtube-subscriber-counter": "/tools/youtube-subscriber-count-checker",
+      "/blog/youtube-monetization-complete-guide-2026": "/resources/youtube-monetization-guide",
+    };
+    const finalPath = collapsedAliases[cleanedRaw] ?? cleanedRaw;
+    const dest = new URL(finalPath, "https://www.youtubetoolshub.com");
     dest.search = request.nextUrl.search;
     return NextResponse.redirect(dest, 308);
   }

@@ -157,9 +157,12 @@ export default function ConsentAnalytics() {
         crossOrigin="anonymous"
       />
 
+      {/* gtag('config') is already queued in layout.tsx <head>; loading gtag.js
+          at lazyOnload preserves every pageview while freeing mobile main-thread
+          parse/eval during LCP & first-interaction (INP). */}
       <Script
         src="https://www.googletagmanager.com/gtag/js?id=G-14MEY3M1CN"
-        strategy="afterInteractive"
+        strategy="lazyOnload"
       />
 
       {consent === "accepted" && (
