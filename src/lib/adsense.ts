@@ -477,25 +477,31 @@ export function pickInArticleSlot(index = 0): string {
 }
 
 /**
- * Map tool categories or tool slugs to verified revenue-generating affiliate tools
- * (avoids leaking outbound clicks to unmonetized placeholder URLs).
+ * Map tool categories or tool slugs to our 3 active verified blog-eligible
+ * affiliate programs ONLY: 1of10, ElevenLabs, and vidIQ.
  */
-export function getAffiliateToolForCategory(category?: string, toolSlug?: string): "vidiq" | "tubebuddy" {
+export function getAffiliateToolForCategory(
+  category?: string,
+  toolSlug?: string,
+): "vidiq" | "oneOfTen" | "elevenlabs" {
   if (toolSlug) {
     if (
+      toolSlug.includes("outlier") ||
       toolSlug.includes("thumbnail") ||
-      toolSlug.includes("banner") ||
       toolSlug.includes("ab-") ||
       toolSlug.includes("packaging")
     ) {
-      return "tubebuddy";
+      return "oneOfTen";
+    }
+    if (toolSlug.includes("loudness") || toolSlug.includes("script")) {
+      return "elevenlabs";
     }
     return "vidiq";
   }
 
   switch (category) {
     case "thumbnail-media":
-      return "tubebuddy";
+      return "oneOfTen";
     case "seo-metadata":
     case "channel-growth":
     case "analytics-earnings":

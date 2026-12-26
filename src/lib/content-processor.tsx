@@ -3,6 +3,7 @@ import NextImage from "next/image";
 import { tools } from "@/config/tools";
 import { FaInfoCircle, FaLightbulb, FaExclamationTriangle, FaBolt } from "react-icons/fa";
 import EarningsCalculatorCTA from "@/components/blog/EarningsCalculatorCTA";
+import PairedToolEmbed, { type PairedToolInfo } from "@/components/blog/PairedToolEmbed";
 import AdSlot from "@/components/ads/AdSlot";
 import { AD_SLOTS } from "@/lib/adsense";
 
@@ -265,9 +266,47 @@ function normalizeImageSrc(rawSrc: string): string {
 type AlertType = 'NOTE' | 'TIP' | 'IMPORTANT' | 'WARNING' | 'CAUTION' | 'QUOTE';
 type AeoType = 'QUICK_ANSWER' | 'KEY_TAKEAWAYS' | 'PROS_CONS' | 'EXPERT_QUOTE';
 
+const LEGACY_TOOL_PATH_MAP: Record<string, string> = {
+    "/tools/youtube-niche-finder": "/tools/youtube-niche-finder-quiz",
+    "/tools/youtube-money-calculator": "/tools/youtube-earnings-calculator",
+    "/tools/youtube-rpm-calculator": "/tools/youtube-earnings-calculator",
+    "/tools/youtube-shorts-money-calculator": "/tools/youtube-shorts-vs-long-form-calculator",
+    "/tools/youtube-shorts-earnings-calculator": "/tools/youtube-shorts-vs-long-form-calculator",
+    "/tools/youtube-banner-downloader": "/tools/youtube-banner-logo-maker",
+    "/tools/youtube-script-generator": "/tools/youtube-intro-script-generator",
+    "/tools/youtube-channel-health-auditor": "/tools/youtube-channel-audit",
+    "/youtube-niche-finder": "/tools/youtube-niche-finder-quiz",
+    "/youtube-money-calculator": "/tools/youtube-earnings-calculator",
+    "/youtube-rpm-calculator": "/tools/youtube-earnings-calculator",
+    "/youtube-script-generator": "/tools/youtube-intro-script-generator",
+    "/youtube-channel-health-auditor": "/tools/youtube-channel-audit",
+    "/youtube-banner-downloader": "/tools/youtube-banner-logo-maker",
+    "/youtube-transcript-downloader": "/tools/youtube-transcript-downloader",
+    "/youtube-video-summary-generator": "/tools/youtube-video-summary-generator",
+};
+
+const CANONICAL_TOOL_SLUGS = new Set(tools.map((t) => t.slug));
+
+function normalizeInternalHref(rawUrl: string): string {
+    if (!rawUrl.startsWith("/")) return rawUrl;
+    const [pathPart, rest] = rawUrl.split(/([?#].*)/, 2);
+    const suffix = rest ?? "";
+    const trimmed = pathPart.length > 1 ? pathPart.replace(/\/+$/, "") : pathPart;
+    if (LEGACY_TOOL_PATH_MAP[trimmed]) {
+        return `${LEGACY_TOOL_PATH_MAP[trimmed]}${suffix}`;
+    }
+    const bareSlug = trimmed.slice(1);
+    if (!bareSlug.includes("/") && CANONICAL_TOOL_SLUGS.has(bareSlug)) {
+        return `/tools/${bareSlug}${suffix}`;
+    }
+    return rawUrl;
+}
+
 export type ProcessContentOptions = {
     /** Inject Earnings Calculator banner after the Nth H2 (monetization posts) */
     injectEarningsCtaAfterH2?: number;
+    /** Paired canonical /tools/* utility injected right after the first H2 */
+    pairedTool?: PairedToolInfo;
 };
 
 export function processContent(
@@ -277,8 +316,23 @@ export function processContent(
     const lines = content.split('\n');
     const elements: React.ReactNode[] = [];
     const earningsAfterH2 = options.injectEarningsCtaAfterH2 ?? 0;
-    let earningsCtaInserted = false;
+    const pairedTool = options.pairedTool;
+    let pairedCtaInserted = false;
+    let pendingAfterFirstH2 = false;
     const nextHeadingId = createHeadingIdGenerator();
+
+    const buildAfterH2Widget = (key: string): React.ReactNode | null => {
+        if (earningsAfterH2 > 0 && (!pairedTool || pairedTool.slug === "youtube-earnings-calculator")) {
+            return <EarningsCalculatorCTA key={key} variant="banner" />;
+        }
+        if (pairedTool) {
+            return <PairedToolEmbed key={key} tool={pairedTool} />;
+        }
+        if (earningsAfterH2 > 0) {
+            return <EarningsCalculatorCTA key={key} variant="banner" />;
+        }
+        return null;
+    };
 
     /**
      * In-article ad placement, scaled to article length.
@@ -651,7 +705,7 @@ export function processContent(
                 const match = part.match(/^\[([^\]]+)\]\(([^\)]+)\)$/);
                 if (match) {
                     const label = match[1];
-                    const url = match[2];
+                    const url = normalizeInternalHref(match[2]);
                     const isInternal = url.startsWith('/');
                     const renderedLabel = parseInlineMarkdown(label, `${key}-lbl`, false);
 
@@ -664,12 +718,14 @@ export function processContent(
                         return;
                     }
 
+                    const isAffiliate = /1of10\.com\/\?via=|vidiq\.com\/jitu|try\.elevenlabs\.io\//i.test(url);
+
                     nodes.push(
                         <a
                             key={key}
                             href={url}
                             target="_blank"
-                            rel="noopener noreferrer"
+                            rel={isAffiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}
                         >
                             {renderedLabel}
                         </a>
@@ -975,21 +1031,18 @@ export function processContent(
             flushTable(`table-${index}`);
             const headingText = trimmedLine.replace(/^##\s+/, '');
             const headingId = nextHeadingId(headingText);
-            // Place in-article CTAs and ads before the next section heading so
-            // every H2 remains directly adjacent to its opening answer paragraph (AEO).
+            // Place in-article ads before the next section heading so every H2
+            // stays directly adjacent to its opening answer paragraph (AEO).
+            // Insert the paired /tools/* embed right after the first H2 block.
+            if (pendingAfterFirstH2 && !pairedCtaInserted) {
+                const widget = buildAfterH2Widget(`paired-cta-h2-${index}`);
+                if (widget) elements.push(widget);
+                pairedCtaInserted = true;
+                pendingAfterFirstH2 = false;
+            }
             h2Count++;
-            if (
-                earningsAfterH2 > 0 &&
-                !earningsCtaInserted &&
-                h2Count === earningsAfterH2
-            ) {
-                elements.push(
-                    <EarningsCalculatorCTA
-                        key={`earnings-cta-h2-${index}`}
-                        variant="banner"
-                    />,
-                );
-                earningsCtaInserted = true;
+            if (h2Count === 1 && (earningsAfterH2 > 0 || pairedTool)) {
+                pendingAfterFirstH2 = true;
             }
             injectAdIfDue(index);
             elements.push(
@@ -1084,6 +1137,12 @@ export function processContent(
                 {parseInlineMarkdown(trimmedLine, `p-${index}`, shouldAutoLink)}
             </p>
         );
+        if (pendingAfterFirstH2 && !pairedCtaInserted) {
+            const widget = buildAfterH2Widget(`paired-cta-after-h2-p-${index}`);
+            if (widget) elements.push(widget);
+            pairedCtaInserted = true;
+            pendingAfterFirstH2 = false;
+        }
 
 
 
@@ -1095,6 +1154,10 @@ export function processContent(
     flushAEO('aeo-final');
     flushTable('table-final');
     flushCodeBlock('code-final');
+    if (pendingAfterFirstH2 && !pairedCtaInserted) {
+        const widget = buildAfterH2Widget('paired-cta-final');
+        if (widget) elements.push(widget);
+    }
 
     return elements;
 }

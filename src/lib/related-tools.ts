@@ -110,6 +110,28 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
 
 const KEYWORD_TOOL_HINTS: Array<{ pattern: RegExp; slugs: string[] }> = [
   {
+    pattern: /niche.?finder|profitable.?niche|b2b.?niche|high.?cpm.?niche/i,
+    slugs: ["youtube-niche-finder-quiz", "youtube-earnings-calculator"],
+  },
+  {
+    pattern: /shorts.*monetiz|rolling.?10m|feb.*2027.*shorts/i,
+    slugs: [
+      "youtube-shorts-vs-long-form-calculator",
+      "youtube-shorts-music-royalty-split-calculator",
+    ],
+  },
+  {
+    pattern: /business.?bank|adsense.?payment|payment.?schedule|intermediary|swift|wire/i,
+    slugs: ["youtube-adsense-fee-calculator", "youtube-earnings-calculator"],
+  },
+  {
+    pattern: /membership|patreon|fourthwall/i,
+    slugs: [
+      "patreon-vs-youtube-memberships-vs-fourthwall-fee-calculator",
+      "youtube-earnings-calculator",
+    ],
+  },
+  {
     pattern: /summary|summariz|transcript|repurpos|notes/i,
     slugs: [
       "youtube-video-summary-generator",
@@ -330,7 +352,141 @@ export function isMonetizationPost(post: {
 }
 
 /**
- * Related blog topics for a tool page (keyword overlap on tool name/keywords).
+ * High-CPC bidirectional tool -> blog curated mappings.
+ * Only slugs present in the passed `posts` array (published indexable posts)
+ * are emitted, so upcoming Q1 2027 slugs auto-activate on publish with zero 404s.
+ */
+const CURATED_TOOL_GUIDES: Record<
+  string,
+  Array<{ slug: string; anchorText: string; description: string }>
+> = {
+  "youtube-niche-finder-quiz": [
+    {
+      slug: "youtube-niche-finder-b2b-profitability-guide",
+      anchorText: "YouTube Niche Finder & B2B Profitability Guide (2027)",
+      description: "High-CPM niches, B2B lead-gen revenue models, and profitability benchmarks.",
+    },
+    {
+      slug: "best-youtube-niches-2026",
+      anchorText: "Highest-Paying YouTube Niches & CPM Profitability Guide (2026–2027)",
+      description: "Compare RPM potential, advertiser demand, and competition across profitable niches.",
+    },
+    {
+      slug: "youtube-rpm-cpm-benchmarks-study-2026",
+      anchorText: "2026–2027 YouTube RPM & CPM Benchmark Study (52 Countries + 25 Niches)",
+      description: "Verified niche and country RPM ranges to score your channel concept.",
+    },
+    {
+      slug: "youtube-video-ideas-for-every-niche-2026",
+      anchorText: "YouTube Video Ideas Blueprint for Every Profitable Niche",
+      description: "Map winning topic clusters once you lock in your target niche.",
+    },
+  ],
+  "youtube-earnings-calculator": [
+    {
+      slug: "youtube-niche-finder-b2b-profitability-guide",
+      anchorText: "YouTube Niche Finder & B2B Profitability Calculator Guide (2027)",
+      description: "Pair your RPM estimate with high-CPM & B2B lead-gen niche economics.",
+    },
+    {
+      slug: "youtube-rpm-cpm-benchmarks-study-2026",
+      anchorText: "YouTube RPM & CPM Benchmarks Study (52 Countries + 25 Niches)",
+      description: "Cross-check your AdSense payout projection against country & niche benchmarks.",
+    },
+    {
+      slug: "youtube-january-2027-cpm-drop-recovery-data",
+      anchorText: "January 2027 YouTube CPM Drop & Recovery Data",
+      description: "Plan Q1 revenue swings before annual advertiser budgets reset.",
+    },
+    {
+      slug: "how-much-youtube-pays-per-1000-views-2026",
+      anchorText: "How Much YouTube Pays Per 1,000 Views (1K to 1M Views Payout Guide)",
+      description: "Real creator payouts, RPM vs. CPM math, and Tier-1 earnings examples.",
+    },
+  ],
+  "youtube-shorts-music-royalty-split-calculator": [
+    {
+      slug: "youtube-shorts-monetization-feb-2027-rule-master-guide",
+      anchorText: "YouTube Shorts Monetization 2027: Feb 1 Rolling 10M Rule & Revenue Split",
+      description: "Full breakdown of the 3-minute limit, Creator Pool, and music licensing splits.",
+    },
+    {
+      slug: "youtube-shorts-monetization-2026",
+      anchorText: "YouTube Shorts Monetization & Music Royalty Split Guide (2026–2027)",
+      description: "How 0, 1, and 2 licensed music tracks divide your Shorts Creator Pool payout.",
+    },
+    {
+      slug: "youtube-monetization-2027-changes-rpm-guide",
+      anchorText: "YouTube Monetization Changes Entering 2027: RPM & YPP Rules",
+      description: "How rolling Shorts eligibility and Creator Pool shifts affect net RPM.",
+    },
+    {
+      slug: "youtube-music-copyright-guide",
+      anchorText: "YouTube Music Copyright & Content ID Licensing Guide",
+      description: "Avoid revenue claims and protect Shorts and long-form monetization.",
+    },
+  ],
+  "youtube-shorts-vs-long-form-calculator": [
+    {
+      slug: "youtube-shorts-monetization-feb-2027-rule-master-guide",
+      anchorText: "YouTube Shorts Monetization 2027: Feb 1 Rolling 10M Rule & 3-Min Limit",
+      description: "Decide whether Shorts or 8+ min mid-roll videos deliver better ROI in 2027.",
+    },
+    {
+      slug: "youtube-monetization-2027-changes-rpm-guide",
+      anchorText: "YouTube Monetization Changes Entering 2027: RPM & Format Strategy",
+      description: "Compare Shorts ($0.03–$0.07 RPM) vs. long-form mid-roll monetization.",
+    },
+    {
+      slug: "youtube-shorts-monetization-2026",
+      anchorText: "YouTube Shorts Monetization Requirements & Revenue Pool Guide",
+      description: "Official 45% Shorts Creator Pool share vs. 55% long-form AdSense split.",
+    },
+    {
+      slug: "shorts-vs-reels-vs-tiktok-pay",
+      anchorText: "YouTube Shorts vs. Reels vs. TikTok Pay Rates Comparison",
+      description: "Benchmark short-form platform RPMs before allocating editing hours.",
+    },
+  ],
+  "youtube-adsense-fee-calculator": [
+    {
+      slug: "youtube-adsense-payment-schedule-2026",
+      anchorText: "YouTube AdSense Payment Schedule, Wire Fees & Payout Dates",
+      description: "Avoid intermediary SWIFT deductions and hit monthly payout cutoffs cleanly.",
+    },
+    {
+      slug: "youtube-creator-business-bank-account-credit-cards-2026",
+      anchorText: "Creator Business Banking & Tax-Safe AdSense Accounts Guide",
+      description: "Choose low-FX business checking accounts and isolate 1099-NEC tax reserves.",
+    },
+    {
+      slug: "youtube-1099-nec-quarterly-estimated-taxes-2026-2027",
+      anchorText: "YouTube 1099-NEC & Quarterly Estimated Taxes Guide (2026–2027)",
+      description: "Pair net AdSense deposits with IRS Form 1040-ES quarterly safe-harbor math.",
+    },
+  ],
+  "patreon-vs-youtube-memberships-vs-fourthwall-fee-calculator": [
+    {
+      slug: "youtube-memberships-pricing-setup-guide",
+      anchorText: "YouTube Channel Memberships Pricing, Tiers & Setup Guide",
+      description: "Compare YouTube's 30% cut (plus iOS fees) against Patreon and Fourthwall tiers.",
+    },
+    {
+      slug: "youtube-monetization-2027-changes-rpm-guide",
+      anchorText: "YouTube Monetization Changes 2027: Diversifying Beyond AdSense",
+      description: "Protect creator margins with owned memberships and fan-funding mixes.",
+    },
+    {
+      slug: "youtube-rpm-cpm-benchmarks-study-2026",
+      anchorText: "YouTube RPM & CPM Benchmarks Study: When Memberships Beat Ads",
+      description: "See the view thresholds where recurring memberships out-earn AdSense RPM.",
+    },
+  ],
+};
+
+/**
+ * Related blog topics for a tool page (curated high-CPC bidirectional links first,
+ * then keyword overlap on tool name/keywords).
  */
 export function getRelatedBlogHintsForTool(
   tool: { name: string; keywords: string[]; slug: string },
@@ -340,42 +496,75 @@ export function getRelatedBlogHintsForTool(
     category: string;
     keywords: string[];
   }>,
-  limit = 4,
-): Array<{ slug: string; title: string; category: string }> {
+  limit = 3,
+): Array<{
+  slug: string;
+  title: string;
+  category: string;
+  anchorText?: string;
+  description?: string;
+}> {
+  const postsBySlug = new Map(posts.map((p) => [p.slug, p]));
+  const curated = CURATED_TOOL_GUIDES[tool.slug] ?? [];
+  const results: Array<{
+    slug: string;
+    title: string;
+    category: string;
+    anchorText?: string;
+    description?: string;
+  }> = [];
+  const seen = new Set<string>();
+
+  for (const item of curated) {
+    if (results.length >= limit) break;
+    const match = postsBySlug.get(item.slug);
+    if (!match || seen.has(match.slug)) continue;
+    seen.add(match.slug);
+    results.push({
+      slug: match.slug,
+      title: match.title,
+      category: match.category,
+      anchorText: item.anchorText,
+      description: item.description,
+    });
+  }
+
+  if (results.length >= limit) return results;
+
   const toolTerms = [
     tool.name.toLowerCase(),
     tool.slug.replace(/-/g, " "),
     ...tool.keywords.map((k) => k.toLowerCase()),
   ];
 
-  const scored = posts.map((post) => {
-    const postText = [
-      post.title,
-      post.category,
-      ...post.keywords,
-    ]
-      .join(" ")
-      .toLowerCase();
-    let score = 0;
-    for (const term of toolTerms) {
-      if (term.length < 4) continue;
-      if (postText.includes(term)) score += 2;
-      // partial token match
-      const tokens = term.split(/\s+/).filter((t) => t.length > 3);
-      for (const t of tokens) {
-        if (postText.includes(t)) score += 1;
+  const scored = posts
+    .filter((post) => !seen.has(post.slug))
+    .map((post) => {
+      const postText = [post.title, post.category, ...post.keywords]
+        .join(" ")
+        .toLowerCase();
+      let score = 0;
+      for (const term of toolTerms) {
+        if (term.length < 4) continue;
+        if (postText.includes(term)) score += 2;
+        const tokens = term.split(/\s+/).filter((t) => t.length > 3);
+        for (const t of tokens) {
+          if (postText.includes(t)) score += 1;
+        }
       }
-    }
-    return { post, score };
-  });
+      return { post, score };
+    });
 
-  return scored
+  for (const { post } of scored
     .filter((s) => s.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map(({ post }) => ({
+    .sort((a, b) => b.score - a.score)) {
+    if (results.length >= limit) break;
+    results.push({
       slug: post.slug,
       title: post.title,
       category: post.category,
-    }));
+    });
+  }
+
+  return results;
 }

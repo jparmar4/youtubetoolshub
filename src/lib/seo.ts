@@ -171,7 +171,7 @@ export function getArticleSchema(article: {
 
   return {
     "@context": "https://schema.org",
-    "@type": "BlogPosting",
+    "@type": "Article",
     "@id": `${article.url}#article`,
     headline: article.title,
     description: article.description,

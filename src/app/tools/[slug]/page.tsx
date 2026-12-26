@@ -30,6 +30,7 @@ import ToolFavoriteButton from "@/components/tools/ToolFavoriteButton";
 import ToolIcon3D from "@/components/ui/ToolIcon3D";
 import ToolComponentRenderer from "@/components/tools/ToolComponentRenderer";
 import ToolShell from "@/components/tools/ToolShell";
+import Related2027Guides from "@/components/tools/Related2027Guides";
 import { RecentToolTracker } from "@/lib/recent-tools";
 import { getAffiliateToolForCategory } from "@/lib/adsense";
 import { FaLock } from "react-icons/fa";
@@ -150,7 +151,7 @@ export default async function ToolPage({
             category: p.category,
             keywords: p.keywords,
         })),
-        4,
+        3,
     );
     // Generate JSON-LD Structured Data
     const toolSchema = getSoftwareApplicationSchema({
@@ -268,37 +269,6 @@ export default async function ToolPage({
                             </div>
                         </div>
 
-                        {/* Related guides — tool → blog internal links */}
-                        {relatedGuides.length > 0 && (
-                            <div className="card-3d rounded-3xl p-6 sm:p-8">
-                                <h2 className="text-2xl font-black text-slate-900 mb-2 font-outfit">
-                                    Related Creator Guides
-                                </h2>
-                                <p className="text-slate-600 mb-6 text-sm sm:text-base">
-                                    Deep-dive Playbooks &amp; RPM strategies that pair with this tool.
-                                </p>
-                                <ul className="space-y-3">
-                                    {relatedGuides.map((guide) => (
-                                        <li key={guide.slug}>
-                                            <Link
-                                                href={`/blog/${guide.slug}`}
-                                                className="group flex items-start justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3.5 hover:border-purple-300 hover:bg-white hover:shadow-sm transition-all"
-                                            >
-                                                <span>
-                                                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-purple-600">
-                                                        {guide.category}
-                                                    </span>
-                                                    <span className="block font-bold text-slate-800 group-hover:text-purple-700 mt-0.5">
-                                                        {guide.title}
-                                                    </span>
-                                                </span>
-                                            </Link>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )}
-
                         {/* Newsletter CTA */}
                         <div className="my-8">
                             <NewsletterSignup />
@@ -380,6 +350,9 @@ export default async function ToolPage({
                     <p className="text-sm text-slate-600 leading-relaxed">{toolExamples[tool.slug].explanation}</p>
                 </section>
             )}
+
+            {/* Bidirectional /tools/* <-> /blog/* loop directly below tool UI */}
+            <Related2027Guides guides={relatedGuides} />
 
             {/* Category-Tailored Creator Affiliate Recommendation */}
             <AffiliateBanner toolId={getAffiliateToolForCategory(tool.category, tool.slug)} variant="compact" />

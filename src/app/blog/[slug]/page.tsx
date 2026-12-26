@@ -13,7 +13,7 @@ import { resolveBlogDiscoverImage } from "@/lib/discover-image";
 import { resolveAuthor, getAuthorPageUrl } from "@/config/blog/authors";
 import { siteConfig } from "@/config/site";
 import { NOINDEX_BLOG_SLUGS } from "@/config/index-policy";
-import { getArticleSchema, getBreadcrumbSchema, getDatasetSchema, getFAQSchema, getVideoObjectSchema, getGlobalAlternates, getPersonSchema, getHowToSchema, noIndexRobots } from "@/lib/seo";
+import { getArticleSchema, getBreadcrumbSchema, getDatasetSchema, getFAQSchema, getSoftwareApplicationSchema, getVideoObjectSchema, getGlobalAlternates, getPersonSchema, getHowToSchema, noIndexRobots } from "@/lib/seo";
 import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
 import { getClusterSiblings } from "@/lib/topic-clusters";
 import { processContent, extractYoutubeVideoIds, extractTocHeadings } from "@/lib/content-processor";
@@ -26,7 +26,10 @@ import GeoAeoHead from "@/components/seo/GeoAeoHead";
 import { GEO_AEO_PRESETS } from "@/config/geo-aeo";
 import NewsletterSignup from "@/components/ui/NewsletterSignup";
 import QuickAnswerCapsule from "@/components/seo/QuickAnswerCapsule";
-import { DirectAnswerBox } from "@/components/seo/DirectAnswerBox";
+import QuickAnswerBox from "@/components/blog/QuickAnswerBox";
+import YmylDisclaimer from "@/components/blog/YmylDisclaimer";
+import PrimarySources from "@/components/blog/PrimarySources";
+import { getPrimarySourcesForPost, getYmylDisclaimerType } from "@/lib/ymyl";
 import TableOfContents, { TocHeading } from "@/components/blog/TableOfContents";
 import {
     getRelatedToolsForPost,
@@ -240,6 +243,14 @@ export default async function BlogPostPage({
         categoryName,
         readTimeLabel,
     );
+    const pairedTool = relatedTools[0];
+    const ymylType = getYmylDisclaimerType(post);
+    const primarySources = getPrimarySourcesForPost(post);
+    const displayUpdatedDate = post.updatedAt ?? post.date;
+    const defaultBenchmark = showEarningsCta
+        ? "Formula: Est. Earnings = (Views ÷ 1,000) × RPM · Tier-1 Avg $4–$12 RPM"
+        : `Paired Utility: ${pairedTool ? `${pairedTool.name} ($0, No Signup)` : "YouTube Tools Hub Browser Suite ($0)"}`;
+    const quickAnswerBenchmark = post.quickAnswerBenchmark || defaultBenchmark;
 
     const tocHeadings: TocHeading[] = extractTocHeadings(post.content);
 
@@ -281,13 +292,23 @@ export default async function BlogPostPage({
         { name: post.title, url: `${siteConfig.url}/blog/${slug}` },
     ]);
 
-    const faqSchema = post.faq ? getFAQSchema(post.faq) : null;
-    const howToSchema = post.howTo
-        ? getHowToSchema({
-            name: post.howTo.name,
-            description: post.howTo.description,
-            totalTime: post.howTo.totalTime,
-            steps: post.howTo.steps,
+    const faqSchema = post.faq && post.faq.length >= 2 ? getFAQSchema(post.faq) : null;
+    const howToSchema =
+        post.howTo && post.howTo.steps.length >= 2
+            ? getHowToSchema({
+                name: post.howTo.name,
+                description: post.howTo.description,
+                totalTime: post.howTo.totalTime,
+                steps: post.howTo.steps,
+            })
+            : null;
+    const pairedSoftwareSchema = pairedTool
+        ? getSoftwareApplicationSchema({
+            name: pairedTool.name,
+            description: pairedTool.shortDescription,
+            url: `${siteConfig.url}/tools/${pairedTool.slug}`,
+            category: pairedTool.category,
+            dateModified: DATA_LAST_REVIEWED,
         })
         : null;
 
@@ -333,6 +354,7 @@ export default async function BlogPostPage({
         breadcrumbSchema,
         authorSchema,
     ];
+    if (pairedSoftwareSchema) blogSchemasToCombine.push(pairedSoftwareSchema);
     if (faqSchema) blogSchemasToCombine.push(faqSchema);
     if (howToSchema) blogSchemasToCombine.push(howToSchema);
     if (datasetSchema) blogSchemasToCombine.push(datasetSchema);
@@ -398,19 +420,34 @@ export default async function BlogPostPage({
                                     {post.title}
                                 </h1>
 
-                                <DirectAnswerBox
-                                    eyebrow={`${categoryName} · Direct Answer`}
+                                {/* Visible Last Updated Badge near top of every blog post */}
+                                <div className="mb-5 flex flex-wrap items-center justify-center gap-2.5 text-xs font-bold">
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-emerald-800">
+                                        <FaCalendar className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                        <span>
+                                            Last Updated:{" "}
+                                            <time dateTime={modifiedIso}>{displayUpdatedDate}</time>
+                                        </span>
+                                    </span>
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-3 py-1 text-slate-700">
+                                        <FaClock className="w-3 h-3 text-purple-600 shrink-0" aria-hidden="true" />
+                                        <span>{readTimeLabel}</span>
+                                    </span>
+                                </div>
+
+                                <QuickAnswerBox
+                                    eyebrow={`${categoryName} · Quick Answer`}
                                     answer={blogDirectAnswer}
-                                    accent="purple"
+                                    benchmark={quickAnswerBenchmark}
+                                    pairedTool={
+                                        pairedTool
+                                            ? {
+                                                href: `/tools/${pairedTool.slug}`,
+                                                label: `Try ${pairedTool.name.replace(/^YouTube\s+/i, "")}`,
+                                            }
+                                            : undefined
+                                    }
                                     className="mb-6"
-                                    metrics={[
-                                        { label: "Topic", value: categoryName },
-                                        {
-                                            label: post.updatedAt ? "Last Updated" : "Published",
-                                            value: post.updatedAt ?? post.date,
-                                        },
-                                        { label: "Read Time", value: readTimeLabel },
-                                    ]}
                                 />
 
                                 <div className="summary text-lg text-slate-700 leading-relaxed max-w-2xl mx-auto mb-8" data-speakable>
@@ -514,18 +551,27 @@ export default async function BlogPostPage({
 
                             {/* In-Article Table of Contents for Google Jump-to sitelinks */}
                             {tocHeadings.length >= 2 && (
-                                <TableOfContents headings={tocHeadings} className="mb-10" />
+                                <TableOfContents headings={tocHeadings} className="mb-8" />
                             )}
+
+                            {ymylType && <YmylDisclaimer type={ymylType} className="mb-8" />}
 
                             <article>
                                 <AdSectionPrioritize>
                                 {/* Article Content */}
                                 <div className="article-prose max-w-none">
                                     {processContent(post.content, {
-                                        // Mid-article touch after first major section
+                                        // Mid-article touch right after first H2 on every post
                                         injectEarningsCtaAfterH2: showEarningsCta
                                             ? 1
                                             : 0,
+                                        pairedTool: pairedTool
+                                            ? {
+                                                slug: pairedTool.slug,
+                                                name: pairedTool.name,
+                                                shortDescription: pairedTool.shortDescription,
+                                            }
+                                            : undefined,
                                     })}
                                 </div>
                                 </AdSectionPrioritize>
@@ -639,6 +685,12 @@ export default async function BlogPostPage({
                                         </div>
                                     </div>
                                 )}
+
+                                {/* Primary Sources & Official References (YMYL E-E-A-T) */}
+                                <PrimarySources
+                                    sources={primarySources}
+                                    reviewedDate={displayUpdatedDate}
+                                />
 
                                 {/* Share */}
                                 <AdSectionIgnore>

@@ -18,8 +18,12 @@ import QuickAnswerCapsule from "@/components/seo/QuickAnswerCapsule";
 import TranscriptDownloader from "@/components/tools/TranscriptDownloader";
 import ToolIcon3D from "@/components/ui/ToolIcon3D";
 import ToolShell from "@/components/tools/ToolShell";
+import Related2027Guides from "@/components/tools/Related2027Guides";
 import ToolFavoriteButton from "@/components/tools/ToolFavoriteButton";
 import { RecentToolTracker } from "@/lib/recent-tools";
+import { getToolBySlug } from "@/config/tools";
+import { getIndexableBlogPosts } from "@/config/blog";
+import { getRelatedBlogHintsForTool } from "@/lib/related-tools";
 import ShareButtons from "@/components/ui/ShareButtons";
 import NewsletterSignup from "@/components/ui/NewsletterSignup";
 import AffiliateBanner from "@/components/ads/AffiliateBanner";
@@ -145,6 +149,19 @@ const howToSteps = [
 ];
 
 export default function YouTubeTranscriptDownloaderPage() {
+  const transcriptTool = getToolBySlug("youtube-transcript-downloader");
+  const relatedGuides = transcriptTool
+    ? getRelatedBlogHintsForTool(
+        transcriptTool,
+        getIndexableBlogPosts().map((p) => ({
+          slug: p.slug,
+          title: p.title,
+          category: p.category,
+          keywords: p.keywords,
+        })),
+        3,
+      )
+    : [];
   const softwareSchema = getSoftwareApplicationSchema({
     name: "YouTube Transcript Downloader & Keyword Extractor",
     description:
@@ -363,7 +380,9 @@ export default function YouTubeTranscriptDownloaderPage() {
         </div>
       }
     >
-      <div className="mt-2">
+      <Related2027Guides guides={relatedGuides} className="mt-6" />
+
+      <div className="mt-4">
         <AffiliateBanner toolId="vidiq" variant="compact" />
       </div>
 

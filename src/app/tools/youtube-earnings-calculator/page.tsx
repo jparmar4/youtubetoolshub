@@ -27,9 +27,11 @@ import EmbedModal from "@/components/tools/EmbedModal";
 import ToolFavoriteButton from "@/components/tools/ToolFavoriteButton";
 import ToolIcon3D from "@/components/ui/ToolIcon3D";
 import ToolShell from "@/components/tools/ToolShell";
+import Related2027Guides from "@/components/tools/Related2027Guides";
 import { RecentToolTracker } from "@/lib/recent-tools";
 import NewsletterSignup from "@/components/ui/NewsletterSignup";
-import { getRelatedToolsForPost } from "@/lib/related-tools";
+import { getIndexableBlogPosts } from "@/config/blog";
+import { getRelatedBlogHintsForTool, getRelatedToolsForPost } from "@/lib/related-tools";
 import {
   FaGlobeAmericas,
   FaChartLine,
@@ -172,6 +174,16 @@ export default function YouTubeEarningsCalculatorPage() {
     },
     5,
   ).filter((t) => t.slug !== tool.slug);
+  const relatedGuides = getRelatedBlogHintsForTool(
+    tool,
+    getIndexableBlogPosts().map((p) => ({
+      slug: p.slug,
+      title: p.title,
+      category: p.category,
+      keywords: p.keywords,
+    })),
+    3,
+  );
 
   const softwareSchema = getSoftwareApplicationSchema({
     name: "YouTube Earnings Calculator",
@@ -361,6 +373,8 @@ export default function YouTubeEarningsCalculatorPage() {
                 ]}
                 badgeText="Quick Summary"
               />
+
+              <Related2027Guides guides={relatedGuides} />
 
               <AffiliateBanner toolId="vidiq" variant="inArticle" />
 

@@ -81,9 +81,9 @@ const INTERNAL_FALLBACKS: Record<string, InternalWorkflowCard> = {
 };
 
 const CATEGORY_MAP: Record<"video" | "audio" | "seo", string[]> = {
-  video: ["tubebuddy", "vidiq", "opusclip"],
+  video: ["oneOfTen", "vidiq", "opusclip"],
   audio: ["epidemic", "artlist", "elevenlabs"],
-  seo: ["vidiq", "tubebuddy", "descript"],
+  seo: ["vidiq", "oneOfTen", "descript"],
 };
 
 type DisplayCard =

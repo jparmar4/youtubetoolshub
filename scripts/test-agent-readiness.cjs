@@ -146,4 +146,41 @@ if (fs.existsSync(builtToolHtml)) {
   );
 }
 
+// 12. RFC 9727 API Catalog (/.well-known/api-catalog)
+const apiCatalogRoute = fs.readFileSync(
+  path.join(__dirname, "../src/app/.well-known/api-catalog/route.ts"),
+  "utf8"
+);
+for (const token of ["application/linkset+json", "linkset", "anchor", "service-desc", "service-doc", "status"]) {
+  assert(
+    apiCatalogRoute.includes(token),
+    `api-catalog route must include ${token} per RFC 9727`
+  );
+}
+
+// 13. Auth.md self-contained agent access discovery (/auth.md)
+const authMdPath = path.join(__dirname, "../public/auth.md");
+assert(fs.existsSync(authMdPath), "public/auth.md must exist for authMd discovery");
+const authMdContent = fs.readFileSync(authMdPath, "utf8");
+assert(
+  /^# .*auth\.md/im.test(authMdContent),
+  "public/auth.md must have an H1 heading containing auth.md"
+);
+assert(
+  proxyContent.includes('pathname !== "/auth.md"'),
+  "proxy.ts must serve /auth.md directly instead of rewriting to /api/markdown/auth"
+);
+
+// 14. Agent Skills Discovery v0.2.0 (/.well-known/agent-skills/index.json)
+const skillsIndexRoute = fs.readFileSync(
+  path.join(__dirname, "../src/app/.well-known/agent-skills/index.json/route.ts"),
+  "utf8"
+);
+for (const token of ["schemas.agentskills.io/discovery/0.2.0", "skill-md", "sha256:", "/SKILL.md"]) {
+  assert(
+    skillsIndexRoute.includes(token),
+    `agent-skills index.json route must include ${token}`
+  );
+}
+
 console.log("All AI Agent-Readiness & Token Budget checks passed successfully!");

@@ -1,5 +1,6 @@
 import "./globals.css";
 import { Suspense } from "react";
+import Script from "next/script";
 import RouteScrollTop from "@/components/layout/RouteScrollTop";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -124,6 +125,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const lang = "en";
+  const growSiteId = process.env.NEXT_PUBLIC_GROW_SITE_ID?.trim();
 
   // Generate JSON-LD structured data graph
   const organizationSchema = getOrganizationSchema();
@@ -343,6 +345,15 @@ export default function RootLayout({
                 </AdSectionIgnore>
               </HideOnEmbed>
               <ConsentAnalytics />
+              {growSiteId && (
+                <Script
+                  id="grow-by-mediavine"
+                  strategy="afterInteractive"
+                  data-grow-initializer=""
+                >
+                  {`!(function(){window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));var e=document.createElement("script");e.type="text/javascript";e.src="https://faves.grow.me/main.js";e.defer=!0;e.setAttribute("data-grow-faves-site-id",${JSON.stringify(growSiteId)});var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t);})();`}
+                </Script>
+              )}
               <WebMCPRegistry />
               <Suspense fallback={null}>
                 <RouteScrollTop />

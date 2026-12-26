@@ -66,4 +66,21 @@ export interface BlogPost {
     variableMeasured?: string[];
     spatialCoverage?: string;
   };
+  /**
+   * Optional explicit YMYL compliance banner override for Finance/Tax/Banking/
+   * Valuation/Insurance or Copyright/Trademark/Legal articles.
+   */
+  ymylType?: "finance" | "legal" | "none";
+  /**
+   * Optional single benchmark or formula string surfaced inside <QuickAnswerBox />.
+   */
+  quickAnswerBenchmark?: string;
+  /**
+   * Optional authoritative primary sources displayed in the footer block.
+   */
+  sources?: {
+    title: string;
+    url: string;
+    publisher?: string;
+  }[];
 }

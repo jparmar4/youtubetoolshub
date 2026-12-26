@@ -120,14 +120,29 @@ YouTube payout data.
 ${COMPETITOR_ALTERNATIVES.map((alt) => `  - Free ${alt.competitorName} alternative: ${baseUrl}/alternatives/${alt.slug}`).join("\n")}
 - Top Indexed US State Creator Tax Calculators:
 ${US_STATE_CREATOR_TAXES.filter((s) => isUsStateTaxIndexable(s.slug)).map((s) => `  - ${s.stateName}: ${baseUrl}/tools/creator-tax-calculator/${s.slug}`).join("\n")}
-- Entering 2027 & Q1 Planning Guides:
-  - January 2027 YouTube CPM Drop & Recovery Dates: ${baseUrl}/blog/youtube-january-2027-cpm-drop-recovery-data
-  - YouTube Monetization Changes Entering 2027: ${baseUrl}/blog/youtube-monetization-2027-changes-rpm-guide
-  - YouTube Comment Picker, Giveaway Rules & 50 Poll Templates: ${baseUrl}/blog/youtube-comment-picker-giveaway-community-polls
-  - YouTube RPM & CPM Benchmarks 2026 (50-Country + 25-Niche Study & W-8BEN Guide): ${baseUrl}/blog/youtube-rpm-cpm-benchmarks-study-2026
-  - Q4 & Black Friday CPM/RPM surge data: ${baseUrl}/blog/youtube-q4-cpm-rpm-surge-2026-black-friday-data
-  - Creator business banking & tax credit cards: ${baseUrl}/blog/youtube-creator-business-bank-account-credit-cards-2026
-  - 1099-NEC & quarterly estimated taxes: ${baseUrl}/blog/youtube-1099-nec-quarterly-estimated-taxes-2026-2027
+- Entering 2027 & Q1 Cornerstone Guides (with one-line benchmarks):
+  - YouTube Niche Finder & B2B Profitability Guide (2027): ${baseUrl}/blog/youtube-niche-finder-b2b-profitability-guide — Models 14 niches across Tier-1 CPM ($10–$48+), sponsor CPV, recurring SaaS affiliates & B2B lead math; shows how 20K B2B views ($326 eff. RPM) can out-earn 500K gaming views ($4.36 eff. RPM). Pair with ${baseUrl}/tools/youtube-niche-finder-quiz & ${baseUrl}/tools/youtube-earnings-calculator.
+  - January 2027 YouTube CPM Drop & Recovery Dates: ${baseUrl}/blog/youtube-january-2027-cpm-drop-recovery-data — Q4-to-Q1 CPMs fall 20%–45% after Dec 22 and stabilize between Jan 18 and Feb 15 depending on niche and geography.
+  - YouTube Monetization Changes Entering 2027: ${baseUrl}/blog/youtube-monetization-2027-changes-rpm-guide — Long-form retains 55% AdSense split ($4–$15 Tier-1 RPM) while Shorts requires rolling 90-day qualified view maintenance entering Feb 2027.
+  - YouTube Shorts Monetization Guide (2026–2027): ${baseUrl}/blog/youtube-shorts-monetization-2026 — Shorts pay 45% of net Creator Pool after music licensing ($0.03–$0.07 Tier-1 RPM; 1 licensed track reduces creator share to 50%, 2 tracks to 33.3%).
+  - YouTube Shorts vs. Reels vs. TikTok Pay: ${baseUrl}/blog/shorts-vs-reels-vs-tiktok-pay — Side-by-side short-form RPM comparison across YouTube Shorts ($0.03–$0.07/1K), TikTok Creator Rewards, and Instagram Reels.
+  - Best Profitable YouTube Niches (2026–2027): ${baseUrl}/blog/best-youtube-niches-2026 — Personal Finance ($18–$48 US CPM) and B2B SaaS ($16–$42 US CPM) lead advertiser payouts; pair with ${baseUrl}/tools/youtube-niche-finder-quiz.
+  - YouTube Comment Picker, Giveaway Rules & 50 Poll Templates: ${baseUrl}/blog/youtube-comment-picker-giveaway-community-polls — FTC/YouTube compliant giveaway rules, random winner workflows, and 50 high-engagement Community Poll templates.
+  - YouTube RPM & CPM Benchmarks 2026 (52-Country + 25-Niche Study & W-8BEN Guide): ${baseUrl}/blog/youtube-rpm-cpm-benchmarks-study-2026 — Tier-1 avg CPMs range $10.50–$14.50 vs. $0.60–$1.80 Tier-3; includes W-8BEN US withholding guide (0%–30% by treaty).
+  - Q4 & Black Friday CPM/RPM surge data: ${baseUrl}/blog/youtube-q4-cpm-rpm-surge-2026-black-friday-data — October–December CPMs typically lift 1.5x–2.5x above January–February lows, peaking Cyber Week through Dec 22.
+  - YouTube AdSense Payment Schedule & Wire Fees: ${baseUrl}/blog/youtube-adsense-payment-schedule-2026 — Google finalizes AdSense balances on days 7–12 and issues payments on the 21st–26th; local ACH avoids 2.5%–4.5% SWIFT FX markups (${baseUrl}/tools/youtube-adsense-fee-calculator).
+  - Creator business banking & tax credit cards: ${baseUrl}/blog/youtube-creator-business-bank-account-credit-cards-2026 — Audit-proof LLC checking separation, Form 1099-NEC bookkeeping isolation, and tax-reserve vault sizing.
+  - YouTube Channel Memberships Pricing & Setup Guide: ${baseUrl}/blog/youtube-memberships-pricing-setup-guide — YouTube takes 30% on desktop (plus ~30% Apple iOS fee unless billed via web) vs. lower platform fees compared in ${baseUrl}/tools/patreon-vs-youtube-memberships-vs-fourthwall-fee-calculator.
+  - 1099-NEC & quarterly estimated taxes: ${baseUrl}/blog/youtube-1099-nec-quarterly-estimated-taxes-2026-2027 — IRS Form 1040-ES safe-harbor rules (90% current year / 100%–110% prior year) and 2026–2027 payment deadlines.
+- Key High-CPC Calculators:
+  - YouTube Niche Finder Quiz: ${baseUrl}/tools/youtube-niche-finder-quiz
+  - YouTube Shorts Music Royalty Split Calculator: ${baseUrl}/tools/youtube-shorts-music-royalty-split-calculator
+  - YouTube Shorts vs. Long-Form Calculator: ${baseUrl}/tools/youtube-shorts-vs-long-form-calculator
+  - Patreon vs. YouTube Memberships vs. Fourthwall Fee Calculator: ${baseUrl}/tools/patreon-vs-youtube-memberships-vs-fourthwall-fee-calculator
+- MCP & Programmatic Access:
+  - Model Context Protocol (JSON-RPC 2.0): ${baseUrl}/api/mcp
+  - OpenAPI 3.0 Spec: ${baseUrl}/openapi.json
+  - Markdown-for-Agents: append \`.md\` or send \`Accept: text/markdown\`
 - International Multilingual Flagship Hubs (Top 10 Tools + CPM Table):
   - Spanish: ${baseUrl}/es | Portuguese: ${baseUrl}/pt | German: ${baseUrl}/de | French: ${baseUrl}/fr | Hindi: ${baseUrl}/hi
 

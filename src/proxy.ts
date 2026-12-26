@@ -435,7 +435,9 @@ export default async function middleware(request: NextRequest) {
     pathname !== "/SKILL.md" &&
     pathname !== "/skill.md" &&
     pathname !== "/AGENTS.md" &&
-    pathname !== "/agents.md"
+    pathname !== "/agents.md" &&
+    pathname !== "/auth.md" &&
+    pathname !== "/AUTH.md"
   ) {
     const cleanPath = pathname === "/index.md" ? "/" : pathname.slice(0, -3) || "/";
     const markdownTarget =
