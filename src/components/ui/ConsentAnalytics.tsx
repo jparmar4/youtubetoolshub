@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Script from "next/script";
 import { isLikelyGdprTimezone } from "@/config/index-policy";
+import { isProductionAdHost } from "@/lib/adsense";
 
 declare global {
   interface Window {
@@ -70,9 +71,11 @@ function denyConsent() {
  */
 export default function ConsentAnalytics() {
   const [consent, setConsent] = useState<Consent>(null);
+  const [isProdHost, setIsProdHost] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    const prodHost = isProductionAdHost();
     const apply = (value: Consent, syncGtag = true) => {
       if (cancelled) return;
       setConsent(value);
@@ -88,6 +91,7 @@ export default function ConsentAnalytics() {
       denyConsent();
     }
     const initTimer = setTimeout(() => {
+      if (!cancelled) setIsProdHost(prodHost);
       if (initialConsent) {
         apply(initialConsent, false);
       } else if (!isLikelyGdprTimezone()) {
@@ -150,12 +154,14 @@ export default function ConsentAnalytics() {
 
   return (
     <>
-      <Script
-        id="google-adsense"
-        src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1328083083403070"
-        strategy="afterInteractive"
-        crossOrigin="anonymous"
-      />
+      {isProdHost && (
+        <Script
+          id="google-adsense"
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1328083083403070"
+          strategy="afterInteractive"
+          crossOrigin="anonymous"
+        />
+      )}
 
       {/* gtag('config') is already queued in layout.tsx <head>; loading gtag.js
           at lazyOnload preserves every pageview while freeing mobile main-thread

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { memo, useState, useEffect } from "react";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import ErrorNotice from "@/components/ui/ErrorNotice";
@@ -33,6 +33,45 @@ import { trackToolCompleted } from "@/lib/analytics";
 import Link from "next/link";
 
 
+
+const ChannelQuickFillForm = memo(function ChannelQuickFillForm({
+  seedValue,
+  loading,
+  onSubmit,
+}: {
+  seedValue: string;
+  loading: boolean;
+  onSubmit: (query: string) => void;
+}) {
+  const [draft, setDraft] = useState(seedValue);
+
+  return (
+    <div className="flex flex-col sm:flex-row gap-2.5">
+      <input
+        id="channel-quick-fill"
+        type="text"
+        placeholder="e.g., @MrBeast or youtube.com/@veritasium"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            onSubmit(draft);
+          }
+        }}
+        className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+      />
+      <button
+        type="button"
+        onClick={() => onSubmit(draft)}
+        disabled={loading || !draft.trim()}
+        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {loading ? "Scanning..." : "Auto-Fill Views"}
+      </button>
+    </div>
+  );
+});
 
 const VIEW_PRESETS = [
   { label: "25K", value: 25000 },
@@ -377,9 +416,10 @@ export default function EarningsCalculator({
     return n.toLocaleString();
   };
 
-  const handleChannelLookup = async () => {
-    const query = channelInput.trim();
+  const handleChannelLookup = async (rawQuery?: string) => {
+    const query = (rawQuery ?? channelInput).trim();
     if (!query || channelLoading) return;
+    setChannelInput(query);
     setChannelLoading(true);
     setChannelError("");
 
@@ -585,30 +625,12 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
               Public stats · No login required
             </span>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <input
-              id="channel-quick-fill"
-              type="text"
-              placeholder="e.g., @MrBeast or youtube.com/@veritasium"
-              value={channelInput}
-              onChange={(e) => setChannelInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  void handleChannelLookup();
-                }
-              }}
-              className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20"
-            />
-            <button
-              type="button"
-              onClick={() => void handleChannelLookup()}
-              disabled={channelLoading || !channelInput.trim()}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {channelLoading ? "Scanning..." : "Auto-Fill Views"}
-            </button>
-          </div>
+          <ChannelQuickFillForm
+            key={channelInput}
+            seedValue={channelInput}
+            loading={channelLoading}
+            onSubmit={(q) => void handleChannelLookup(q)}
+          />
           {channelError && (
             <p role="alert" className="mt-2 text-xs font-medium text-red-600">
               {channelError}

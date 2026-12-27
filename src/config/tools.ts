@@ -2591,7 +2591,7 @@ const rawTools: RawTool[] = [
         slug: "youtube-transcript-downloader",
         name: "YouTube Transcript Downloader & Keyword Extractor",
         seoTitle: "Free YouTube Transcript Downloader — Subtitles & SRT",
-        seoDescription: "Download YouTube transcripts and extract video subtitles free in 2026. Export clean plain text, SRT, or CSV without timestamps and analyze spoken keywords.",
+        seoDescription: "Download YouTube transcripts and extract video subtitles free in 2027. Export clean plain text, SRT, or CSV without timestamps and analyze spoken keywords.",
         description: "Extract clean transcripts, subtitles, and spoken SEO keywords from any YouTube video or Short. Export as plain text, SRT, or CSV with no signup required.",
         shortDescription: "Download transcripts, subtitles & extract spoken keywords free",
         primaryCategory: "seo-metadata",

@@ -1108,17 +1108,17 @@ Canva AI is the best overall AI thumbnail generator for YouTube creators because
   {
     slug: "youtube-shorts-monetization-2026",
     title: "YouTube Shorts Monetization 2026: Complete Guide to Earning Money",
-    seoTitle: "YouTube Shorts Monetization Requirements & RPM (2026)",
+    seoTitle: "YouTube Shorts Monetization (2027): RPM, Rules & Splits",
     excerpt:
       "YouTube Shorts monetization 2026: YPP paths (10M Shorts views or watch hours), realistic RPM tables, music splits, Shorts vs long-form strategy, and how to turn vertical views into real income.",
     date: "July 31, 2026",
-    updatedAt: "November 28, 2026",
+    updatedAt: "December 27, 2026",
     category: "Monetization",
     author: "Jitu",
     authorRole: "Founder & Author",
     readTime: "16 min read",
     metaDescription:
-      "YouTube Shorts monetization requirements & 2026 RPM: 500-sub vs 1,000-sub + 10M views rules, $0.03–$0.08 Tier-1 RPM, 45% revenue share, and music splits.",
+      "What YouTube Shorts really pays per 1M views in 2027—compare the 500 vs. 1,000-sub YPP tiers, 45% Creator Pool math, and music licensing cuts.",
     keywords: [
       "youtube shorts monetization",
       "youtube shorts monetization requirements 2026",
@@ -1383,17 +1383,17 @@ Same creator energy, better architecture.
   {
     slug: "youtube-shorts-ideas-2026",
     title: "100 YouTube Shorts Ideas That Go Viral in 2026 | Every Niche",
-    seoTitle: "100 Quick Viral YouTube Shorts Ideas (2026 Film-Today List)",
+    seoTitle: "100 Viral YouTube Shorts Ideas (2027): Every Niche List",
     excerpt:
       "Get 100 viral YouTube Shorts ideas for 2026. Ideas for gaming, beauty, fitness, finance, comedy, education and more. Start creating today with these proven concepts.",
     date: "Feb 4, 2026",
-    updatedAt: "November 28, 2026",
+    updatedAt: "December 27, 2026",
     category: "Content Ideas",
     author: "Jitu",
     authorRole: "Founder & Author",
     readTime: "18 min read",
     metaDescription:
-      "100 quick, film-today YouTube Shorts ideas across 10 niches for 2026—with 2-second hook formulas, faceless concepts & our free Shorts Script Planner.",
+      "Steal 100 film-today YouTube Shorts ideas across 10 niches for 2027—plus proven 2-second hook formulas, faceless concepts & free script tool.",
     keywords: [
       "youtube shorts ideas",
       "youtube short ideas",
@@ -6922,17 +6922,17 @@ Now stop guessing. Start calculating. And start earning what your content is act
   {
     slug: "how-youtubers-get-paid-complete-guide",
     title: "How YouTubers Get Paid: Payment Thresholds & Methods (2026)",
-    seoTitle: "How YouTubers Get Paid in 2026 ($100 Threshold & Salary)",
+    seoTitle: "How YouTubers Get Paid (2027): Dates, Threshold & Taxes",
     excerpt:
       "Ever wondered exactly how YouTube creators receive their money? This complete guide breaks down payment methods, thresholds, timelines, and tax implications for YouTubers in the US, UK, Canada, and Australia. From AdSense to wire transfers, learn exactly when and how you'll get paid.",
     date: "Jan 19, 2026",
-    updatedAt: "November 28, 2026",
+    updatedAt: "December 27, 2026",
     category: "Monetization",
     author: "Jitu",
     authorRole: "Founder & Author",
     readTime: "14 min read",
     metaDescription:
-      "How YouTubers get paid in 2026: $100 AdSense threshold, 21st–26th monthly payout schedule, EFT vs wire fees, W-9/W-8BEN tax rules & real creator salaries.",
+      "Exact YouTube AdSense payout calendar for 2027: $100 threshold, EFT vs. wire fees, W-9/W-8BEN treaty rules, and real creator income streams.",
     keywords: [
       "how do youtubers get paid",
       "how much does a youtuber make",
@@ -7914,16 +7914,17 @@ Now go build something great.
       ],
     },
     title: "YouTube Audience Retention: How to Read the Graph and Fix Drop-Offs",
-    seoTitle: "YouTube Audience Retention: Read the Graph & Fix It",
+    seoTitle: "YouTube Audience Retention (2027): Fix Intro & Graph Drops",
     excerpt:
       "How to read the YouTube audience retention graph in YouTube Studio: what intro drop-offs, mid-video spikes, plateaus and the end-screen cliff actually mean — plus a pattern-to-fix table and a workflow for your next upload.",
     date: "October 1, 2026",
+    updatedAt: "December 27, 2026",
     category: "Analytics & Growth",
     author: "Jitu",
     authorRole: "YouTube Growth Strategist",
     readTime: "12 min read",
     metaDescription:
-      "Learn how to read the YouTube audience retention graph: what intro drop-offs, spikes and plateaus mean, with a fix workflow and pattern table.",
+      "Diagnose why viewers leave in the first 30 seconds: decode YouTube retention cliffs, dips, spikes & plateaus with our 2027 pattern-to-fix table.",
     keywords: [
       "youtube audience retention",
       "audience retention graph",

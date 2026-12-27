@@ -77,16 +77,16 @@ export const metadata: Metadata = {
         },
     },
     openGraph: {
-        title: "YouTube Algorithm Guide 2026 — How It Works & Ranking Factors",
+        title: "YouTube Algorithm Guide 2027 — How It Works & Ranking Factors",
         description:
-            "Master the YouTube algorithm in 2026. The 7 ranking factors, recommendation system breakdown, and proven SEO strategies to grow your channel.",
+            "How the YouTube algorithm works in 2027: 7 ranking factors, recommendation system breakdown, and practical SEO steps to grow your channel.",
         type: "article",
         publishedTime: "2026-01-15T00:00:00.000Z",
         modifiedTime: `${DATA_LAST_REVIEWED}T00:00:00.000Z`,
         authors: [siteConfig.editorial.name],
         section: "YouTube SEO",
         url: `${siteConfig.url}/resources/youtube-algorithm-guide`,
-        images: [{ url: `${siteConfig.url}/resources/youtube-algorithm-guide/opengraph-image`, width: 1200, height: 675, alt: "YouTube Algorithm Guide 2026" }],
+        images: [{ url: `${siteConfig.url}/resources/youtube-algorithm-guide/opengraph-image`, width: 1200, height: 675, alt: "YouTube Algorithm Guide 2027" }],
     },
     other: {
         "article:author": siteConfig.editorial.name,
@@ -97,9 +97,9 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: "YouTube Algorithm Guide 2026 — How It Works & Ranking Factors",
+        title: "YouTube Algorithm Guide 2027 — How It Works & Ranking Factors",
         description:
-            "Master the YouTube algorithm in 2026. Learn all 7 ranking factors and how to optimize your videos for maximum reach.",
+            "How the YouTube algorithm works in 2027: all 7 ranking factors and practical optimization steps for stronger reach.",
         images: [`${siteConfig.url}/resources/youtube-algorithm-guide/opengraph-image`],
     },
 };

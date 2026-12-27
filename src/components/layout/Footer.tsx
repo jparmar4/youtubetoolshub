@@ -36,7 +36,7 @@ const popularTools = [
   { name: "US Tax Deduction Estimator", href: "/tools/youtube-tax-deduction-calculator" },
   { name: "LLC vs S-Corp Tax Savings", href: "/tools/youtube-llc-vs-s-corp-tax-savings-calculator" },
   { name: "Channel Valuation Calculator", href: "/tools/youtube-channel-valuation-calculator" },
-  { name: "YouTube CPM Rates 2026", href: "/resources/youtube-cpm-rates" },
+  { name: "YouTube CPM Rates 2027", href: "/resources/youtube-cpm-rates" },
   { name: "Title Generator", href: "/tools/youtube-title-generator" },
   { name: "Tag Generator", href: "/tools/youtube-tag-generator" },
 ];

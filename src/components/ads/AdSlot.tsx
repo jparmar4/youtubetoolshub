@@ -7,7 +7,7 @@ import { IN_FEED_LAYOUT_KEY } from "@/lib/adsense";
 import { isLikelyGdprTimezone } from "@/config/index-policy";
 
 /** Visual/behavioural presets for ad containers across the site. */
-export type AdSlotPreset = "leaderboard" | "in-article" | "in-feed" | "multiplex" | "sidebar" | "bare";
+export type AdSlotPreset = "leaderboard" | "display" | "in-article" | "in-feed" | "multiplex" | "sidebar" | "bare";
 
 interface AdSlotProps {
     slot: string;
@@ -26,6 +26,7 @@ interface AdSlotProps {
 
 const PRESET_DEFAULTS: Record<AdSlotPreset, { format: string; layout?: string; layoutKey?: string; lazy?: boolean }> = {
     leaderboard: { format: "auto", lazy: false },
+    display: { format: "auto", lazy: true },
     "in-article": { format: "fluid", layout: "in-article" },
     "in-feed": { format: "fluid", layout: "in-feed", layoutKey: IN_FEED_LAYOUT_KEY },
     multiplex: { format: "autorelaxed" },
@@ -38,6 +39,8 @@ const PRESET_CHROME: Record<AdSlotPreset, string> = {
     // Cumulative Layout Shift (CLS) and accidental taps across mobile & desktop.
     leaderboard:
         "my-6 rounded-2xl overflow-hidden shadow-xs border border-slate-200/80 bg-white/95 px-3 py-2.5 min-h-[280px] md:min-h-[100px] flex flex-col items-center justify-center",
+    display:
+        "my-6 rounded-2xl overflow-hidden shadow-xs border border-slate-200/80 bg-white/95 px-3 py-3 min-h-[280px] flex flex-col items-center justify-center",
     "in-article":
         "my-6 rounded-2xl overflow-hidden shadow-xs border border-slate-200/80 bg-white/95 px-3 py-3 min-h-[280px] flex flex-col items-center justify-center",
     // In-feed units interleave card grids as full-width rows; same reserved

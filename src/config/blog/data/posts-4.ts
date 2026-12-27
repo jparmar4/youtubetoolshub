@@ -3171,16 +3171,17 @@ Now go open YouTube Studio and start reading what your audience is trying to tel
     slug: "how-much-youtube-pays-per-1000-views-2026",
     title:
       "How Much Does YouTube Pay Per 1000 Views in 2026? (Real Numbers by Country)",
-    seoTitle: "How Much YouTube Pays Per 1000 Views (Real Data • 2026)",
+    seoTitle: "How Much YouTube Pays Per 1,000 Views (2027 Real RPM)",
     excerpt:
       "How much YouTube pays per 1,000 views in 2026: RPM vs CPM, US/UK/India planning ranges, niche tables, and a free calculator. No guaranteed payouts.",
     date: "August 15, 2026",
+    updatedAt: "December 27, 2026",
     category: "Monetization",
     author: "Jitu",
     authorRole: "YouTube Revenue Analyst",
     readTime: "11 min read",
     metaDescription:
-      "How much does YouTube pay per 1,000 views in 2026? See RPM by country and niche, 100k/1M examples, and estimate AdSense with a free calculator.",
+      "See how much YouTube pays per 1,000 views in 2027 across Tier-1 & global niches—100K/1M view examples, RPM vs. CPM math & free calculator.",
     keywords: [
       "how much does youtube pay per 1000 views",
       "youtube cpm rates 2026",
@@ -6807,16 +6808,16 @@ Understanding the nuances of YouTube memberships helps you make informed decisio
   {
     slug: "best-microphones-under-100-youtube",
     title: "Best Microphones Under $100 for YouTube in 2026 (Compared & Ranked)",
-    seoTitle: "7 Best Microphones Under $100 for YouTube (2026 Ranked)",
+    seoTitle: "7 Best Microphones Under $100 for YouTube (2027 Picks)",
     excerpt:
       "We compared 15+ budget microphones on published specs, current street pricing, and documented owner reports to narrow the list to the 7 best options under $100 for YouTube creators. From USB condensers to wireless lavs, here are the picks worth considering for clear audio without breaking the bank.",
     date: "Feb 16, 2026",
-    updatedAt: "November 28, 2026",
+    updatedAt: "December 27, 2026",
     category: "YouTube Equipment",
     author: "Jitu",
     authorRole: "Founder & Author",
     readTime: "19 min read",
-    metaDescription: "7 best budget microphones under $100 (~€95) for YouTube in 2026: Rode NT-USB Mini, Samson Q2U dynamic & wireless lavs compared for echoey rooms & vlogs.",
+    metaDescription: "Don't waste $100 on echoey audio: 7 budget USB, dynamic & wireless YouTube mics compared for untreated rooms, desks & vlogs (updated for 2027).",
     keywords: [
       "budget microphone youtube",
       "best microphone under 100",

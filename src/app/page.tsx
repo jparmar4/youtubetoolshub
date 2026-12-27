@@ -206,7 +206,7 @@ export default function Home() {
         <div className="relative w-full min-w-0 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center z-10">
           <AdSectionIgnore>
             <div>
-              <span className="inline-flex items-center gap-2.5 py-2 px-5 rounded-full bg-white/85 backdrop-blur-xl border border-purple-200/80 text-purple-800 text-xs font-black uppercase tracking-[0.18em] mb-7 shadow-[0_8px_20px_-6px_rgba(124,58,237,0.2),inset_0_1px_0_0_#fff]">
+              <span className="inline-flex items-center gap-2.5 py-2 px-5 rounded-full bg-white border border-purple-200/80 text-purple-800 text-xs font-black uppercase tracking-[0.18em] mb-7 shadow-[0_8px_20px_-6px_rgba(124,58,237,0.2),inset_0_1px_0_0_#fff]">
                 <FaBrain className="text-pink-600 animate-glow-pulse" />
                 Free Browser YouTube Studio · No Extension · No Signup
               </span>

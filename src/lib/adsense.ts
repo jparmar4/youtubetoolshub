@@ -24,6 +24,21 @@
 /** Your AdSense publisher ID */
 export const AD_CLIENT = "ca-pub-1328083083403070";
 
+const PRODUCTION_AD_HOSTS = new Set([
+  "www.youtubetoolshub.com",
+  "youtubetoolshub.com",
+]);
+
+/**
+ * Only load AdSense and push ad requests on real production hostnames.
+ * Prevents localhost / 127.0.0.1 / preview servers from sending zero-coverage
+ * test requests into AdSense reporting.
+ */
+export function isProductionAdHost(): boolean {
+  if (typeof window === "undefined") return false;
+  return PRODUCTION_AD_HOSTS.has(window.location.hostname.toLowerCase());
+}
+
 /**
  * Known ad slot IDs — create new slots in AdSense dashboard for each placement.
  *
@@ -303,7 +318,7 @@ export function initializeAd(
     onLoad,
   } = options;
 
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined" || !isProductionAdHost()) return () => {};
 
   if (!container) {
     console.warn(`[AdSense] No container found for ad "${adId}"`);

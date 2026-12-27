@@ -70,7 +70,7 @@ export interface ToolShellProps {
   stateTaxHref?: string;
   /** Optional custom US State Tax sidebar CTA label */
   stateTaxLabel?: string;
-  /** Render full-width bottom Multiplex ad unit (default: true) */
+  /** Render full-width bottom Multiplex ad unit (default: false while testing higher-RPM display demand) */
   showMultiplex?: boolean;
 }
 
@@ -106,7 +106,7 @@ export default function ToolShell({
   toolSlug,
   stateTaxHref,
   stateTaxLabel,
-  showMultiplex = true,
+  showMultiplex = false,
 }: ToolShellProps) {
   const embedSlug = toolSlug ?? sidebarSlug;
   return (
@@ -206,21 +206,22 @@ export default function ToolShell({
                   )}
                 </div>
 
-                {/* High-Viewability Post-Result Display Slot (min-h-[280px] zero-CLS;
-                    lazy=true avoids wasted off-screen bids that depressed Coverage to 34% and Viewability to 27%) */}
+                {/* High-Viewability Post-Result Responsive Display Slot (min-h-[280px] zero-CLS;
+                    uses Display HORIZONTAL slot with format="auto" instead of fluid in-article native
+                    because native in-article logged 11.86% Active View / $0.48 Impr RPM on tool layouts) */}
                 <AdSlot
-                  slot={AD_SLOTS.IN_ARTICLE[0]}
-                  preset="in-article"
+                  slot={AD_SLOTS.HORIZONTAL[0]}
+                  preset="display"
                   lazy={true}
                 />
 
                 {children}
 
-                {/* Pre-FAQ Contextual Display Slot for engaged deep-scroll tool visitors */}
+                {/* Pre-FAQ Responsive Display Slot for engaged deep-scroll tool visitors */}
                 {faqs && faqs.length > 0 && (
                   <AdSlot
-                    slot={AD_SLOTS.IN_ARTICLE[3]}
-                    preset="in-article"
+                    slot={AD_SLOTS.HORIZONTAL[1]}
+                    preset="display"
                     lazy={true}
                   />
                 )}

@@ -19,11 +19,11 @@ export const metadata: Metadata = {
     title: {
         absolute: "Free YouTube SEO Tools — Titles, Tags & Description Maker",
     },
-    description: `The complete YouTube SEO toolkit for 2026. Generate viral titles, optimized descriptions, high-ranking tags, and trending hashtags. ${seoTools.length} free AI-powered tools.`,
-    keywords: ["youtube seo tools", "viral title generator", "seo description maker", "youtube tag generator 2026", "keyword research for youtube", "trending hashtags finder"],
+    description: `The complete YouTube SEO toolkit for 2027. Generate viral titles, optimized descriptions, high-ranking tags, and trending hashtags. ${seoTools.length} free AI-powered tools.`,
+    keywords: ["youtube seo tools", "viral title generator", "seo description maker", "youtube tag generator 2027", "keyword research for youtube", "trending hashtags finder"],
     openGraph: {
-        title: `${seoTools.length} Free YouTube SEO Tools | Titles, Tags, Descriptions & More 2026`,
-        description: "AI-powered tools to optimize your YouTube videos for maximum discoverability. Rank higher and get more views with our 2026 SEO suite.",
+        title: `${seoTools.length} Free YouTube SEO Tools | Titles, Tags, Descriptions & More 2027`,
+        description: "AI-powered tools to optimize your YouTube videos for maximum discoverability. Rank higher and get more views with our 2027 SEO suite.",
         type: "website",
         url: `${siteConfig.url}/tools/seo-tools`,
     },
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 
 const seoFaqs = [
     {
-        question: "Do YouTube tags still help video SEO in 2026?",
+        question: "Do YouTube tags still help video SEO in 2027?",
         answer: "While YouTube states that tags play a secondary role compared to title, thumbnail, and audience watch time, semantic tags still provide critical contextual grounding for YouTube's recommendation system. Tags help categorize novel topics, capture common spelling errors, and establish semantic connections to related video clusters in the 'Up Next' algorithm.",
     },
     {
@@ -40,7 +40,7 @@ const seoFaqs = [
         answer: "Place your primary keyword naturally in the first 150-200 characters of your description, as this snippet displays in Google and YouTube search results. Add 3-5 structured timestamp chapters, relevant social and resource links, and secondary semantic keywords in the body.",
     },
     {
-        question: "What makes a high-CTR YouTube title in 2026?",
+        question: "What makes a high-CTR YouTube title in 2027?",
         answer: "High-CTR titles combine clear curiosity hooks, emotional power words, and targeted search terms under 60 characters so they don't get truncated on mobile devices. Our Title Generator tests multiple phrasing variations (How-to, Question, Intrigue, Bold Statement) to find the highest-CTR phrasing.",
     },
     {
@@ -112,10 +112,10 @@ export default function SEOToolsHub() {
                             {seoTools.length} Free SEO &amp; Metadata Tools
                         </div>
                         <h1 className="text-3xl md:text-5xl font-extrabold text-slate-900 mb-5 tracking-tight font-outfit">
-                            YouTube SEO Tools 2026
+                            YouTube SEO Tools 2027
                         </h1>
                         <p className="text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed summary" data-speakable>
-                            Master the 2026 algorithm with our AI-powered SEO suite. We help you bridge the gap between &ldquo;search intent&rdquo; and &ldquo;viral discovery&rdquo; through data-driven optimization.
+                            Master the 2027 algorithm with our AI-powered SEO suite. We help you bridge the gap between &ldquo;search intent&rdquo; and &ldquo;viral discovery&rdquo; through data-driven optimization.
                         </p>
                     </div>
 
@@ -126,7 +126,7 @@ export default function SEOToolsHub() {
                     <div className="summary card-3d rounded-2xl p-8 border-l-4 border-l-purple-500 mb-12">
                         <h2 className="text-xl font-bold text-purple-700 mb-4 flex items-center gap-2 font-outfit">
                             <FaChartLine className="w-5 h-5" />
-                            <span>The 2026 Semantic SEO Checklist</span>
+                            <span>The 2027 Semantic SEO Checklist</span>
                         </h2>
                         <div className="grid md:grid-cols-2 gap-6 text-slate-700">
                             <ul className="space-y-3">
@@ -179,11 +179,11 @@ export default function SEOToolsHub() {
                         <div className="lg:col-span-2 space-y-8">
                             <div className="card-3d rounded-3xl p-8 sm:p-10">
                                 <h2 className="text-3xl font-bold text-slate-900 mb-6 font-outfit">
-                                    Why Keyword Research is Different in 2026
+                                    Why Keyword Research is Different in 2027
                                 </h2>
                                 <div className="article-prose max-w-none text-slate-600">
                                     <p className="mb-4">
-                                        Gone are the days of &ldquo;Keyword Stuffing&rdquo;. In 2026, YouTube&apos;s AI uses <strong>Natural Language Processing (NLP)</strong> to understand the context of your video. Our tools help you align with this shift:
+                                        Gone are the days of &ldquo;Keyword Stuffing&rdquo;. In 2027, YouTube&apos;s AI uses <strong>Natural Language Processing (NLP)</strong> to understand the context of your video. Our tools help you align with this shift:
                                     </p>
                                     <ul className="space-y-4">
                                         <li><strong>The Title Hook:</strong> We optimize for &ldquo;Click-to-Search Ratio&rdquo;. It&apos;s not just about being found; it&apos;s about being the most relevant result for the user&apos;s specific problem.</li>

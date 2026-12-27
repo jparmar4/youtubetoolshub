@@ -19,10 +19,10 @@ export const metadata: Metadata = {
     title: {
         absolute: `YouTube Utility & Productivity Tools (${utilityTools.length} Free Tools)`,
     },
-    description: "The ultimate YouTube productivity toolkit for 2026. Calculate playlist length, pick contest winners, audit channel health, and more. Free professional utility suite.",
-    keywords: ["youtube utility tools", "playlist length calculator", "youtube comment picker", "channel health auditor", "youtube automation 2026", "creator productivity tools"],
+    description: "Free YouTube productivity toolkit for 2027: calculate playlist length, pick giveaway winners, audit channel health, and check audio loudness.",
+    keywords: ["youtube utility tools", "playlist length calculator", "youtube comment picker", "channel health auditor", "youtube automation 2027", "creator productivity tools"],
     openGraph: {
-        title: `${utilityTools.length} Free YouTube Utility & Productivity Tools (2026)`,
+        title: `${utilityTools.length} Free YouTube Utility & Productivity Tools (2027)`,
         description: "Professional-grade automation and management tools for scaling YouTube channels. Save hours of manual work every week.",
         type: "website",
         url: `${siteConfig.url}/tools/utility-tools`,
@@ -116,7 +116,7 @@ export default function UtilityToolsHub() {
                             Creator <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-600">Utility</span> Suite
                         </h1>
                         <p className="text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed summary" data-speakable>
-                            Don&apos;t work harder—work smarter. In 2026, the successful creator automates repetitive logistics. Our utility suite handles operational friction so you can focus on creative vision.
+                            Don&apos;t work harder—work smarter. In 2027, the successful creator automates repetitive logistics. Our utility suite handles operational friction so you can focus on creative vision.
                         </p>
                     </div>
 
@@ -127,7 +127,7 @@ export default function UtilityToolsHub() {
                     <div className="card-3d rounded-2xl p-8 border-l-4 border-l-emerald-500 mb-12">
                         <h2 className="text-2xl font-bold text-slate-900 mb-6 font-outfit flex items-center gap-3">
                             <FaMagic className="text-emerald-600 w-5 h-5" />
-                            <span>The 2026 Productivity Audit</span>
+                            <span>The 2027 Productivity Audit</span>
                         </h2>
                         <div className="grid md:grid-cols-3 gap-8">
                             <div className="space-y-2">
@@ -161,7 +161,7 @@ export default function UtilityToolsHub() {
 
                     {/* Pro Creator Growth Recommendation */}
                     <div className="my-8">
-                        <AffiliateBanner toolId="tubebuddy" variant="inArticle" />
+                        <AffiliateBanner toolId="vidiq" variant="inArticle" />
                     </div>
 
                     {/* Mid Ad placement */}
@@ -171,11 +171,11 @@ export default function UtilityToolsHub() {
                     <div className="max-w-4xl mx-auto mb-12">
                         <div className="card-3d rounded-3xl p-8 sm:p-10">
                             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-6 font-outfit tracking-tight">
-                                Building a Media Business in 2026
+                                Building a Media Business in 2027
                             </h2>
                             <div className="article-prose max-w-none text-slate-600">
                                 <p className="mb-4">
-                                    The &ldquo;Solopreneur&rdquo; model is evolving. To scale in 2026, you must think like a <strong>Media House</strong>. This requires standardizing your operations and protecting your most valuable asset: <em>Time</em>.
+                                    The &ldquo;Solopreneur&rdquo; model is evolving. To scale in 2027, you must think like a <strong>Media House</strong>. This requires standardizing your operations and protecting your most valuable asset: <em>Time</em>.
                                 </p>
                                 <p>
                                     Our utility suite is designed to automate the non-creative hurdles that slow you down. Whether it&apos;s verifying channel IDs, calculating series watch times, or auditing your metadata, we provide reliable utilities needed for professional creators.

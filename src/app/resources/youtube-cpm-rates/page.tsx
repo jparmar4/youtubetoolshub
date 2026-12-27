@@ -23,10 +23,10 @@ import ShareButtons from "@/components/ui/ShareButtons";
 
 export const metadata: Metadata = {
     title: {
-        absolute: `YouTube CPM & RPM Rates by Country 2027 (${countryCPMData.length}-Country Table)`,
+        absolute: `2027 YouTube CPM & RPM by Country (Compare All ${countryCPMData.length} Markets)`,
     },
     description:
-        `See 2027 YouTube CPM & RPM rates for ${countryCPMData.length} countries (USA $14.50, Canada $12, UK $11, India $1.50 avg CPM) + 12 niches & free calculator. Updated Dec 2026.`,
+        `Compare 2027 YouTube CPM & RPM across ${countryCPMData.length} countries and 12 niches—see which Tier-1 markets pay 10× more per 1K views plus run our free revenue calculator.`,
     keywords: [
         "youtube cpm rates by country 2027",
         "youtube cpm rates",

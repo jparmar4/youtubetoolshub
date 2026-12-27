@@ -80,16 +80,16 @@ export const metadata: Metadata = {
         },
     },
     openGraph: {
-        title: "YouTube Monetization Guide 2026 — Requirements, Earnings & Strategies",
+        title: "YouTube Monetization Guide 2027 — Requirements, Earnings & Strategies",
         description:
-            "Complete YouTube monetization guide: YPP requirements, 8 revenue streams, CPM vs RPM, earnings by tier, and proven strategies to maximize your income.",
+            "Complete YouTube monetization guide for 2027: YPP requirements, 8 revenue streams, CPM vs RPM, earnings by tier, and practical ways to grow income.",
         type: "article",
         publishedTime: "2026-01-15T00:00:00.000Z",
         modifiedTime: `${DATA_LAST_REVIEWED}T00:00:00.000Z`,
         authors: [siteConfig.editorial.name],
         section: "Monetization",
         url: `${siteConfig.url}/resources/youtube-monetization-guide`,
-        images: [{ url: `${siteConfig.url}/resources/youtube-monetization-guide/opengraph-image`, width: 1200, height: 675, alt: "YouTube Monetization Guide 2026" }],
+        images: [{ url: `${siteConfig.url}/resources/youtube-monetization-guide/opengraph-image`, width: 1200, height: 675, alt: "YouTube Monetization Guide 2027" }],
     },
     other: {
         "article:author": siteConfig.editorial.name,
@@ -100,21 +100,21 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: "YouTube Monetization Guide 2026 — Requirements, Earnings & Strategies",
+        title: "YouTube Monetization Guide 2027 — Requirements, Earnings & Strategies",
         description:
-            "Everything you need to monetize your YouTube channel in 2026: YPP requirements, 8 revenue streams, and earnings benchmarks by subscriber tier.",
+            "Everything you need to monetize your YouTube channel in 2027: YPP requirements, 8 revenue streams, and earnings benchmarks by subscriber tier.",
         images: [`${siteConfig.url}/resources/youtube-monetization-guide/opengraph-image`],
     },
 };
 
 const pageFAQs = [
     {
-        question: "What are the YouTube monetization requirements in 2026?",
+        question: "What are the YouTube monetization requirements in 2027?",
         answer:
-            "In 2026, YouTube has two YPP tiers. For basic monetization (Shopping, Channel Memberships, Super Thanks): 500 subscribers + 3 public videos in the last 90 days + 3,000 watch hours OR 3 million Shorts views in the last 90 days. For full AdSense monetization: 1,000 subscribers + 4,000 public watch hours in the last 12 months OR 10 million Shorts views in the last 90 days. You must also be in an eligible country and have no active Community Guidelines strikes.",
+            "Entering 2027, YouTube uses two YPP tiers. For early fan funding (Shopping, Channel Memberships, Super Thanks): 500 subscribers + 3 public videos in the last 90 days + 3,000 watch hours OR 3 million Shorts views in the last 90 days. For full AdSense monetization: 1,000 subscribers + 4,000 public watch hours in the last 12 months OR 10 million Shorts views in the last 90 days. You must also be in an eligible country and have no active Community Guidelines strikes.",
     },
     {
-        question: "How much does YouTube pay per 1,000 views in 2026?",
+        question: "How much does YouTube pay per 1,000 views in 2027?",
         answer:
             "RPM (Revenue Per Mille) is the revenue you earn per 1,000 views. It varies by audience, topic, advertiser demand, season, and revenue sources, and is normally lower than CPM because it includes views without ads. Use the calculator for planning scenarios, then use YouTube Studio Revenue reports as the source of truth for your channel.",
     },
@@ -445,7 +445,7 @@ export default function YouTubeMonetizationGuidePage() {
                     <section className="card-3d rounded-3xl p-8 md:p-12">
                         <div className="mb-6">
                             <span className="inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-bold uppercase tracking-widest mb-3">YPP Requirements</span>
-                            <h2 className="text-3xl font-black text-slate-900 font-outfit">YouTube Partner Program (YPP) Requirements 2026</h2>
+                            <h2 className="text-3xl font-black text-slate-900 font-outfit">YouTube Partner Program (YPP) Requirements 2027</h2>
                         </div>
                         <p className="text-slate-600 text-lg leading-relaxed mb-8">
                             YouTube has a two-tier monetization system in 2026. The <strong>basic tier</strong> unlocks Shopping, Memberships, and Super Thanks at a lower threshold. The <strong>standard tier</strong> unlocks full AdSense advertising revenue, which is the primary income source for most creators.
@@ -536,7 +536,7 @@ export default function YouTubeMonetizationGuidePage() {
                     <section>
                         <div className="mb-8">
                             <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold uppercase tracking-widest mb-3">Revenue Streams</span>
-                            <h2 className="text-3xl font-black text-slate-900 font-outfit">8 Ways to Earn Money on YouTube in 2026</h2>
+                            <h2 className="text-3xl font-black text-slate-900 font-outfit">8 Ways to Earn Money on YouTube in 2027</h2>
                             <p className="text-slate-600 mt-2 text-lg">Top creators stack multiple revenue streams. Here is every income source available to YouTube creators today.</p>
                         </div>
                         <div className="space-y-6">
@@ -734,7 +734,7 @@ export default function YouTubeMonetizationGuidePage() {
                     <section>
                         <div className="mb-8">
                             <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold uppercase tracking-widest mb-3">Niche Selection</span>
-                            <h2 className="text-3xl font-black text-slate-900 font-outfit">Best YouTube Niches for Monetization in 2026</h2>
+                            <h2 className="text-3xl font-black text-slate-900 font-outfit">Best YouTube Niches for Monetization in 2027</h2>
                             <p className="text-slate-600 mt-2 text-lg">Choose your niche wisely — CPM differences between niches are more impactful than subscriber count differences.</p>
                         </div>
                         <div className="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm">
@@ -906,7 +906,7 @@ export default function YouTubeMonetizationGuidePage() {
                     <section>
                         <div className="mb-8">
                             <span className="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold uppercase tracking-widest mb-3">Common Questions</span>
-                            <h2 className="text-3xl font-black text-slate-900 font-outfit">YouTube Monetization FAQ 2026</h2>
+                            <h2 className="text-3xl font-black text-slate-900 font-outfit">YouTube Monetization FAQ 2027</h2>
                         </div>
                         <FaqAccordion items={pageFAQs} headingLevel="h3" />
                     </section>

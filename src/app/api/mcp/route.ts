@@ -55,7 +55,7 @@ const MCP_TOOLS = [
   {
     name: "get_country_cpm_rates",
     description:
-      "Retrieve 2026 YouTube CPM and RPM benchmark ranges across 52 countries.",
+      "Retrieve 2027 YouTube CPM and RPM benchmark ranges across 52 countries.",
     inputSchema: {
       type: "object",
       properties: {
@@ -130,7 +130,7 @@ const MCP_TOOLS = [
   {
     name: "estimate_shorts_earnings",
     description:
-      "Calculate YouTube Shorts AdSense revenue based on views and 2026 Shorts RPM benchmarks ($0.03 - $0.07 per 1,000 views).",
+      "Calculate YouTube Shorts AdSense revenue based on views and 2027 Shorts RPM benchmarks ($0.03 - $0.07 per 1,000 views).",
     inputSchema: {
       type: "object",
       properties: {

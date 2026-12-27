@@ -470,10 +470,10 @@
   animation: glow-pulse 3s infinite;
 }
 
-/* Defer layout/paint work for below-the-fold sections */
+/* Disabled content-visibility: auto (guessed 700px intrinsic heights caused
+   0.12–0.46 footer CLS in Cloudflare RUM when below-the-fold sections expanded). */
 .cv-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 700px;
+  contain: none;
 }
 
 /* Simple opacity fade (CommandPalette overlay) */

@@ -5645,16 +5645,16 @@ Pick up the free plan, import your worst raw footage — the messy, fumbling kin
   {
     slug: "youtube-super-thanks-earnings",
     title: "YouTube Super Thanks: How Much Creators Really Earn",
-    seoTitle: "YouTube Super Thanks Payout %: Real Creator Cut (2026)",
+    seoTitle: "YouTube Super Thanks Payouts (2027): Web vs iOS Creator Cut",
     excerpt:
       "YouTube Super Thanks sounds like easy money — a fan clicks a button, you get a tip. But the actual payout is messier, smaller, and far more nuanced than most creators realize. This guide breaks down exactly what Super Thanks pays, who really earns meaningful income from it, and how to set your channel up to maximize it.",
     date: "Mar 11, 2026",
-    updatedAt: "November 28, 2026",
+    updatedAt: "December 27, 2026",
     category: "YouTube Monetization",
     author: "Jitu",
     authorRole: "Founder & Author",
     readTime: "14 min read",
-    metaDescription: "Creators keep ~67–70% of YouTube Super Thanks ($35 on $50, ~$350 on $500 web vs ~$245 on iOS after Apple's 30% cut). See the exact 2026 payout table.",
+    metaDescription: "See how much YouTube and Apple actually take from Super Thanks tips ($2 to $500) in 2027—plus our full web vs. iOS payout chart and creator tax tips.",
     keywords: [
       "youtube super thanks earnings",
       "how much does youtube take from super thanks",
@@ -6197,16 +6197,16 @@ The batch system doesn't just save time. It makes every video you produce measur
   {
     slug: "youtube-subscriber-milestones",
     title: "YouTube Subscriber Milestones: What Unlocks & When",
-    seoTitle: "All YouTube Subscriber Milestones (50 to 10M): Full Rewards",
+    seoTitle: "YouTube Subscriber Milestones (2027): 50 to 100M Rewards",
     excerpt:
       "Wondering when you get your YouTube Play Button or unlock the Community Tab? Here is the complete, updated guide to every YouTube subscriber milestone and exactly what features you unlock at each stage.",
     date: "Mar 9, 2026",
-    updatedAt: "December 9, 2026",
+    updatedAt: "December 27, 2026",
     category: "YouTube Growth",
     author: "Jitu",
     authorRole: "Founder & Author",
     readTime: "12 min read",
-    metaDescription: "Complete 2026 YouTube subscriber milestones chart from 50 to 100M subs: see every feature unlock, YPP monetization tier, and Play Button award rule.",
+    metaDescription: "Every YouTube subscriber milestone from 50 to 100M subs in 2027—exact feature unlocks, 500 vs. 1,000 sub YPP rules, and Play Button award eligibility.",
     keywords: [
       "youtube subscriber milestones",
       "youtube 1000 subscribers reward",

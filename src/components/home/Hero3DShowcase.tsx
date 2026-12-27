@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { toolMeta } from "@/config/tool-meta";
 import { countryCPMData } from "@/lib/cpm-data";
@@ -18,20 +18,49 @@ import {
 } from "react-icons/fa";
 
 export default function Hero3DShowcase() {
-  const [tilt, setTilt] = useState({ rotateX: 3, rotateY: 0 });
+  const podsRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef<number | null>(null);
+  const nextTiltRef = useRef({ rotateX: 3, rotateY: 0 });
 
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({
-      rotateX: Number((-y * 8 + 2.5).toFixed(2)),
-      rotateY: Number((x * 10).toFixed(2)),
-    });
+  const applyTilt = useCallback(() => {
+    rafRef.current = null;
+    const { rotateX, rotateY } = nextTiltRef.current;
+    if (podsRef.current) {
+      podsRef.current.style.transform = `translate3d(${(rotateY * -0.6).toFixed(2)}px, ${(rotateX * -0.5).toFixed(2)}px, 35px)`;
+    }
+    if (stageRef.current) {
+      stageRef.current.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    }
   }, []);
 
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      nextTiltRef.current = {
+        rotateX: Number((-y * 8 + 2.5).toFixed(2)),
+        rotateY: Number((x * 10).toFixed(2)),
+      };
+      if (rafRef.current === null) {
+        rafRef.current = requestAnimationFrame(applyTilt);
+      }
+    },
+    [applyTilt],
+  );
+
   const handleMouseLeave = useCallback(() => {
-    setTilt({ rotateX: 3, rotateY: 0 });
+    nextTiltRef.current = { rotateX: 3, rotateY: 0 };
+    if (rafRef.current === null) {
+      rafRef.current = requestAnimationFrame(applyTilt);
+    }
+  }, [applyTilt]);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
   }, []);
 
   return (
@@ -49,9 +78,10 @@ export default function Hero3DShowcase() {
 
       {/* Top 3D Floating Telemetry Pods (No overlap with console header!) */}
       <div
+        ref={podsRef}
         className="hidden md:grid grid-cols-3 gap-4 max-w-4xl mx-auto mb-4 relative z-20"
         style={{
-          transform: `translate3d(${tilt.rotateY * -0.6}px, ${tilt.rotateX * -0.5}px, 35px)`,
+          transform: "translate3d(0px, -1.5px, 35px)",
           transition: "transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
@@ -100,9 +130,10 @@ export default function Hero3DShowcase() {
 
       {/* Main 3D Tilt Stage */}
       <div
+        ref={stageRef}
         className="relative rounded-[2rem] bg-gradient-to-b from-slate-800 via-slate-950 to-slate-950 p-1.5 sm:p-2.5 shadow-[0_32px_70px_-15px_rgba(15,23,42,0.5),0_8px_0_0_#0f172a,0_0_0_1px_rgba(255,255,255,0.14)]"
         style={{
-          transform: `rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg)`,
+          transform: "rotateX(3deg) rotateY(0deg)",
           transformStyle: "preserve-3d",
           transition: "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)",
         }}

@@ -15,12 +15,12 @@ import { AD_SLOTS } from "@/lib/adsense";
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Free YouTube Channel Growth & Analytics Tools (2026)",
+        absolute: "Free YouTube Channel Growth & Analytics Tools (2027)",
     },
-    description: "Scale your YouTube channel with AI-powered research tools. Generate viral video ideas, find trending topics, and plan your content calendar. Free growth suite for 2026.",
-    keywords: ["youtube growth tools", "video ideas generator", "youtube trend finder", "content calendar planner", "channel strategy 2026", "viral content ideas", "youtube algorithm tools"],
+    description: "Scale your YouTube channel with AI-powered research tools. Generate viral video ideas, find trending topics, and plan your content calendar. Free 2027 growth suite.",
+    keywords: ["youtube growth tools", "video ideas generator", "youtube trend finder", "content calendar planner", "channel strategy 2027", "viral content ideas", "youtube algorithm tools"],
     openGraph: {
-        title: "AI YouTube Growth & Strategy Suite 2026",
+        title: "AI YouTube Growth & Strategy Suite 2027",
         description: "Research and planning tools to help you review channel ideas, workflows, and public creator signals.",
         type: "website",
         url: `${siteConfig.url}/tools/channel-tools`,
@@ -34,7 +34,7 @@ const channelFaqs = [
         answer: "Channel research tools identify underserved video topics, rising search queries, and content gaps that high-growth creators use to capture new viewers. By analyzing topic clusters and audience search intent before filming, creators produce videos with significantly higher recommendation velocity.",
     },
     {
-        question: "How often should I publish videos to trigger the 2026 YouTube algorithm?",
+        question: "How often should I publish videos to trigger the 2027 YouTube algorithm?",
         answer: "Consistency and viewer satisfaction outweigh raw frequency. Publishing 1-2 thoroughly researched, high-retention videos weekly paired with regular Community Posts builds stronger algorithmic momentum than daily low-retention uploads. Use our Content Calendar Generator to plan predictable upload schedules.",
     },
     {
@@ -42,7 +42,7 @@ const channelFaqs = [
         answer: "Yes. AI idea generators remove the cognitive load of brainstorming from scratch by generating curated lists of topic hooks, angles, and curiosity gaps tailored to your specific niche. This allows creators to focus their energy on scriptwriting, storytelling, and high-quality production.",
     },
     {
-        question: "What is the best way to choose a profitable YouTube niche in 2026?",
+        question: "What is the best way to choose a profitable YouTube niche in 2027?",
         answer: "The most profitable YouTube niches balance high advertiser demand (CPMs above $15-$30 such as Tech, Finance, B2B SaaS) with personal domain authority and audience search intent. Use our Niche Finder and Trend Helper to validate niche interest before launching.",
     },
 ];
@@ -116,7 +116,7 @@ export default function ChannelToolsHub() {
                             Master the <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-rose-600">Algorithm</span>
                         </h1>
                         <p className="text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed font-outfit font-medium summary" data-speakable>
-                            Stop guessing, start growing. In 2026, the algorithm favors creators who use data-driven strategies. Our growth suite provides the AI-powered research tools needed to win the attention economy.
+                            Stop guessing, start growing. In 2027, the algorithm favors creators who use data-driven strategies. Our growth suite provides the AI-powered research tools needed to win the attention economy.
                         </p>
                     </div>
 
@@ -127,7 +127,7 @@ export default function ChannelToolsHub() {
                     <div className="card-3d rounded-3xl p-8 sm:p-10 border-l-4 border-l-orange-500 mb-12">
                         <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mb-6 font-outfit flex items-center gap-3">
                             <FaRocket className="text-orange-500" />
-                            The 2026 Rapid Growth Blueprint
+                            The 2027 Rapid Growth Blueprint
                         </h2>
                         <div className="grid md:grid-cols-2 gap-8">
                             <ul className="space-y-4">
@@ -169,7 +169,7 @@ export default function ChannelToolsHub() {
 
                     {/* Pro Creator Growth Recommendation */}
                     <div className="my-8">
-                        <AffiliateBanner toolId="tubebuddy" variant="inArticle" />
+                        <AffiliateBanner toolId="vidiq" variant="inArticle" />
                     </div>
 
                     {/* Mid Ad placement */}
@@ -179,11 +179,11 @@ export default function ChannelToolsHub() {
                     <div className="max-w-4xl mx-auto mb-12">
                         <div className="card-3d rounded-3xl p-8 sm:p-10 border-t-4 border-t-rose-500/30">
                             <h2 className="text-3xl font-black text-slate-900 mb-5 font-outfit tracking-tight">
-                                Why Strategy Beats &ldquo;Luck&rdquo; in 2026
+                                Why Strategy Beats &ldquo;Luck&rdquo; in 2027
                             </h2>
                             <div className="article-prose max-w-none text-slate-600 font-outfit">
                                 <p className="mb-4">
-                                    The 2026 YouTube algorithm is powered by deep neural networks that analyze <strong>Human Satisfaction Metrics</strong>. It&apos;s no longer just about clicks—it&apos;s about &ldquo;Value Delivered.&rdquo;
+                                    The 2027 YouTube algorithm is powered by deep neural networks that analyze <strong>Human Satisfaction Metrics</strong>. It&apos;s no longer just about clicks—it&apos;s about &ldquo;Value Delivered.&rdquo;
                                 </p>
                                 <p>
                                     Our growth tools help you align with this shift by providing insights into high-satisfaction topics and trending interests. By planning your content strategically, you ensure that every upload contributes to your long-term authority and channel health.

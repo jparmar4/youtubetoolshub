@@ -8,7 +8,7 @@ export interface QuickAnswerCapsuleProps {
   answer: string;
   /** Key bullet points or fast facts */
   keyPoints?: string[];
-  /** Badge text, defaults to "Quick Answer (2026 Summary)" */
+  /** Badge text, defaults to "Quick Answer (2027 Summary)" */
   badgeText?: string;
   /** Citation or verification notice */
   verifiedNote?: string;
@@ -20,7 +20,7 @@ export default function QuickAnswerCapsule({
   question,
   answer,
   keyPoints = [],
-  badgeText = "Quick Answer (2026 Summary)",
+  badgeText = "Quick Answer (2027 Summary)",
   verifiedNote = "",
   className = "",
 }: QuickAnswerCapsuleProps) {

@@ -29,7 +29,7 @@ const pageUrl = `${siteConfig.url}${pagePath}`;
 
 const pageFaqs = [
   {
-    question: "What is a good YouTube RPM in 2026?",
+    question: "What is a good YouTube RPM in 2027?",
     answer: `Planning ranges vary widely by niche and audience country. Many channels see roughly ${citableFacts.globalCpmRough} CPM-equivalent pressure globally, while US-leaning finance and tech niches can plan much higher RPM. Use country CPM data and the earnings calculator for scenario planning.`,
   },
   {
@@ -38,7 +38,7 @@ const pageFaqs = [
       "There is no fixed payout by subscriber count. A 10k-sub channel might earn a few hundred dollars monthly from AdSense if views and RPM are modest, or several thousand if views, Tier-1 audience share, and sponsorships are strong.",
   },
   {
-    question: "Do Shorts contribute meaningfully to creator revenue in 2026?",
+    question: "Do Shorts contribute meaningfully to creator revenue in 2027?",
     answer:
       "Shorts can contribute a meaningful share of revenue for some creators, but RPM is usually lower than long-form. Many channels use Shorts for reach and long-form for monetization depth.",
   },
@@ -51,17 +51,17 @@ const pageFaqs = [
 
 export const metadata: Metadata = {
   title: {
-    absolute: "YouTube Creator Statistics 2026 — RPM & Growth Data",
+    absolute: "YouTube Creator Statistics 2027 — RPM & Growth Data",
   },
   description:
-    "YouTube creator statistics for 2026: RPM by niche ranges, subscriber milestone benchmarks, platform scale, and links to free CPM/earnings tools.",
+    "YouTube creator statistics for 2027: RPM by niche ranges, subscriber milestone benchmarks, platform scale, and links to free CPM/earnings tools.",
   keywords: [
     "youtube statistics",
     "youtube creator earnings",
     "youtube rpm by niche",
     "youtube growth statistics",
     "youtube creator data",
-    "youtube statistics 2026",
+    "youtube statistics 2027",
   ],
   robots: {
     index: true,
@@ -74,18 +74,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "YouTube Creator Statistics 2026 | Data & Insights",
+    title: "YouTube Creator Statistics 2027 | Data & Insights",
     description:
-      "Data-backed YouTube statistics every creator should know. Earnings, RPM, growth trends, and platform insights for 2026.",
+      "Data-backed YouTube statistics every creator should know. Earnings, RPM, growth trends, and platform insights for 2027.",
     type: "article",
     url: pageUrl,
-    images: [{ url: `${siteConfig.url}/resources/youtube-creator-statistics/opengraph-image`, width: 1200, height: 675, alt: "YouTube Creator Statistics 2026" }],
+    images: [{ url: `${siteConfig.url}/resources/youtube-creator-statistics/opengraph-image`, width: 1200, height: 675, alt: "YouTube Creator Statistics 2027" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "YouTube Creator Statistics 2026 | Data & Insights",
+    title: "YouTube Creator Statistics 2027 | Data & Insights",
     description:
-      "Data-backed YouTube statistics every creator should know. Earnings, RPM, growth trends, and platform insights for 2026.",
+      "Data-backed YouTube statistics every creator should know. Earnings, RPM, growth trends, and platform insights for 2027.",
     images: [`${siteConfig.url}/resources/youtube-creator-statistics/opengraph-image`],
   },
   alternates: getGlobalAlternates("/resources/youtube-creator-statistics"),

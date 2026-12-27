@@ -95,7 +95,7 @@ export const metadata: Metadata = {
 
 const pillarFAQs = [
   {
-    question: "How much does YouTube pay per 1,000 views in 2026?",
+    question: "How much does YouTube pay per 1,000 views in 2027?",
     answer:
       "Most creators earn about $0.25–$12 per 1,000 views (RPM), depending on audience country and niche. US viewers often yield $4–$15 RPM; India and many Tier 3 markets may be under $1 RPM. Enter your views and an RPM estimate in this free calculator for a planning range, then confirm with YouTube Studio.",
   },
@@ -273,10 +273,10 @@ export default function YouTubeEarningsCalculatorPage() {
       badge={
         <>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span>Free · {countryCPMData.length} Country Markets · 2026 Benchmarks</span>
+          <span>Free · {countryCPMData.length} Country Markets · 2027 Benchmarks</span>
         </>
       }
-      title="YouTube Earnings Calculator — Estimate AdSense Revenue by Views & RPM (2026)"
+      title="YouTube Earnings Calculator — Estimate AdSense Revenue by Views & RPM (2027)"
       subtitle="Use this free YouTube money calculator to estimate monthly and yearly AdSense income from your views and RPM. Compare country CPM/RPM ranges, model high-intent niches, and plan channel revenue before you publish."
       headerRight={
         <>
@@ -525,7 +525,7 @@ export default function YouTubeEarningsCalculatorPage() {
               {/* Niche table */}
               <section className="card-3d rounded-3xl p-6 md:p-8">
                 <h2 className="text-2xl font-bold text-slate-900 mb-2 font-outfit">
-                  YouTube CPM by niche (indicative 2026)
+                  YouTube CPM by niche (indicative 2027)
                 </h2>
                 <p className="text-slate-600 mb-6">
                   High-intent niches attract better advertisers. Use these as

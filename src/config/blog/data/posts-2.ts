@@ -448,14 +448,16 @@ That consistency, compounded over 50 or 100 uploads, is what separates the chann
   {
     slug: "youtube-studio-walkthrough",
     title: "YouTube Studio Dashboard: Complete Walkthrough 2026",
+    seoTitle: "YouTube Studio Walkthrough (2027): Analytics & RPM Guide",
     excerpt:
       "Most creators only use about a third of what YouTube Studio actually offers — and the two-thirds they ignore are where the real growth happens. This is a room-by-room tour of every section of YouTube Studio, what each metric actually means, and how to use the dashboard to make smarter content decisions starting today.",
     date: "Mar 5, 2026",
+    updatedAt: "December 27, 2026",
     category: "YouTube Growth",
     author: "Jitu",
     authorRole: "YouTube Growth Strategist",
     readTime: "26 min read",
-    metaDescription: "2026 YouTube Studio dashboard walkthrough: how to read Reach, Engagement, Audience, RPM/CPM Revenue tabs, and test thumbnails with real Studio data.",
+    metaDescription: "Master every YouTube Studio tab in 2027: spot winning CTR/AVD signals, read real RPM by country, test thumbnails, and audit subtitles fast.",
     keywords: [
       "youtube studio walkthrough",
       "youtube studio dashboard guide",

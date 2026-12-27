@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useRef } from "react";
+import { useDeferredValue, useMemo, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -54,15 +54,17 @@ export default function OmniInputCommandBar() {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const resolution = useMemo(() => resolveOmniInputRoute(query), [query]);
+  const deferredQuery = useDeferredValue(query);
+  const resolution = useMemo(() => resolveOmniInputRoute(deferredQuery), [deferredQuery]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (resolution.mode === "empty" || !resolution.destination) {
+    const submitResolution = resolveOmniInputRoute(query);
+    if (submitResolution.mode === "empty" || !submitResolution.destination) {
       inputRef.current?.focus();
       return;
     }
-    router.push(resolution.destination);
+    router.push(submitResolution.destination);
   };
 
   const buttonText =
@@ -82,7 +84,7 @@ export default function OmniInputCommandBar() {
         toolname="launch_youtube_tool"
         tooldescription="Route any YouTube video URL, @channel handle, or video topic directly to the matching free YouTube Tools Hub analyzer or generator."
         aria-label="YouTube URL, channel handle, or video topic command bar"
-        className="relative rounded-3xl p-2 bg-white/95 backdrop-blur-xl border border-purple-200/90 shadow-[0_20px_50px_-12px_rgba(124,58,237,0.22),0_4px_12px_-2px_rgba(15,23,42,0.06),inset_0_1px_0_0_#fff] focus-within:border-purple-500 focus-within:ring-4 focus-within:ring-purple-500/15 transition-all"
+        className="relative rounded-3xl p-2 bg-white border border-purple-200/90 shadow-[0_20px_50px_-12px_rgba(124,58,237,0.22),0_4px_12px_-2px_rgba(15,23,42,0.06),inset_0_1px_0_0_#fff] focus-within:border-purple-500 focus-within:ring-4 focus-within:ring-purple-500/15 transition-colors transition-shadow"
       >
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div className="relative flex-1 flex items-center min-w-0">
