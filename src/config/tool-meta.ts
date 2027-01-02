@@ -627,6 +627,26 @@ const rawToolMeta: RawToolMeta[] = [
         isAI: false,
         isFeatured: true,
     },
+    {
+        slug: "youtube-thumbnail-comparator",
+        name: "Side-by-Side Thumbnail A/B Blind Test Studio",
+        description: "Upload 2 or 3 candidate YouTube thumbnails to test side-by-side in realistic Dark/Light Home and 168px mobile feeds alongside competitor distractors, run a 1.5-second blind flash glance test, measure pixel luminance contrast, and export a 4K PNG comparison sheet.",
+        shortDescription: "Compare 2–3 thumbnails in real feeds with 1.5s blind flash test",
+        primaryCategory: "thumbnail-media",
+        icon: FaBalanceScale,
+        isAI: false,
+        isFeatured: true,
+    },
+    {
+        slug: "youtube-script-pacing-analyzer",
+        name: "YouTube Script Pacing & Retention Drop-Off Analyzer",
+        description: "Audit any YouTube script or imported video transcript 100% locally in your browser. Calculate exact spoken runtime at 130–185 WPM, inspect 30-second retention pacing blocks, detect monologue drop-off zones, measure conversational reading grade, and strip verbal filler phrases.",
+        shortDescription: "Audit script runtime, 30s drop-off zones & filler words locally",
+        primaryCategory: "seo-metadata",
+        icon: FaClock,
+        isAI: false,
+        isFeatured: true,
+    },
 ];
 
 export const toolMeta: ToolMeta[] = rawToolMeta.map((tool) => ({

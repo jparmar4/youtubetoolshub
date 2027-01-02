@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { toolMeta } from "@/config/tool-meta";
 import { COUNTRY_COUNT } from "@/lib/country-count";
+import { extractVideoId } from "@/lib/utils";
+import { useStudioTheme } from "@/context/ThemeContext";
+import { useVideoPack } from "@/context/VideoPackContext";
 import {
   FaSearch,
   FaTimes,
@@ -14,14 +17,20 @@ import {
   FaChartLine,
   FaBook,
   FaArrowRight,
+  FaBolt,
+  FaMoon,
+  FaSun,
+  FaBriefcase,
+  FaTachometerAlt,
 } from "react-icons/fa";
 
 interface SearchItem {
   id: string;
   title: string;
   description: string;
-  href: string;
-  category: "calculator" | "thumbnail" | "seo" | "ai" | "resource" | "other";
+  href?: string;
+  onExecute?: () => void;
+  category: "smart" | "command" | "calculator" | "thumbnail" | "seo" | "ai" | "resource" | "other";
   categoryLabel: string;
   badge?: string;
   isTier1?: boolean;
@@ -101,11 +110,151 @@ export default function CommandPalette({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const { resolvedTheme, toggleTheme } = useStudioTheme();
+  const { openDrawer } = useVideoPack();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeTab, setActiveTab] = useState<string>("all");
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  // Studio Quick Commands (Raycast-style actions)
+  const studioCommands = useMemo<SearchItem[]>(() => {
+    const isDark = resolvedTheme === "dark";
+    return [
+      {
+        id: "cmd-toggle-theme",
+        title: isDark
+          ? "Switch to Crystal Daylight Theme"
+          : "Switch to 4K Obsidian Dark Studio Theme",
+        description: "Instantly toggle studio color mode across all tools and articles",
+        onExecute: () => toggleTheme(),
+        category: "command",
+        categoryLabel: "Studio Commands",
+        badge: isDark ? "Daylight" : "4K Dark",
+      },
+      {
+        id: "cmd-video-pack",
+        title: "Open Active Video Pack Workspace",
+        description: "View or export your saved titles, tags, hooks, and thumbnail prompts",
+        onExecute: () => openDrawer(),
+        category: "command",
+        categoryLabel: "Studio Commands",
+        badge: "Workspace",
+      },
+      {
+        id: "cmd-dashboard",
+        title: "Open Creator Studio Dashboard",
+        description: "Saved tools, channel watchlist, history, and Pro API keys",
+        href: "/dashboard",
+        category: "command",
+        categoryLabel: "Studio Commands",
+      },
+    ];
+  }, [resolvedTheme, toggleTheme, openDrawer]);
+
+  // Smart Intent Detection: URL -> Video X-Ray, @handle -> Outlier/Audit/Monetization, Keyword -> SERP
+  const smartActions = useMemo<SearchItem[]>(() => {
+    const raw = query.trim();
+    if (!raw) return [];
+    const actions: SearchItem[] = [];
+
+    const isYouTubeUrl = /(?:youtube\.com|youtu\.be)/i.test(raw);
+    const videoId = isYouTubeUrl ? extractVideoId(raw) : null;
+    if (videoId) {
+      actions.push(
+        {
+          id: `smart-xray-${videoId}`,
+          title: `Run Video X-Ray on "${videoId}"`,
+          description: "Inspect 4K thumbnails, hidden SEO tags, transcript & packaging in one view",
+          href: `/watch?v=${encodeURIComponent(videoId)}`,
+          category: "smart",
+          categoryLabel: "Smart Actions",
+          badge: "Instant X-Ray",
+        },
+        {
+          id: `smart-critique-${videoId}`,
+          title: `AI Thumbnail Vision Critique for "${videoId}"`,
+          description: "Load thumbnail into 168px glance test & eye-tracking heatmap critique",
+          href: `/tools/thumbnail-critique?v=${encodeURIComponent(videoId)}`,
+          category: "smart",
+          categoryLabel: "Smart Actions",
+          badge: "AI Vision",
+        },
+        {
+          id: `smart-monetize-${videoId}`,
+          title: `Check YPP Monetization for Video "${videoId}"`,
+          description: "Detect public ad markers, fan-funding signals & estimated RPM range",
+          href: `/tools/youtube-monetization-checker?v=${encodeURIComponent(raw)}`,
+          category: "smart",
+          categoryLabel: "Smart Actions",
+          badge: "YPP Check",
+        },
+      );
+      return actions;
+    }
+
+    const isHandle = /^@[a-zA-Z0-9._-]{2,}$/.test(raw) || /youtube\.com\/@[a-zA-Z0-9._-]+/i.test(raw);
+    if (isHandle) {
+      const cleanHandle = raw.includes("@") ? `@${raw.split("@")[1].split(/[/?#]/)[0]}` : raw;
+      actions.push(
+        {
+          id: `smart-outlier-${cleanHandle}`,
+          title: `Scan Breakout Outliers for ${cleanHandle}`,
+          description: "Find 2.5x–10x viral outlier videos or run Head-to-Head Channel Battle",
+          href: `/tools/channel-outlier-scanner?handle=${encodeURIComponent(cleanHandle)}`,
+          category: "smart",
+          categoryLabel: "Smart Actions",
+          badge: "Outliers",
+        },
+        {
+          id: `smart-audit-${cleanHandle}`,
+          title: `Run Live Channel Audit for ${cleanHandle}`,
+          description: "Score outlier velocity, title economy, upload cadence & white-label PDF",
+          href: `/tools/youtube-channel-audit?handle=${encodeURIComponent(cleanHandle)}`,
+          category: "smart",
+          categoryLabel: "Smart Actions",
+          badge: "Live Audit",
+        },
+        {
+          id: `smart-monetize-handle-${cleanHandle}`,
+          title: `Check Monetization & Est. Pay for ${cleanHandle}`,
+          description: "Inspect public YPP signals & monthly AdSense revenue range",
+          href: `/tools/youtube-monetization-checker?handle=${encodeURIComponent(cleanHandle)}`,
+          category: "smart",
+          categoryLabel: "Smart Actions",
+          badge: "Monetization",
+        },
+      );
+      return actions;
+    }
+
+    // If user typed a multi-word keyword/topic (2+ words, >= 6 chars), offer instant Live SERP & Packaging launch
+    if (raw.length >= 6 && raw.includes(" ")) {
+      actions.push(
+        {
+          id: `smart-serp-${raw}`,
+          title: `Analyze Live YouTube SERP for "${raw}"`,
+          description: "Score 0–100 keyword difficulty & small-channel openings on page 1",
+          href: `/tools/youtube-keyword-difficulty-checker?q=${encodeURIComponent(raw)}`,
+          category: "smart",
+          categoryLabel: "Smart Actions",
+          badge: "Live SERP",
+        },
+        {
+          id: `smart-pack-${raw}`,
+          title: `Generate 3 A/B Packaging Variants for "${raw}"`,
+          description: "Create matching viral titles, thumbnail concepts & hooks simultaneously",
+          href: `/tools/ab-packaging-studio?topic=${encodeURIComponent(raw)}`,
+          category: "smart",
+          categoryLabel: "Smart Actions",
+          badge: "A/B Studio",
+        },
+      );
+    }
+
+    return actions;
+  }, [query]);
 
   // Map all tools into uniform SearchItems
   const allItems = useMemo<SearchItem[]>(() => {
@@ -152,7 +301,6 @@ export default function CommandPalette({
     return [...toolItems, ...STATIC_RESOURCES];
   }, []);
 
-  // First featured tools for the empty-state suggestion chips
   const featuredSuggestions = useMemo(
     () => toolMeta.filter((t) => t.isFeatured).slice(0, 4),
     [],
@@ -172,26 +320,43 @@ export default function CommandPalette({
       results = results.filter((i) => i.category === "ai");
     } else if (activeTab === "resources") {
       results = results.filter((i) => i.category === "resource");
+    } else if (activeTab === "commands") {
+      results = studioCommands;
     }
 
     const trimmed = query.trim().toLowerCase();
     if (!trimmed) {
-      return results.slice(0, 16);
+      if (activeTab === "all") {
+        return [...studioCommands.slice(0, 2), ...results.slice(0, 14)];
+      }
+      return results.slice(0, 18);
     }
 
-    return results
-      .filter((item) => {
-        const titleMatch = item.title.toLowerCase().includes(trimmed);
-        const descMatch = item.description.toLowerCase().includes(trimmed);
-        const categoryMatch = item.categoryLabel.toLowerCase().includes(trimmed);
-        return titleMatch || descMatch || categoryMatch;
-      })
-      .slice(0, 24);
-  }, [allItems, query, activeTab]);
+    const matchingCommands =
+      activeTab === "all" || activeTab === "commands"
+        ? studioCommands.filter(
+            (c) =>
+              c.title.toLowerCase().includes(trimmed) ||
+              c.description.toLowerCase().includes(trimmed) ||
+              "dark light theme mode video pack workspace".includes(trimmed),
+          )
+        : [];
 
-  // Presentational grouping for sticky headers: consecutive runs keep the
-  // filtered order and data-index mapping intact. Shown when searching or on
-  // the "All Items" tab; a specific category tab is a single group, so skip.
+    const matchingTools =
+      activeTab === "commands"
+        ? []
+        : results
+            .filter((item) => {
+              const titleMatch = item.title.toLowerCase().includes(trimmed);
+              const descMatch = item.description.toLowerCase().includes(trimmed);
+              const categoryMatch = item.categoryLabel.toLowerCase().includes(trimmed);
+              return titleMatch || descMatch || categoryMatch;
+            })
+            .slice(0, 20);
+
+    return [...smartActions, ...matchingCommands, ...matchingTools];
+  }, [allItems, studioCommands, smartActions, query, activeTab]);
+
   const showGroupHeaders = activeTab === "all" || query.trim() !== "";
   const groupedItems = useMemo(() => {
     const groups: { label: string; items: { item: SearchItem; index: number }[] }[] = [];
@@ -213,10 +378,23 @@ export default function CommandPalette({
     onClose();
   }, [onClose]);
 
-  // Traps Tab navigation inside the panel; Escape closes via onEscape
+  const executeItem = useCallback(
+    (item: SearchItem) => {
+      if (item.onExecute) {
+        item.onExecute();
+        handleClose();
+        return;
+      }
+      if (item.href) {
+        router.push(item.href);
+        handleClose();
+      }
+    },
+    [router, handleClose],
+  );
+
   const panelRef = useFocusTrap<HTMLDivElement>(isOpen, { onEscape: handleClose });
 
-  // Focus input when opened
   useEffect(() => {
     if (isOpen) {
       const timer = setTimeout(() => {
@@ -226,7 +404,6 @@ export default function CommandPalette({
     }
   }, [isOpen]);
 
-  // Keyboard navigation inside palette (Escape is handled by the focus trap)
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (e.key === "ArrowDown") {
@@ -240,16 +417,12 @@ export default function CommandPalette({
       } else if (e.key === "Enter" && filteredItems.length > 0) {
         e.preventDefault();
         const selected = filteredItems[selectedIndex];
-        if (selected) {
-          router.push(selected.href);
-          handleClose();
-        }
+        if (selected) executeItem(selected);
       }
     },
-    [filteredItems, selectedIndex, router, handleClose],
+    [filteredItems, selectedIndex, executeItem],
   );
 
-  // Scroll active item into view
   useEffect(() => {
     if (!listRef.current) return;
     const activeEl = listRef.current.querySelector(
@@ -260,17 +433,13 @@ export default function CommandPalette({
     }
   }, [selectedIndex]);
 
-  // Render one result row (shared by the grouped and flat result views)
   const renderItem = (item: SearchItem, index: number) => {
     const isSelected = index === selectedIndex;
     return (
       <div
         key={item.id}
         data-index={index}
-        onClick={() => {
-          router.push(item.href);
-          handleClose();
-        }}
+        onClick={() => executeItem(item)}
         onMouseEnter={() => setSelectedIndex(index)}
         className={`flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all ${
           isSelected
@@ -281,17 +450,34 @@ export default function CommandPalette({
         <div className="flex items-center gap-3 min-w-0 pr-2">
           <div
             className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
-              item.category === "calculator"
-                ? "bg-emerald-100 text-emerald-700"
-                : item.category === "thumbnail"
-                ? "bg-blue-100 text-blue-700"
-                : item.category === "seo"
-                ? "bg-amber-100 text-amber-700"
-                : item.category === "ai"
-                ? "bg-purple-100 text-purple-700"
-                : "bg-pink-100 text-pink-700"
+              item.category === "smart"
+                ? "bg-gradient-to-br from-purple-600 to-fuchsia-600 text-white shadow-xs"
+                : item.category === "command"
+                  ? "bg-slate-900 text-amber-300"
+                  : item.category === "calculator"
+                    ? "bg-emerald-100 text-emerald-700"
+                    : item.category === "thumbnail"
+                      ? "bg-blue-100 text-blue-700"
+                      : item.category === "seo"
+                        ? "bg-amber-100 text-amber-700"
+                        : item.category === "ai"
+                          ? "bg-purple-100 text-purple-700"
+                          : "bg-pink-100 text-pink-700"
             }`}
           >
+            {item.category === "smart" && <FaBolt className="w-4 h-4" />}
+            {item.category === "command" &&
+              (item.id === "cmd-toggle-theme" ? (
+                resolvedTheme === "dark" ? (
+                  <FaSun className="w-4 h-4" />
+                ) : (
+                  <FaMoon className="w-4 h-4" />
+                )
+              ) : item.id === "cmd-video-pack" ? (
+                <FaBriefcase className="w-4 h-4" />
+              ) : (
+                <FaTachometerAlt className="w-4 h-4" />
+              ))}
             {item.category === "calculator" && <FaCalculator className="w-4 h-4" />}
             {item.category === "thumbnail" && <FaImage className="w-4 h-4" />}
             {item.category === "seo" && <FaChartLine className="w-4 h-4" />}
@@ -308,9 +494,11 @@ export default function CommandPalette({
               {item.badge && (
                 <span
                   className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                    item.isTier1
-                      ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                      : "bg-purple-100 text-purple-800"
+                    item.category === "smart"
+                      ? "bg-purple-600 text-white"
+                      : item.isTier1
+                        ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                        : "bg-purple-100 text-purple-800"
                   }`}
                 >
                   {item.badge}
@@ -345,22 +533,20 @@ export default function CommandPalette({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Universal Tool & Resource Search"
+      aria-label="Universal Creator Command Studio"
       className="fixed inset-0 z-[100] flex items-start justify-center p-4 sm:p-6 md:p-20 overflow-y-auto animate-fade-in"
     >
-      {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-900/60 backdrop-blur-md transition-opacity"
         onClick={handleClose}
       />
 
-      {/* Palette Modal */}
       <div
         ref={panelRef}
         onKeyDown={handleKeyDown}
         className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200/90 ring-1 ring-slate-950/5 overflow-hidden flex flex-col z-10 my-auto sm:my-0"
       >
-        {/* Search Input Bar */}
+        {/* Search & Smart Action Input Bar */}
         <div className="relative flex items-center px-4 sm:px-6 py-4 border-b border-slate-200 bg-slate-50/50">
           <FaSearch className="w-5 h-5 text-purple-600 mr-3 flex-shrink-0" />
           <input
@@ -371,7 +557,7 @@ export default function CommandPalette({
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder={`Search ${toolMeta.length} free YouTube tools, CPM rates, tax calculators...`}
+            placeholder={`Search ${toolMeta.length} tools, or paste a YouTube URL, @handle, or keyword...`}
             className="w-full bg-transparent text-slate-900 text-base sm:text-lg placeholder:text-slate-500 focus:outline-none"
             aria-autocomplete="list"
           />
@@ -398,7 +584,8 @@ export default function CommandPalette({
         <div className="flex items-center gap-1.5 px-4 sm:px-6 py-2.5 border-b border-slate-100 bg-white overflow-x-auto text-xs no-scrollbar">
           {[
             { id: "all", label: "All Items" },
-            { id: "calculators", label: "Calculators (Tier 1)" },
+            { id: "commands", label: "Commands" },
+            { id: "calculators", label: "Calculators" },
             { id: "media", label: "Thumbnails & Media" },
             { id: "seo", label: "SEO & Titles" },
             { id: "ai", label: "AI Tools" },
@@ -434,9 +621,8 @@ export default function CommandPalette({
               <FaSearch className="w-8 h-8 mx-auto text-slate-300 mb-3" />
               <p className="font-semibold text-slate-700">No matching tools found</p>
               <p className="text-xs text-slate-500 mt-1">
-                Try searching for "earnings", "cpm", "thumbnail", "sponsorship", or "tags"
+                Try pasting a YouTube URL, @handle, or searching &ldquo;earnings&rdquo;, &ldquo;thumbnail&rdquo;, or &ldquo;script&rdquo;
               </p>
-              {/* Featured suggestions */}
               <div className="mt-4 flex flex-wrap justify-center gap-2 px-4">
                 {featuredSuggestions.map((tool) => (
                   <button
@@ -455,7 +641,7 @@ export default function CommandPalette({
             </div>
           ) : showGroupHeaders ? (
             groupedItems.map((group) => (
-              <Fragment key={group.items[0].item.id}>
+              <Fragment key={`${group.label}-${group.items[0].item.id}`}>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 sticky top-0 bg-white/95 backdrop-blur-sm z-10 px-3 pt-3 pb-1">
                   {group.label}
                 </div>
@@ -472,10 +658,7 @@ export default function CommandPalette({
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
               <kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[11px] font-semibold text-slate-600">
-                ↑
-              </kbd>
-              <kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[11px] font-semibold text-slate-600">
-                ↓
+                ↑↓
               </kbd>{" "}
               Navigate
             </span>
@@ -483,11 +666,14 @@ export default function CommandPalette({
               <kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[11px] font-semibold text-slate-600">
                 ↵
               </kbd>{" "}
-              Open
+              Run
+            </span>
+            <span className="hidden sm:inline text-slate-400">
+              Tip: Paste any YouTube URL or @handle
             </span>
           </div>
           <div className="text-[11px] text-purple-700 font-semibold">
-            {toolMeta.length} Free Tools & Data Hub
+            {toolMeta.length} Tools · Command Studio
           </div>
         </div>
       </div>

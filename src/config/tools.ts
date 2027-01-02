@@ -4682,6 +4682,152 @@ const rawTools: RawTool[] = [
         ]
     },
 
+    // 57. Side-by-Side Thumbnail A/B Blind Test Studio
+    {
+        slug: "youtube-thumbnail-comparator",
+        name: "Side-by-Side Thumbnail A/B Blind Test Studio",
+        seoTitle: "YouTube Thumbnail A/B Blind Test & Feed Comparator Free",
+        seoDescription: "Compare 2 or 3 YouTube thumbnails side-by-side in real Home & 168px mobile feeds. Run a 1.5s blind flash test, grayscale contrast check, and export 4K PNG.",
+        description: "Upload 2 or 3 candidate YouTube thumbnails to test side-by-side in realistic Dark/Light Home and 168px mobile feeds alongside competitor distractors, run a 1.5-second blind flash glance test, measure pixel luminance contrast, and export a 4K PNG comparison sheet.",
+        shortDescription: "Compare 2–3 thumbnails in real feeds with 1.5s blind flash test",
+        primaryCategory: "thumbnail-media",
+        icon: FaBalanceScale,
+        isAI: false,
+        isFeatured: true,
+        keywords: [
+            "youtube thumbnail comparator",
+            "youtube thumbnail ab test previewer",
+            "compare youtube thumbnails side by side",
+            "thumbnail blind test studio",
+            "youtube thumbnail grayscale contrast checker",
+            "test 3 thumbnails in youtube feed",
+        ],
+        definitionBlock: {
+            title: "What is the Side-by-Side Thumbnail A/B Blind Test Studio?",
+            text: "The Side-by-Side Thumbnail A/B Blind Test Studio lets creators upload 2 or 3 candidate thumbnails completely privately in their browser, inspect them inside simulated YouTube Home and 168px mobile feeds next to competitor videos, toggle grayscale tonal contrast and squint blur checks, run a shuffled 1.5-second blind flash vote, and export a 4K comparison PNG.",
+        },
+        content: [
+            {
+                title: "Why Comparing Thumbnails Inside a Real Feed Beats Photoshop Zoom",
+                content: "A thumbnail designed at 100% full-screen scale in Photoshop or Canva almost always looks sharp, yet 70%+ of YouTube impressions appear as compact 168px mobile tiles or crowded Home feed rows surrounded by bright competitor graphics. Dropping Variant A, Variant B, and Variant C directly into a Dark and Light YouTube feed next to distraction cards immediately exposes which composition wins attention in half a second."
+            },
+            {
+                title: "Using Grayscale Luminance & Squint Blur Checks Before Uploading",
+                content: "Professional studio designers evaluate thumbnails in grayscale before publishing because human peripheral vision processes brightness separation faster than color hue. Toggling our instant Grayscale Check reveals whether your foreground subject separates cleanly from the background, while Squint Blur replicates rapid smartphone thumb scrolling. Our browser Canvas engine also computes objective contrast, saturation punch, and edge-clutter scores automatically."
+            },
+            {
+                title: "Eliminating Creator Bias With the 1.5-Second Blind Flash Protocol",
+                content: "Once you spend two hours building a thumbnail, sunk-cost bias makes it hard to judge objectively. Clicking Start 1.5s Blind Flash Test shuffles your variants anonymously, flashes each candidate for 1.5 seconds, and logs pure gut-reaction votes before revealing the winner. Export the 2400×1260 4K comparison sheet PNG to poll your editor, mastermind group, or Discord community in seconds."
+            }
+        ],
+        howTo: {
+            name: "How to Compare YouTube Thumbnail Variants Before Publishing",
+            description: "Stress-test up to three thumbnail candidates side-by-side before running YouTube Studio Test & Compare.",
+            steps: [
+                { name: "Upload 2 or 3 candidate thumbnails", text: "Drop PNG, JPG, or WebP files into slots A, B, and C, or import an existing YouTube video thumbnail via URL." },
+                { name: "Inspect Home Feed, 168px Mobile, Grayscale & Squint Blur", text: "Switch between Dark/Light YouTube themes and toggle Grayscale Check and Squint Blur to expose weak subject separation." },
+                { name: "Run the 1.5-Second Blind Flash Test", text: "Launch shuffled 1.5s flash rounds to capture unbiased eye-pull votes and identify the strongest concept." },
+                { name: "Export your 4K Comparison Sheet PNG", text: "Download a crisp 2400×1260 side-by-side comparison PNG with automated visual scores to share with collaborators or save the winner to your Video Pack." }
+            ],
+            totalTime: "PT2M"
+        },
+        faqs: [
+            {
+                question: "Are my unreleased thumbnails uploaded to a server?",
+                answer: "No. Uploaded files are read and analyzed 100% locally inside your browser using HTML5 Canvas and FileReader—your unreleased designs never leave your device."
+            },
+            {
+                question: "Why does Grayscale mode matter for YouTube thumbnail CTR?",
+                answer: "Grayscale strips away distracting colors and exposes pure light-vs-dark value contrast. If your subject blends into the background in grayscale, mobile viewers scrolling fast will miss your focal point."
+            },
+            {
+                question: "How does the 1.5-Second Blind Flash Test work?",
+                answer: "It randomly shuffles your uploaded variants, flashes each design on screen for 1.5 seconds (the real mobile browse decision window), and lets you vote on instant visual pull before revealing which variant won."
+            },
+            {
+                question: "Can I compare my thumbnail against a live competitor video?",
+                answer: "Yes. Paste any public YouTube video URL into the importer to load a competitor's live thumbnail into Slot B or C right next to your own design."
+            },
+            {
+                question: "How should I pair this studio with YouTube Test & Compare?",
+                answer: "Use this comparator first to eliminate weak designs before launch, upload your top 3 finalists to YouTube Studio Test & Compare, and validate statistical significance with our Thumbnail A/B Significance Calculator."
+            }
+        ]
+    },
+
+    // 58. YouTube Script Pacing & Retention Drop-Off Analyzer
+    {
+        slug: "youtube-script-pacing-analyzer",
+        name: "YouTube Script Pacing & Retention Drop-Off Analyzer",
+        seoTitle: "YouTube Script Pacing & Retention Drop-Off Analyzer Free",
+        seoDescription: "Analyze YouTube scripts or captions locally in browser. Measure exact runtime (130–185 WPM), spot 30s monologue drop-off zones, and cut filler words free.",
+        description: "Audit any YouTube script or imported video transcript 100% locally in your browser. Calculate exact spoken runtime at 130–185 WPM, inspect 30-second retention pacing blocks, detect monologue drop-off zones, measure conversational reading grade, and strip verbal filler phrases.",
+        shortDescription: "Audit script runtime, 30s drop-off zones & filler words locally",
+        primaryCategory: "seo-metadata",
+        icon: FaClock,
+        isAI: false,
+        isFeatured: true,
+        keywords: [
+            "youtube script pacing analyzer",
+            "youtube retention drop off checker",
+            "youtube script runtime calculator wpm",
+            "youtube filler word detector",
+            "improve youtube average view duration script",
+            "youtube script readability checker",
+        ],
+        definitionBlock: {
+            title: "What is the YouTube Script Pacing & Retention Drop-Off Analyzer?",
+            text: "The YouTube Script Pacing & Retention Drop-Off Analyzer is a free, instant client-side editing suite that breaks any YouTube script or live video transcript into 30-second spoken blocks, calculates exact video duration across 130–185 WPM speaking speeds, flags uninterrupted monologue drop-off zones, scores conversational reading grade, and highlights retention-killing filler phrases.",
+        },
+        content: [
+            {
+                title: "Why Monologue Drop-Off Zones Quietly Sink Average View Duration",
+                content: "Most retention dips in YouTube Studio Analytics do not happen because the creator ran out of good ideas—they happen during 30-to-60-second stretches of dense, uninterrupted explanation with long textbook sentences and zero pattern interrupts. Mapping your script onto a 30-second block timeline exposes flat talking-head stretches before you ever step in front of the camera."
+            },
+            {
+                title: "Calibrating Spoken Runtime and Conversational Readability (Grade 5–8)",
+                content: "Spoken YouTube delivery differs radically from written essays. While documentary channels speak around 130 words per minute and fast commentary channels approach 185 WPM, top-retaining scripts across every niche share short, crisp sentences (11–17 words on average) and a Grade 5–8 Flesch-Kincaid reading level so viewers process ideas effortlessly on mobile speakers."
+            },
+            {
+                title: "Stripping Verbal Crutches & Auditing Existing Published Uploads",
+                content: "Repeating phrases like 'basically', 'actually', 'without further ado', or 'hey guys, welcome back to my channel' burns precious seconds of dead air and signals amateur pacing. You can paste a draft script directly or import live captions from any published YouTube URL to reverse-engineer why top videos in your niche hold viewers past the midpoint."
+            }
+        ],
+        howTo: {
+            name: "How to Audit Your YouTube Script for Retention Drop-Offs",
+            description: "Measure runtime, isolate slow 30-second blocks, and strip filler phrases before recording.",
+            steps: [
+                { name: "Paste your script or import live YouTube captions", text: "Drop your draft script into the editor (including optional [B-ROLL] or [CUT] tags) or paste a YouTube video URL to import its spoken transcript." },
+                { name: "Choose your natural speaking pace (WPM)", text: "Switch between 130 WPM Documentary, 155 WPM Standard YouTube, and 185 WPM High-Energy to compute accurate block timestamps." },
+                { name: "Fix rose Drop-Off Zones on the 30s timeline", text: "Split long sentences above 22 words and insert a B-roll cue, graphic, or curiosity question inside every flagged drop-off block." },
+                { name: "Cut filler phrases & export your audit", text: "Trim highlighted fluff words, copy your retention audit checklist, download a 2× PNG score card, or save notes to your Active Video Pack." }
+            ],
+            totalTime: "PT2M"
+        },
+        faqs: [
+            {
+                question: "How many words is a 10-minute YouTube video script?",
+                answer: "At a standard YouTube conversational pace of 155 words per minute, a 10-minute video requires roughly 1,550 spoken words. Slower documentary narration (130 WPM) uses ~1,300 words, while high-energy channels (185 WPM) speak ~1,850 words."
+            },
+            {
+                question: "What triggers a Drop-Off Zone flag on the 30-second timeline?",
+                answer: "A 30-second block is flagged as a Drop-Off Zone when it contains zero pattern interrupts (no questions or [B-ROLL]/[CUT]/[GRAPHIC] cues) paired with overly long sentences (24+ words on average) or repeated filler phrases."
+            },
+            {
+                question: "What Flesch-Kincaid reading grade works best for YouTube scripts?",
+                answer: "Even on technical finance, coding, or science channels, Grade 5 to Grade 8 spoken clarity consistently outperforms academic prose because viewers are watching and listening simultaneously rather than reading at their own pace."
+            },
+            {
+                question: "Can I audit the pacing of a competitor's successful YouTube video?",
+                answer: "Yes. Paste any public YouTube video URL with captions enabled and click Import Captions to inspect its exact speaking pace, sentence rhythm, and filler density."
+            },
+            {
+                question: "Does this analyzer require login or send my draft script to an AI server?",
+                answer: "No. All word-count, syllable, readability, drop-off block, and filler detection runs 100% locally inside your browser with zero signup and zero API limits."
+            }
+        ]
+    },
+
 ];
 
 export const tools: Tool[] = rawTools.map((tool) => ({

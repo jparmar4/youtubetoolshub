@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import ToolFavoriteButton from "@/components/tools/ToolFavoriteButton";
@@ -11,6 +11,7 @@ interface CardProps {
   className?: string;
   hover?: boolean;
   dark?: boolean;
+  spotlight?: boolean;
 }
 
 interface ToolCardProps {
@@ -23,16 +24,35 @@ interface ToolCardProps {
   className?: string;
 }
 
-export function Card({ children, className = "", hover = true, dark = false }: CardProps) {
+export function Card({
+  children,
+  className = "",
+  hover = true,
+  dark = false,
+  spotlight = false,
+}: CardProps) {
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!spotlight || e.pointerType !== "mouse") return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      e.currentTarget.style.setProperty("--mx", `${(e.clientX - rect.left).toFixed(0)}px`);
+      e.currentTarget.style.setProperty("--my", `${(e.clientY - rect.top).toFixed(0)}px`);
+    },
+    [spotlight],
+  );
+
   return (
     <div
+      onPointerMove={spotlight ? handlePointerMove : undefined}
       className={`
         ${dark ? "card-3d-dark" : "card-3d"}
+        ${spotlight ? "t-card-spotlight" : ""}
         rounded-2xl
         ${hover ? "transition-all duration-300" : ""}
         ${className}
       `}
     >
+      {spotlight && <span className="t-spotlight-layer" aria-hidden="true" />}
       {children}
     </div>
   );
@@ -45,6 +65,7 @@ export function ToolCard({ icon, title, description, href, isAI, category, class
     <Link href={href} className="block h-full group" prefetch={false}>
       <Card
         hover={false}
+        spotlight={true}
         className={`t-card p-6 h-full cursor-pointer relative overflow-hidden flex flex-col justify-between ${
           className || ""
         }`}

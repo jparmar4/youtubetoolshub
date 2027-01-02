@@ -336,4 +336,16 @@ export const toolExamples: Record<string, { title: string; input: string; output
         output: "Live grid of breakout uploads outperforming their host channel's median by 2.0x–6.5x with 1-click Video X-Ray, Thumbnail Critique, and Title Remix links.",
         explanation: "Filtering by relative channel multiplier rather than raw views isolates ideas that pulled audiences far beyond a channel's usual subscriber base.",
     },
+    "youtube-thumbnail-comparator": {
+        title: "Worked example: blind-testing 3 packaging variants before upload",
+        input: "3 candidate thumbnails (Variant A Outcome, Variant B Warning, Variant C Authority) · Title: 'I Tested 3 Viral Thumbnail Styles for 30 Days' · Home Feed Dark + Grayscale Check.",
+        output: "Variant A wins 1.5s Blind Flash Test (Contrast 89, Clarity 91, Overall Visual Punch 88/100) + downloadable 2400×1260 4K side-by-side PNG sheet.",
+        explanation: "Checking luminance contrast in grayscale and testing 1.5-second peripheral pull next to real competitor distractors eliminates weak concepts before wasting impressions.",
+    },
+    "youtube-script-pacing-analyzer": {
+        title: "Worked example: finding a 30-second monologue drop-off before filming",
+        input: "780-word YouTube draft script · Speaking Pace: 155 WPM (Standard YouTube) · [B-ROLL] cues included.",
+        output: "Spoken Runtime: 5:02 · Retention Pacing Score: 84/100 · Reading Grade: 7.2 · 1 Drop-Off Zone flagged at 2:00–2:30 (28.5 words/sentence, 0 visual cues) + 4 filler phrases highlighted.",
+        explanation: "Splitting dense paragraphs into sub-18-word spoken sentences and adding visual interrupts every 25–30 seconds directly raises Average View Duration.",
+    },
 };

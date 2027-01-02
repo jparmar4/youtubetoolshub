@@ -19,6 +19,8 @@ import PresetPills from "@/components/ui/PresetPills";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
+import RadialScoreGauge from "@/components/ui/RadialScoreGauge";
+import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
 import { useUsage } from "@/hooks/useUsage";
 import type { MonetizationCheckResult } from "@/app/api/monetization-checker/route";
 
@@ -235,27 +237,61 @@ export default function MonetizationChecker() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 shrink-0">
-                  <div className="bg-white/90 rounded-2xl px-4 py-2.5 border border-slate-200/80 text-center">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      Subscribers
-                    </div>
-                    <div className="text-lg font-black text-slate-900">
-                      {formatCompact(result.subscribers)}
-                    </div>
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <div className="bg-white/95 rounded-2xl px-3.5 py-2.5 border border-slate-200/80">
+                    <RadialScoreGauge
+                      score={result.confidenceScore}
+                      max={100}
+                      valueSuffix="%"
+                      tone={result.status === "likely_monetized" ? "emerald" : result.status === "partially_detected" ? "amber" : "sky"}
+                      size={84}
+                      strokeWidth={8}
+                      label="Confidence"
+                    />
                   </div>
-                  <div className="bg-white/90 rounded-2xl px-4 py-2.5 border border-slate-200/80 text-center">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      Uploads
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="bg-white/90 rounded-2xl px-4 py-2.5 border border-slate-200/80 text-center">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Subscribers
+                      </div>
+                      <div className="text-lg font-black text-slate-900 tabular-figures">
+                        {formatCompact(result.subscribers)}
+                      </div>
                     </div>
-                    <div className="text-lg font-black text-slate-900">
-                      {formatCompact(result.videoCount)}
+                    <div className="bg-white/90 rounded-2xl px-4 py-2.5 border border-slate-200/80 text-center">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Uploads
+                      </div>
+                      <div className="text-lg font-black text-slate-900 tabular-figures">
+                        {formatCompact(result.videoCount)}
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <p className="text-sm text-slate-700 mt-4 leading-relaxed">{result.summary}</p>
+              <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-sm text-slate-700 leading-relaxed">{result.summary}</p>
+                <ShareResultCardButton
+                  badgeText="YPP Monetization Check"
+                  headline={`${result.channelTitle} — ${result.confidenceScore}% Signal Confidence`}
+                  subtitle={result.status === "likely_monetized" ? "Public YouTube Partner Program signals detected" : "Partial or unconfirmed public YPP signals"}
+                  accent={result.status === "likely_monetized" ? "emerald" : "amber"}
+                  filename={`monetization-${result.channelTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 28)}.png`}
+                  buttonLabel="Share Result Card (PNG)"
+                  className="shrink-0"
+                  metrics={[
+                    { label: "Signal Confidence", value: `${result.confidenceScore}%` },
+                    { label: "Subscribers", value: formatCompact(result.subscribers) },
+                    {
+                      label: "Typical Est. Pay",
+                      value: result.estimatedMonthlyRevenue
+                        ? `$${result.estimatedMonthlyRevenue.mid.toLocaleString()}/mo`
+                        : "N/A",
+                    },
+                  ]}
+                />
+              </div>
             </div>
 
             {/* Signal Breakdown */}

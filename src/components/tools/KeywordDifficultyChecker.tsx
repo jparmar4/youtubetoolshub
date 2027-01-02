@@ -19,6 +19,8 @@ import PresetPills from "@/components/ui/PresetPills";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
+import RadialScoreGauge from "@/components/ui/RadialScoreGauge";
+import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
 import { useUsage } from "@/hooks/useUsage";
 import type { KeywordSerpResult } from "@/app/api/keyword-serp/route";
 
@@ -189,45 +191,48 @@ export default function KeywordDifficultyChecker() {
 
         {!loading && result && (
           <div className="space-y-6">
-            {/* KPI Score Row */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className={`rounded-2xl p-5 border ${difficultyColor(result.difficultyScore)}`}>
-                <span className="text-[11px] font-extrabold uppercase tracking-wider opacity-80 block">
-                  Keyword Difficulty
-                </span>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-3xl font-black font-outfit">{result.difficultyScore}/100</span>
-                </div>
-                <span className="text-xs font-bold mt-1 inline-block">
-                  Verdict: {result.opportunityLabel}
-                </span>
+            {/* KPI Score Row with Retina Radial Gauges */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className={`rounded-2xl p-5 border flex flex-col items-center justify-center ${difficultyColor(result.difficultyScore)}`}>
+                <RadialScoreGauge
+                  score={result.difficultyScore}
+                  max={100}
+                  invertTone={true}
+                  size={104}
+                  strokeWidth={9}
+                  label="Keyword Difficulty"
+                  sublabel={result.opportunityLabel}
+                />
               </div>
 
-              <div className="rounded-2xl p-5 border border-emerald-200 bg-emerald-50/70 text-emerald-950">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 block">
-                  Small-Channel Opening
-                </span>
-                <div className="text-3xl font-black font-outfit mt-1">
-                  {result.smallChannelSharePct}%
-                </div>
-                <span className="text-xs text-emerald-800">Top-10 wins by &lt;50K channels</span>
+              <div className="rounded-2xl p-5 border border-emerald-200 bg-emerald-50/70 text-emerald-950 flex flex-col items-center justify-center">
+                <RadialScoreGauge
+                  score={result.smallChannelSharePct}
+                  max={100}
+                  valueSuffix="%"
+                  tone="emerald"
+                  size={104}
+                  strokeWidth={9}
+                  label="Small-Channel Win"
+                  sublabel="<50K sub share"
+                />
               </div>
 
-              <div className="rounded-2xl p-5 border border-purple-200 bg-purple-50/70 text-purple-950">
+              <div className="rounded-2xl p-5 border border-purple-200 bg-purple-50/70 text-purple-950 flex flex-col justify-between">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-purple-700 block">
                   Median Top-10 Views
                 </span>
-                <div className="text-3xl font-black font-outfit mt-1">
+                <div className="text-3xl font-black font-outfit mt-1 tabular-figures">
                   {formatCompact(result.medianTopViews)}
                 </div>
                 <span className="text-xs text-purple-800">Demand benchmark on page 1</span>
               </div>
 
-              <div className="rounded-2xl p-5 border border-slate-200 bg-white text-slate-900">
+              <div className="rounded-2xl p-5 border border-slate-200 bg-white text-slate-900 flex flex-col justify-between">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">
                   Exact Title Saturation
                 </span>
-                <div className="text-3xl font-black font-outfit mt-1">
+                <div className="text-3xl font-black font-outfit mt-1 tabular-figures">
                   {result.exactTitleMatchPct}%
                 </div>
                 <span className="text-xs text-slate-500">
@@ -236,6 +241,22 @@ export default function KeywordDifficultyChecker() {
                     : "Live YouTube SERP"}
                 </span>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <ShareResultCardButton
+                badgeText="Live YouTube SERP Difficulty"
+                headline={`"${result.keyword}" — ${result.difficultyScore}/100 (${result.opportunityLabel})`}
+                subtitle={`Top-10 live search audit · ${result.smallChannelSharePct}% small-channel openings`}
+                accent={result.difficultyScore <= 40 ? "emerald" : result.difficultyScore <= 65 ? "purple" : "amber"}
+                filename={`serp-difficulty-${result.keyword.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32)}.png`}
+                buttonLabel="Download SERP Card (PNG)"
+                metrics={[
+                  { label: "Difficulty Score", value: `${result.difficultyScore}/100` },
+                  { label: "Small-Channel Share", value: `${result.smallChannelSharePct}%` },
+                  { label: "Median Top-10 Views", value: formatCompact(result.medianTopViews) },
+                ]}
+              />
             </div>
 
             {/* Strategic Playbook */}

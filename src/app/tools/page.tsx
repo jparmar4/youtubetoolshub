@@ -5,6 +5,7 @@ import Breadcrumb from "@/components/ui/Breadcrumb";
 import FaqAccordion from "@/components/ui/FaqAccordion";
 import ScrollReveal from "@/components/ui/ScrollReveal";
 import ToolsFilterBar from "@/components/tools/ToolsFilterBar";
+import ToolsResumeDock from "@/components/tools/ToolsResumeDock";
 import Tier1FilterTrigger from "@/components/tools/Tier1FilterTrigger";
 import { tools, toolCategories, getToolsByCategory } from "@/config/tools";
 import { countryCPMData } from "@/lib/cpm-data";
@@ -180,6 +181,9 @@ export default function ToolsPage() {
               ))}
             </div>
           </header>
+
+          {/* Returning Creator Resume Dock (renders only when recents/favorites/Video Pack exist) */}
+          <ToolsResumeDock />
 
           {/* Interactive Search & Category Filter */}
           <ToolsFilterBar />

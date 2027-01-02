@@ -93,6 +93,8 @@ test results, credentials, or team members.
 54. YouTube Keyword Difficulty & Live SERP Analyzer
 55. YouTube-to-Multi-Platform Content Repurposer
 56. Multi-Channel YouTube Niche Outlier Explorer
+57. Side-by-Side Thumbnail A/B Blind Test Studio
+58. YouTube Script Pacing & Retention Drop-Off Analyzer
 
 ## Media Contact
 Email: support@youtubetoolshub.com

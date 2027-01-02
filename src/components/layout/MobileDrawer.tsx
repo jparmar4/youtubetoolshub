@@ -16,6 +16,7 @@ import { COUNTRY_COUNT } from "@/lib/country-count";
 import HeaderCurrencyPicker from "./HeaderCurrencyPicker";
 import HeaderSavedTools from "./HeaderSavedTools";
 import HeaderVideoPackButton from "@/components/video-pack/HeaderVideoPackButton";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 import { DashboardLink } from "./NavLinks";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 
@@ -75,18 +76,21 @@ export default function MobileDrawer({ open, onClose }: MobileDrawerProps) {
         }`}
       >
             {/* Drawer header */}
-            <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+            <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 px-4 py-3 flex items-center justify-between gap-2">
               <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900">
                 Menu
               </span>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close menu"
-                className="w-9 h-9 inline-flex items-center justify-center rounded-full bg-white text-slate-700 hover:bg-purple-50 hover:text-purple-700 transition-colors border border-slate-200/90 shadow-2xs cursor-pointer"
-              >
-                ✕
-              </button>
+              <div className="flex items-center gap-2">
+                <ThemeToggle compact />
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close menu"
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-full bg-white text-slate-700 hover:bg-purple-50 hover:text-purple-700 transition-colors border border-slate-200/90 shadow-2xs cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             <div className="px-4 py-4">

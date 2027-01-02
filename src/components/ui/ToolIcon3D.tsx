@@ -79,6 +79,19 @@ const TOOL_3D_IMAGE_SLUGS = new Set([
   "youtube-channel-name-generator",
   "youtube-intro-script-generator",
   "youtube-embed-code-generator",
+  "thumbnail-critique",
+  "ab-packaging-studio",
+  "channel-outlier-scanner",
+  "hook-auditor",
+  "youtube-loudness-checker",
+  "shorts-series-planner",
+  "creator-partnership-boost-calculator",
+  "youtube-monetization-checker",
+  "youtube-keyword-difficulty-checker",
+  "youtube-repurposer",
+  "youtube-niche-outlier-explorer",
+  "youtube-thumbnail-comparator",
+  "youtube-script-pacing-analyzer",
 ]);
 
 const SIZE_PX: Record<ToolIconSize, number> = {
@@ -100,6 +113,12 @@ function resolveToolTheme(
   const s = (slug || "").toLowerCase();
   const c = (category || "").toLowerCase();
 
+  if (s.includes("thumbnail-comparator")) return { themeClass: "ti-t3", badgeText: "A/B" };
+  if (s.includes("script-pacing")) return { themeClass: "ti-t7", badgeText: "WPM" };
+  if (s.includes("monetization-checker")) return { themeClass: "ti-t5", badgeText: "YPP" };
+  if (s.includes("keyword-difficulty")) return { themeClass: "ti-t8", badgeText: "SERP" };
+  if (s.includes("youtube-repurposer")) return { themeClass: "ti-t2", badgeText: "5X" };
+  if (s.includes("niche-outlier")) return { themeClass: "ti-t11", badgeText: "TOP" };
   if (s.includes("thumbnail-critique")) return { themeClass: "ti-t3", badgeText: "CTR" };
   if (s.includes("ab-packaging")) return { themeClass: "ti-t2", badgeText: "A/B" };
   if (s.includes("outlier-scanner")) return { themeClass: "ti-t11", badgeText: "10x" };

@@ -609,6 +609,25 @@ const NicheOutlierArt = () => (
   </Svg>
 );
 
+// 57. Side-by-Side Thumbnail Comparator — dual screens + center balance diamond
+const ThumbnailComparatorArt = () => (
+  <Svg>
+    <rect x="5" y="14" width="16" height="13" rx="2.5" {...STROKE} strokeWidth={2.4} fill={GLASS_SOFT} />
+    <rect x="27" y="14" width="16" height="13" rx="2.5" {...STROKE} strokeWidth={2.4} fill={GLASS} />
+    <path d="M24 9 l4 6 -4 6 -4-6 Z" fill={GOLD} />
+    <path d="M12 34 h24 M24 34 v6" {...STROKE} strokeWidth={2.4} />
+  </Svg>
+);
+
+// 58. Script Pacing & Retention Drop-Off Analyzer — script page + retention heartbeat wave
+const ScriptPacingArt = () => (
+  <Svg>
+    <rect x="9" y="7" width="30" height="34" rx="4" {...STROKE} fill={GLASS_SOFT} />
+    <path d="M14 25 h5 l3-8 4 14 3-6 h5" stroke={GOLD} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <path d="M15 14 h12" {...STROKE} strokeWidth={2.2} />
+  </Svg>
+);
+
 const TOOL_ARTWORK: Record<string, () => ReactNode> = {
   "youtube-thumbnail-downloader": ThumbDownloader,
   "youtube-thumbnail-generator": ThumbGenerator,
@@ -666,6 +685,8 @@ const TOOL_ARTWORK: Record<string, () => ReactNode> = {
   "youtube-keyword-difficulty-checker": KeywordSerpArt,
   "youtube-repurposer": VideoRepurposerArt,
   "youtube-niche-outlier-explorer": NicheOutlierArt,
+  "youtube-thumbnail-comparator": ThumbnailComparatorArt,
+  "youtube-script-pacing-analyzer": ScriptPacingArt,
   // Hero aliases for dedicated landing pages reuse their tool's motif
   "earnings-calculator-hero": EarningsCalculator,
   "transcript-downloader-hero": TranscriptDownloader,

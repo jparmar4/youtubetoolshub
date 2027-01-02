@@ -136,15 +136,17 @@ function renderBenchmarkCardPng(props: {
 }): HTMLCanvasElement {
   const WIDTH = 1200;
   const HEIGHT = 630;
+  const SCALE = 2; // 2400x1260 Retina / 4K-sharp shareable PNG
   const palette = ACCENT_PALETTE[props.accent];
 
   const canvas = document.createElement("canvas");
-  canvas.width = WIDTH;
-  canvas.height = HEIGHT;
+  canvas.width = WIDTH * SCALE;
+  canvas.height = HEIGHT * SCALE;
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     throw new Error("2D canvas unavailable");
   }
+  ctx.scale(SCALE, SCALE);
 
   // Deep studio gradient background
   const bgGrad = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
@@ -265,7 +267,7 @@ function renderBenchmarkCardPng(props: {
   ctx.font = "700 17px system-ui, -apple-system, Segoe UI, sans-serif";
   ctx.fillStyle = "#94a3b8";
   ctx.textBaseline = "middle";
-  ctx.fillText("2026 Creator Benchmark Card", 90, 560);
+  ctx.fillText("2027 Creator Benchmark Card · 2× Retina", 90, 560);
 
   const footerText = "Calculated free at YouTubeToolsHub.com";
   ctx.font = "800 17px system-ui, -apple-system, Segoe UI, sans-serif";
@@ -350,7 +352,7 @@ export default function ShareResultCardButton({
       ) : (
         <FaDownload className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
       )}
-      <span>{downloaded ? "Downloaded 1200×630 PNG!" : buttonLabel}</span>
+      <span>{downloaded ? "Downloaded 2× Retina PNG!" : buttonLabel}</span>
     </button>
   );
 }

@@ -11,6 +11,7 @@ import { combineSchemasToGraph, getOrganizationSchema, getWebsiteSchema, getPers
 import AuthProvider from "@/components/providers/AuthProvider";
 import { UsageProvider } from "@/context/UsageContext";
 import { VideoPackProvider } from "@/context/VideoPackContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import ConsentAnalytics from "@/components/ui/ConsentAnalytics";
 import { AdSectionIgnore } from "@/components/ads/AdSectionTarget";
 import WebMCPRegistry from "@/components/agent/WebMCPRegistry";
@@ -280,6 +281,7 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://www.clarity.ms" />
 
         {/* PWA & Mobile SEO Meta Tags */}
+        <meta name="color-scheme" content="light dark" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="YT Tools Hub" />
         <meta name="mobile-web-app-capable" content="yes" />
@@ -308,7 +310,7 @@ export default function RootLayout({
         <script
           id="google-consent-mode"
           dangerouslySetInnerHTML={{
-            __html: `try{if(sessionStorage.getItem('yt_announcement_2026_dismissed')==='true')document.documentElement.classList.add('ann-dismissed')}catch(e){}window.dataLayer=window.dataLayer||[];window.adsbygoogle=window.adsbygoogle||[];function gtag(){dataLayer.push(arguments);}function c(v,r){var o={ad_storage:v,ad_user_data:v,ad_personalization:v,analytics_storage:v};if(r){o.wait_for_update=500;o.region=r.split(' ');}gtag('consent','default',o);}c('granted');c('denied','AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE GB CH');try{if(localStorage.getItem('cookieConsent')==='accepted')gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});}catch(e){}gtag('set','url_passthrough',true);gtag('set','ads_data_redaction',false);gtag('js',new Date());gtag('config','G-14MEY3M1CN',{page_path:location.pathname});`,
+            __html: `try{var th=localStorage.getItem('yt_studio_theme');var dk=th==='dark'||(th==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);var r=document.documentElement;r.dataset.theme=dk?'dark':'light';if(dk)r.classList.add('dark');var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=th==='system'?'light dark':(dk?'dark':'light');}catch(e){}try{if(sessionStorage.getItem('yt_announcement_2026_dismissed')==='true')document.documentElement.classList.add('ann-dismissed')}catch(e){}window.dataLayer=window.dataLayer||[];window.adsbygoogle=window.adsbygoogle||[];function gtag(){dataLayer.push(arguments);}function c(v,r){var o={ad_storage:v,ad_user_data:v,ad_personalization:v,analytics_storage:v};if(r){o.wait_for_update=500;o.region=r.split(' ');}gtag('consent','default',o);}c('granted');c('denied','AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE GB CH');try{if(localStorage.getItem('cookieConsent')==='accepted')gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});}catch(e){}gtag('set','url_passthrough',true);gtag('set','ads_data_redaction',false);gtag('js',new Date());gtag('config','G-14MEY3M1CN',{page_path:location.pathname});`,
           }}
         />
 
@@ -339,6 +341,7 @@ export default function RootLayout({
       <body
         className={`${outfit.variable} ${jakarta.variable} antialiased min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)] overflow-x-clip`}
       >
+        <ThemeProvider>
         <AuthProvider>
           <UsageProvider>
             <VideoPackProvider>
@@ -368,6 +371,7 @@ export default function RootLayout({
             </VideoPackProvider>
           </UsageProvider>
         </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

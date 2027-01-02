@@ -28,6 +28,7 @@ import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
+import RadialScoreGauge from "@/components/ui/RadialScoreGauge";
 import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
 import { useUsage } from "@/hooks/useUsage";
 import { useVideoPack } from "@/context/VideoPackContext";
@@ -639,7 +640,7 @@ export default function ThumbnailCritique() {
               className={`rounded-2xl p-6 transition-colors border ${
                 feedTheme === "dark"
                   ? "bg-[#0f0f0f] border-slate-800 text-white"
-                  : "bg-slate-50 border-slate-200 text-slate-900"
+                  : "keep-light bg-slate-50 border-slate-200 text-slate-900"
               }`}
             >
               <div className="flex flex-col lg:flex-row items-start justify-around gap-8">
@@ -807,44 +808,46 @@ export default function ThumbnailCritique() {
               </div>
             </div>
 
-            {/* KPI Row */}
+            {/* KPI Row with Retina Radial Gauges */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className={`p-4 rounded-2xl border ${getScoreBadgeClasses(critique.overallScore)}`}>
-                <span className="text-xs font-bold uppercase tracking-wider block opacity-80">
-                  Overall CTR Score
-                </span>
-                <span className="text-3xl font-black font-outfit">{critique.overallScore}/100</span>
+              <div className={`p-5 rounded-2xl border flex items-center justify-center ${getScoreBadgeClasses(critique.overallScore)}`}>
+                <RadialScoreGauge
+                  score={critique.overallScore}
+                  max={100}
+                  size={108}
+                  strokeWidth={9}
+                  label="Overall CTR Score"
+                  sublabel={critique.overallScore >= 80 ? "High Click-Through" : critique.overallScore >= 60 ? "Solid" : "Needs Polish"}
+                />
+              </div>
+
+              <div className={`p-5 rounded-2xl border flex items-center justify-center ${getScoreBadgeClasses(critique.mobileReadability)}`}>
+                <RadialScoreGauge
+                  score={critique.mobileReadability}
+                  max={100}
+                  size={108}
+                  strokeWidth={9}
+                  label="Mobile 168px Clarity"
+                  sublabel={critique.mobileReadability >= 80 ? "Crisp on Phone" : "Check Text Size"}
+                />
               </div>
 
               <div
-                className={`p-4 rounded-2xl border ${getScoreBadgeClasses(critique.mobileReadability)}`}
-              >
-                <span className="text-xs font-bold uppercase tracking-wider block opacity-80">
-                  Mobile 168px Legibility
-                </span>
-                <span className="text-3xl font-black font-outfit">
-                  {critique.mobileReadability}/100
-                </span>
-              </div>
-
-              <div
-                className={`p-4 rounded-2xl border ${
+                className={`p-5 rounded-2xl border flex flex-col items-center justify-center text-center ${
                   critique.detectedTextWords > 4
                     ? "bg-rose-50 border-rose-200 text-rose-800"
                     : "bg-emerald-50 border-emerald-200 text-emerald-800"
                 }`}
               >
-                <span className="text-xs font-bold uppercase tracking-wider block opacity-80">
+                <span className="text-xs font-extrabold uppercase tracking-wider block opacity-80">
                   Detected Overlay Words
                 </span>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-black font-outfit">
-                    {critique.detectedTextWords}
-                  </span>
-                  <span className="text-xs font-bold">
-                    {critique.detectedTextWords > 4 ? "(Warning: >4 words)" : "(Optimal <=4 words)"}
-                  </span>
-                </div>
+                <span className="text-4xl font-black font-outfit mt-2 tabular-figures">
+                  {critique.detectedTextWords}
+                </span>
+                <span className="text-xs font-bold mt-2 px-2.5 py-0.5 rounded-full bg-white/70 border border-current/20">
+                  {critique.detectedTextWords > 4 ? "Warning: >4 words" : "Optimal ≤4 words"}
+                </span>
               </div>
             </div>
 

@@ -5,6 +5,7 @@ import NextImage from "next/image";
 import Link from "next/link";
 
 import ShareButtons from "@/components/ui/ShareButtons";
+import ReadingProgressBar from "@/components/ui/ReadingProgressBar";
 import FaqAccordion from "@/components/ui/FaqAccordion";
 import { FaArrowLeft, FaClock, FaCalendar, FaArrowRight, FaTools, FaQuestionCircle } from "react-icons/fa";
 import { getBlogPostBySlug, getRelatedPosts, getAllBlogPosts, toBlogIsoDate } from "@/config/blog";
@@ -386,6 +387,7 @@ export default async function BlogPostPage({
             />
 
             <div className="min-h-screen bg-slate-50 overflow-x-clip">
+                <ReadingProgressBar />
                 {/* Header */}
                 <header className="google-anno-skip py-8 lg:py-12 relative overflow-hidden text-center lg:text-left">
                     <div className="absolute top-0 left-0 w-full h-full bg-white/50 backdrop-blur-3xl -z-10" />

@@ -1456,6 +1456,8 @@ const nextConfig = {
         "youtube-keyword-difficulty-checker",
         "youtube-repurposer",
         "youtube-niche-outlier-explorer",
+        "youtube-thumbnail-comparator",
+        "youtube-script-pacing-analyzer",
       ].map((slug) => ({
         source: `/${slug}`,
         destination: `/tools/${slug}`,

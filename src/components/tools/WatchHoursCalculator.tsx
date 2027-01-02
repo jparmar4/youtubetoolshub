@@ -19,6 +19,7 @@ import { parseCalculatorInput } from "@/lib/calculator-input";
 import { saveHistory } from "@/lib/history";
 import CreatorSoftwareCard from "@/components/ads/CreatorSoftwareCard";
 import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
+import RevenueTrajectoryChart from "@/components/ui/RevenueTrajectoryChart";
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 
 export default function WatchHoursCalculator() {
@@ -436,6 +437,30 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                 </p>
               </div>
             </div>
+
+            {/* 12-Month Cumulative Watch Hours Trajectory vs 4,000h YPP Threshold */}
+            <RevenueTrajectoryChart
+              title="12-Month Watch Hours Growth Curve vs 4,000h YPP Target"
+              subtitle="Hover each month to see cumulative public watch hours assuming your target upload cadence and retention rate."
+              primaryLabel="Projected Watch Hours"
+              primaryColor="#059669"
+              targetLine={{ value: 4000, label: "4,000h YPP Goal" }}
+              formatValue={(v) => `${Math.round(v).toLocaleString()}h`}
+              points={Array.from({ length: 12 }, (_, idx) => {
+                const monthlyGain = Math.max(
+                  40,
+                  Math.round(
+                    (calculations.remainingHours > 0
+                      ? Math.min(calculations.remainingHours / Math.max(1, Math.min(12, calculations.estimatedWeeks / 4.33)), 950)
+                      : 350) * (1 + idx * 0.04),
+                  ),
+                );
+                return {
+                  label: `M${idx + 1}`,
+                  primary: Math.round(calculations.hours + monthlyGain * idx),
+                };
+              })}
+            />
 
             {/* Rolling 365-Day Window Warning Box */}
             <div

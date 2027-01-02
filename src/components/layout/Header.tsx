@@ -8,6 +8,7 @@ import { FaBars, FaTimes, FaYoutube, FaSearch, FaChevronDown } from "react-icons
 import { siteConfig } from "@/config/site";
 import { toolMeta } from "@/config/tool-meta";
 import HeaderUtilityMenu from "@/components/layout/HeaderUtilityMenu";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 import UserMenu from "@/components/auth/UserMenu";
 import AnnouncementBar from "@/components/layout/AnnouncementBar";
 import HeaderMegaMenu from "@/components/layout/HeaderMegaMenu";
@@ -304,6 +305,8 @@ function Header() {
                         ⌘K
                       </kbd>
                     </button>
+
+                    <ThemeToggle compact />
 
                     <HeaderUtilityMenu />
 

@@ -24,6 +24,8 @@ import ErrorNotice from "@/components/ui/ErrorNotice";
 import { Input } from "@/components/ui/Input";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import UsageBanner from "@/components/ui/UsageBanner";
+import RadialScoreGauge from "@/components/ui/RadialScoreGauge";
+import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
 import { useExport } from "@/hooks/useExport";
 import { useUsage } from "@/hooks/useUsage";
 import { siteConfig } from "@/config/site";
@@ -469,11 +471,15 @@ export default function ChannelAudit() {
 
                 {/* Report Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-fuchsia-600 text-white flex flex-col items-center justify-center shadow-md shrink-0">
-                      <span className="text-xl font-black leading-none">{report.grade}</span>
-                      <span className="text-[10px] font-bold opacity-85">{report.totalScore}/100</span>
-                    </div>
+                  <div className="flex items-center gap-4">
+                    <RadialScoreGauge
+                      score={report.totalScore}
+                      max={100}
+                      size={88}
+                      strokeWidth={8}
+                      label="Audit Score"
+                      sublabel={`Grade ${report.grade}`}
+                    />
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-xl font-black text-slate-900 font-outfit">{report.channelTitle}</h2>
@@ -488,6 +494,19 @@ export default function ChannelAudit() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 print:hidden">
+                    <ShareResultCardButton
+                      badgeText={agencyName.trim() || "YouTube Channel Growth Audit"}
+                      headline={`${report.channelTitle} — Grade ${report.grade} (${report.totalScore}/100)`}
+                      subtitle={`Median ${formatCompact(report.medianLongFormViews)} views · ${report.outlierCount} breakout outliers · ${report.avgUploadsPerMonth} uploads/mo`}
+                      accent={report.totalScore >= 75 ? "emerald" : "purple"}
+                      filename={`channel-audit-${report.handle.replace(/[^a-z0-9]/gi, "")}.png`}
+                      buttonLabel="Share Score PNG"
+                      metrics={[
+                        { label: "Audit Score", value: `${report.totalScore}/100 (${report.grade})` },
+                        { label: "Median Views", value: formatCompact(report.medianLongFormViews) },
+                        { label: "2.5x+ Outliers", value: `${report.outlierCount} videos` },
+                      ]}
+                    />
                     <CopyButton text={buildReportText(report)} variant="button" label="Copy Plan" />
                     <Button
                       type="button"

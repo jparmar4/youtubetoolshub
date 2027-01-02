@@ -2,8 +2,9 @@ openapi: 3.0.0
 info:
   title: YouTube Tools Hub API
   description: |
-    Free YouTube tools for creators. This API provides access to 56 tools
-    including thumbnail downloader, keyword difficulty & live SERP analyzer,
+    Free YouTube tools for creators. This API provides access to 58 tools
+    including thumbnail downloader, side-by-side thumbnail A/B blind test studio,
+    script pacing & retention drop-off analyzer, keyword difficulty & live SERP analyzer,
     monetization checker, multi-channel niche outlier explorer, video repurposer,
     title generator, tag generator, earnings calculator,
     sponsorship rate calculator, channel valuation calculator, creator tax calculators,
@@ -54,7 +55,7 @@ paths:
       operationId: listTools
       summary: List all available tools
       description: |
-        Returns the complete list of 56 YouTube tools available on
+        Returns the complete list of 58 YouTube tools available on
         YouTube Tools Hub. Each tool includes metadata, description, and direct URL.
       responses:
         '200':

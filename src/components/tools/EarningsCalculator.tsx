@@ -28,6 +28,7 @@ import CreatorFinanceWorkflowBar from "@/components/tools/CreatorFinanceWorkflow
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 import MethodologyLinkBar from "@/components/tools/MethodologyLinkBar";
 import ShareResultCard from "@/components/tools/ShareResultCard";
+import RevenueTrajectoryChart from "@/components/ui/RevenueTrajectoryChart";
 import { inferCountryCodeFromCurrency } from "@/lib/calculator-query";
 import { trackToolCompleted } from "@/lib/analytics";
 import Link from "next/link";
@@ -927,6 +928,29 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                   </p>
                 </div>
               </div>
+
+              {/* 12-Month Compounding Revenue Trajectory Chart */}
+              <RevenueTrajectoryChart
+                title="12-Month Compounding Revenue Trajectory"
+                subtitle="Projected monthly income assuming +6%/mo organic channel growth (AdSense vs AdSense + 1 monthly mid-roll sponsor)."
+                primaryLabel="AdSense Only"
+                secondaryLabel="AdSense + 1 Sponsor"
+                primaryColor="#7c3aed"
+                secondaryColor="#10b981"
+                formatValue={(val) => formatCurrency(val, activeCurrency)}
+                points={Array.from({ length: 12 }, (_, idx) => {
+                  const growth = Math.pow(1.06, idx);
+                  const monthAds = Math.round(adResult.monthly * growth * currentRate);
+                  const monthWithSponsor = Math.round(
+                    (adResult.monthly * growth + adResult.sponsorEstMin * 0.55 * growth) * currentRate,
+                  );
+                  return {
+                    label: `M${idx + 1}`,
+                    primary: monthAds,
+                    secondary: monthWithSponsor,
+                  };
+                })}
+              />
 
               {/* Action Toolbar: Copy Summary & Print CTA */}
               <div className="space-y-2 p-4 bg-slate-50 border border-slate-200 rounded-2xl">

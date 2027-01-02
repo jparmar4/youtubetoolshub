@@ -72,6 +72,12 @@ const toolComponents: Record<string, ComponentType> = {
   "youtube-niche-outlier-explorer": dynamic(
     () => import("@/components/tools/NicheOutlierExplorer"),
   ),
+  "youtube-thumbnail-comparator": dynamic(
+    () => import("@/components/tools/ThumbnailComparator"),
+  ),
+  "youtube-script-pacing-analyzer": dynamic(
+    () => import("@/components/tools/ScriptPacingAnalyzer"),
+  ),
 };
 
 const defaultSpinner = (
