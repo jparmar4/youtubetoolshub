@@ -57,7 +57,7 @@ export async function generateMetadata({
       `${alt.competitorName} free alternative`,
       `free alternative to ${alt.competitorName}`,
       `youtube tools hub vs ${alt.competitorName}`,
-      `${alt.competitorName} pricing 2026`,
+      `${alt.competitorName} pricing 2027`,
     ],
     openGraph: {
       title: alt.pageTitle,
@@ -182,7 +182,7 @@ export default async function CompetitorAlternativePage({
 
                     <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
                       <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">
-                        {alt.competitorName} (2026 Pricing)
+                        {alt.competitorName} (2027 Pricing)
                       </span>
                       <span className="text-2xl font-black text-slate-900 font-outfit block mt-0.5">
                         {alt.competitorStartingPrice}
@@ -244,7 +244,7 @@ export default async function CompetitorAlternativePage({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <span className="text-xs font-extrabold uppercase tracking-wider text-purple-700">
-                        2026 Feature &amp; Pricing Matrix
+                        2027 Feature &amp; Pricing Matrix
                       </span>
                       <h2 className="text-xl sm:text-2xl font-black text-slate-900 font-outfit mt-0.5">
                         YouTube Tools Hub ({alt.ytToolsHubCost}) vs. {alt.competitorName}

@@ -11,7 +11,7 @@ import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
-import { FaUser, FaSpinner, FaStar, FaBolt, FaGem, FaRocket, FaTag, FaExternalLinkAlt } from "react-icons/fa";
+import { FaUser, FaSpinner, FaStar, FaBolt, FaGem, FaRocket, FaTag, FaExternalLinkAlt, FaCheckCircle, FaTimesCircle } from "react-icons/fa";
 import { saveHistory } from "@/lib/history";
 
 const toneOptions = [
@@ -93,6 +93,9 @@ export default function ChannelNameGenerator() {
     const [names, setNames] = useState<ChannelNameResults | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [handleChecks, setHandleChecks] = useState<
+        Record<string, "checking" | "available" | "taken" | "unknown">
+    >({});
 
     const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
 
@@ -200,7 +203,26 @@ export default function ChannelNameGenerator() {
         return categoryInfo.flatMap(cat => names[cat.key] || []).map(n => n.name);
     };
 
-    const checkAvailability = (name: string) => {
+    const checkAvailability = async (name: string) => {
+        const cleanName = name.replace(/[^a-zA-Z0-9._-]/g, "").toLowerCase();
+        if (!cleanName) return;
+        setHandleChecks((prev) => ({ ...prev, [name]: "checking" }));
+        try {
+            const resp = await fetch(`/api/channel-id?query=${encodeURIComponent(`@${cleanName}`)}`);
+            const data = await resp.json().catch(() => null);
+            if (resp.ok && data?.channelId) {
+                setHandleChecks((prev) => ({ ...prev, [name]: "taken" }));
+            } else if (resp.status === 404 || (resp.ok && !data?.channelId)) {
+                setHandleChecks((prev) => ({ ...prev, [name]: "available" }));
+            } else {
+                setHandleChecks((prev) => ({ ...prev, [name]: "unknown" }));
+            }
+        } catch {
+            setHandleChecks((prev) => ({ ...prev, [name]: "unknown" }));
+        }
+    };
+
+    const openHandleOnYouTube = (name: string) => {
         const cleanName = name.replace(/[^a-zA-Z0-9._-]/g, "").toLowerCase();
         if (!cleanName) return;
         window.open(`https://www.youtube.com/@${cleanName}`, "_blank", "noopener,noreferrer");
@@ -350,14 +372,39 @@ export default function ChannelNameGenerator() {
                                                     </p>
 
                                                     <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => checkAvailability(item.name)}
-                                                            className="cursor-pointer flex-1 flex items-center justify-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md py-1.5 transition-colors"
-                                                        >
-                                                            <FaExternalLinkAlt className="w-3 h-3" />
-                                                            Check Tube
-                                                        </button>
+                                                        {handleChecks[item.name] === "available" ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openHandleOnYouTube(item.name)}
+                                                                className="cursor-pointer flex-1 flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md py-1.5"
+                                                            >
+                                                                <FaCheckCircle className="w-3 h-3" />
+                                                                @Handle Free
+                                                            </button>
+                                                        ) : handleChecks[item.name] === "taken" ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openHandleOnYouTube(item.name)}
+                                                                className="cursor-pointer flex-1 flex items-center justify-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-md py-1.5"
+                                                            >
+                                                                <FaTimesCircle className="w-3 h-3" />
+                                                                @Handle Taken
+                                                            </button>
+                                                        ) : (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => void checkAvailability(item.name)}
+                                                                disabled={handleChecks[item.name] === "checking"}
+                                                                className="cursor-pointer flex-1 flex items-center justify-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md py-1.5 transition-colors disabled:opacity-60"
+                                                            >
+                                                                {handleChecks[item.name] === "checking" ? (
+                                                                    <FaSpinner className="w-3 h-3 animate-spin" />
+                                                                ) : (
+                                                                    <FaExternalLinkAlt className="w-3 h-3" />
+                                                                )}
+                                                                {handleChecks[item.name] === "checking" ? "Checking..." : "Check @Handle"}
+                                                            </button>
+                                                        )}
                                                         <CopyButton text={item.name} />
                                                     </div>
                                                 </div>

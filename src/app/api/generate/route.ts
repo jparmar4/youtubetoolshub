@@ -1,10 +1,19 @@
 import { NextResponse } from "next/server";
-import { AIConfigurationError, generateAIText, prompts } from "@/lib/ai";
-import { checkAIGlobalRateLimit } from "@/lib/ai-rate-limit";
-import { checkAiIpRateLimit, createRateLimitJsonResponse } from "@/lib/rateLimit";
+import { AIConfigurationError, generateAIText, prompts, summarizeLongTranscript } from "@/lib/ai";
+import { checkAIGlobalRateLimit, recordServerAiCredit } from "@/lib/ai-rate-limit";
 import { verifyOrigin } from "@/lib/verifyOrigin";
 
 const MAX_REQUEST_BYTES = 24_000;
+const MAX_TRANSCRIPT_REQUEST_BYTES = 180_000;
+const LONG_PAYLOAD_TOOLS = new Set([
+    "video-summary",
+    "youtube-video-summary-generator",
+    "video-summary-generator",
+    "chapters-from-transcript",
+    "youtube-timestamp-generator",
+    "video-repurposer",
+    "youtube-repurposer",
+]);
 
 export async function POST(request: Request) {
     try {
@@ -13,14 +22,9 @@ export async function POST(request: Request) {
             return originCheck.response;
         }
 
-        const ipRate = checkAiIpRateLimit(request.headers, "ai-generate");
-        if (!ipRate.allowed) {
-            return createRateLimitJsonResponse(ipRate);
-        }
-
         const rawBody = await request.text();
-        if (rawBody.length > MAX_REQUEST_BYTES) {
-            return NextResponse.json({ error: "Request is too large" }, { status: 413 });
+        if (rawBody.length > MAX_TRANSCRIPT_REQUEST_BYTES) {
+            return NextResponse.json({ error: "Request is too large (max 180KB)." }, { status: 413 });
         }
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -37,6 +41,10 @@ export async function POST(request: Request) {
             tool?: string;
             [key: string]: unknown;
         };
+
+        if (rawBody.length > MAX_REQUEST_BYTES && !(typeof rawTool === "string" && LONG_PAYLOAD_TOOLS.has(rawTool))) {
+            return NextResponse.json({ error: "Request is too large" }, { status: 413 });
+        }
 
         // Normalize legacy / alternate client tool names
         const toolAliases: Record<string, string> = {
@@ -58,6 +66,9 @@ export async function POST(request: Request) {
             "youtube-shorts-series-planner": "shorts-series-planner",
             "youtube-video-summary-generator": "video-summary",
             "video-summary-generator": "video-summary",
+            "youtube-timestamp-generator": "chapters-from-transcript",
+            "youtube-shorts-script-planner": "shorts-script",
+            "youtube-repurposer": "video-repurposer",
         };
         const tool =
             typeof rawTool === "string"
@@ -326,13 +337,73 @@ export async function POST(request: Request) {
                     );
                 }
                 const videoTitle = rawVideoTitle.trim() || "YouTube Video";
-                prompt = prompts.videoSummaryGenerator(
+                const globalLimit = await checkAIGlobalRateLimit(request.headers, { scope: "ai-generate" });
+                if (!globalLimit.allowed) {
+                    return globalLimit.response;
+                }
+                const summaryResult = await summarizeLongTranscript(
+                    {
+                        videoTitle,
+                        channelTitle: channelTitle.trim(),
+                        transcriptText: transcriptText.trim() || `Summarize the YouTube video titled "${videoTitle}".`,
+                        framework: str(params.framework, "executive"),
+                        includeTimestamps: params.includeTimestamps !== false,
+                        includeMetrics: params.includeMetrics !== false,
+                    },
+                    { tier: globalLimit.context.isPro ? "pro" : "free" },
+                );
+                await recordServerAiCredit(globalLimit.context, "youtube-video-summary-generator");
+                return NextResponse.json(
+                    { result: summaryResult, tier: globalLimit.context.isPro ? "pro" : "free" },
+                    { headers: { "Cache-Control": "private, no-store" } },
+                );
+            }
+
+            case "chapters-from-transcript": {
+                const videoTitle = (str(params.videoTitle) || str(params.title) || topic || "YouTube Video").trim();
+                const transcriptText = (str(params.transcriptText) || str(params.transcript) || "").trim();
+                if (!transcriptText) {
+                    return NextResponse.json(
+                        { error: "Timed transcript text is required to auto-generate chapters." },
+                        { status: 400 },
+                    );
+                }
+                const maxChapters = Math.max(3, Math.min(20, num(params.maxChapters, 10)));
+                prompt = prompts.chaptersFromTranscript(videoTitle, transcriptText, maxChapters);
+                break;
+            }
+
+            case "shorts-script": {
+                if (!topic.trim()) {
+                    return NextResponse.json(
+                        { error: "Shorts topic is required." },
+                        { status: 400 },
+                    );
+                }
+                prompt = prompts.shortsScriptGenerator(
+                    topic.trim(),
+                    str(params.durationMode, "30-45s Punchy Loop"),
+                    str(params.tone, "Direct & Energetic"),
+                    str(params.targetAudience, "YouTube Shorts viewers"),
+                );
+                break;
+            }
+
+            case "video-repurposer": {
+                const videoTitle = (str(params.videoTitle) || str(params.title) || topic || "YouTube Video").trim();
+                const channelTitle = (str(params.channelTitle) || "YouTube Creator").trim();
+                const transcriptText = (str(params.transcriptText) || str(params.transcript) || "").trim();
+                if (!transcriptText && !videoTitle) {
+                    return NextResponse.json(
+                        { error: "Provide a YouTube URL or transcript notes to repurpose." },
+                        { status: 400 },
+                    );
+                }
+                prompt = prompts.videoRepurposer(
                     videoTitle,
-                    channelTitle.trim(),
-                    transcriptText.trim() || `Summarize the YouTube video titled "${videoTitle}".`,
-                    str(params.framework, "executive"),
-                    params.includeTimestamps !== false,
-                    params.includeMetrics !== false,
+                    channelTitle,
+                    transcriptText || `Repurpose key ideas from the YouTube video "${videoTitle}".`,
+                    str(params.tone, "Direct & Practical"),
                 );
                 break;
             }
@@ -344,15 +415,18 @@ export async function POST(request: Request) {
                 );
         }
 
-        const globalLimit = await checkAIGlobalRateLimit(request.headers);
+        const globalLimit = await checkAIGlobalRateLimit(request.headers, { scope: "ai-generate" });
         if (!globalLimit.allowed) {
             return globalLimit.response;
         }
 
-        const result = await generateAIText(prompt);
+        const result = await generateAIText(prompt, {
+            tier: globalLimit.context.isPro ? "pro" : "free",
+        });
+        await recordServerAiCredit(globalLimit.context, tool);
 
         return NextResponse.json(
-            { result },
+            { result, tier: globalLimit.context.isPro ? "pro" : "free" },
             {
                 headers: {
                     "Cache-Control": "private, no-store",

@@ -12,7 +12,7 @@ import {
   FaTools,
 } from "react-icons/fa";
 import { toolMeta } from "@/config/tool-meta";
-import { countryCPMData } from "@/lib/cpm-data";
+import { COUNTRY_COUNT } from "@/lib/country-count";
 import HeaderCurrencyPicker from "./HeaderCurrencyPicker";
 import HeaderSavedTools from "./HeaderSavedTools";
 import HeaderVideoPackButton from "@/components/video-pack/HeaderVideoPackButton";
@@ -182,9 +182,20 @@ export default function MobileDrawer({ open, onClose }: MobileDrawerProps) {
                     onClick={onClose}
                     className="px-3.5 py-2.5 rounded-xl text-slate-800 hover:bg-purple-50 hover:text-purple-700 font-semibold transition-colors flex items-center justify-between text-sm"
                   >
-                    <span>YouTube CPM Rates 2026</span>
+                    <span>YouTube CPM Rates 2027</span>
                     <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700">
-                      {countryCPMData.length} Markets
+                      {COUNTRY_COUNT} Markets
+                    </span>
+                  </Link>
+
+                  <Link
+                    href="/watch"
+                    onClick={onClose}
+                    className="px-3.5 py-2.5 rounded-xl text-slate-800 hover:bg-purple-50 hover:text-purple-700 font-semibold transition-colors flex items-center justify-between text-sm"
+                  >
+                    <span>Video X-Ray Inspector</span>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-purple-700">
+                      Live
                     </span>
                   </Link>
 
@@ -247,7 +258,7 @@ function MobileSearchButton({ onClose }: { onClose: () => void }) {
     >
       <span className="flex items-center gap-2">
         <FaSearch className="text-purple-600" />
-        Search {toolMeta.length} tools &amp; {countryCPMData.length} CPM markets...
+        Search {toolMeta.length} tools &amp; {COUNTRY_COUNT} CPM markets...
       </span>
       <span className="text-[11px] bg-white border border-slate-200 px-1.5 py-0.5 rounded font-bold text-slate-600">
         ⌘K

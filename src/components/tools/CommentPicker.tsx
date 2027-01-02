@@ -129,7 +129,7 @@ export default function CommentPicker() {
             "Comment URL": `https://www.youtube.com/watch?v=${loadedVideoId}&lc=${c.id}`,
         }));
         const csv = generateCSV(rows, headers);
-        downloadCsv(csv, `giveaway-entries-${loadedVideoId || "youtube"}.csv`);
+        downloadCsv(`giveaway-entries-${loadedVideoId || "youtube"}.csv`, csv);
     };
 
     useEffect(() => {

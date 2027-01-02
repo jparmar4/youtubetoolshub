@@ -110,6 +110,15 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
 
 const KEYWORD_TOOL_HINTS: Array<{ pattern: RegExp; slugs: string[] }> = [
   {
+    pattern: /youtube.?algorithm|algorithm.?explained|algorithm.?2027|viewed.?vs.?swiped/i,
+    slugs: [
+      "channel-outlier-scanner",
+      "hook-auditor",
+      "ab-packaging-studio",
+      "youtube-channel-audit",
+    ],
+  },
+  {
     pattern: /niche.?finder|profitable.?niche|b2b.?niche|high.?cpm.?niche/i,
     slugs: ["youtube-niche-finder-quiz", "youtube-earnings-calculator"],
   },
@@ -360,6 +369,91 @@ const CURATED_TOOL_GUIDES: Record<
   string,
   Array<{ slug: string; anchorText: string; description: string }>
 > = {
+  "channel-outlier-scanner": [
+    {
+      slug: "youtube-algorithm-explained-2027",
+      anchorText: "YouTube Algorithm 2027 Explained: 4 Feeds, CTR & Shorts Benchmarks",
+      description: "See how 3x–5x outlier signals trigger Home Browse, Suggested, Search, and Shorts reach.",
+    },
+    {
+      slug: "best-youtube-growth-outlier-tools-2026",
+      anchorText: "Best YouTube Growth & Outlier Video Finder Tools (Free vs. 1of10)",
+      description: "Full outlier formula breakdown comparing median views against paid SaaS suites.",
+    },
+    {
+      slug: "youtube-niche-finder-b2b-profitability-guide",
+      anchorText: "YouTube Niche Finder & B2B Profitability Guide (2027)",
+      description: "Pair breakout outlier demand with high-CPM and B2B lead-gen niche economics.",
+    },
+  ],
+  "youtube-outlier-calculator": [
+    {
+      slug: "youtube-algorithm-explained-2027",
+      anchorText: "YouTube Algorithm 2027 Explained: How Long-Form & Shorts Go Viral",
+      description: "Turn outlier ratios into a repeatable 4-feed growth workflow and 15-min Studio triage.",
+    },
+    {
+      slug: "best-youtube-growth-outlier-tools-2026",
+      anchorText: "Best YouTube Growth & Outlier Tools Audited (1of10 vs. Free)",
+      description: "Why median-based outlier math outperforms simple channel averages.",
+    },
+    {
+      slug: "how-to-get-more-views-youtube-2026",
+      anchorText: "How to Get More Views on YouTube: 15 Proven Tactics",
+      description: "Combine outlier topic validation with CTR and retention execution.",
+    },
+  ],
+  "hook-auditor": [
+    {
+      slug: "youtube-algorithm-explained-2027",
+      anchorText: "YouTube Algorithm 2027 Explained: 30s Hook Hold & Satisfaction Signals",
+      description: "How opening-30-second promise alignment decides Browse and Suggested expansion.",
+    },
+    {
+      slug: "youtube-audience-retention-2026",
+      anchorText: "YouTube Audience Retention: How to Read the Graph & Fix Drop-Offs",
+      description: "Decode intro cliffs, dips, spikes, and plateaus inside YouTube Studio.",
+    },
+    {
+      slug: "youtube-script-formula-retention",
+      anchorText: "YouTube Script Formula for Higher Retention & Watch Time",
+      description: "Proven opening structures that stop viewers from bouncing in the first 30 seconds.",
+    },
+  ],
+  "ab-packaging-studio": [
+    {
+      slug: "youtube-algorithm-explained-2027",
+      anchorText: "YouTube Algorithm 2027 Explained: Home Browse Packaging & CTR Benchmarks",
+      description: "How title-thumbnail synergy lifts Browse CTR without triggering bounce penalties.",
+    },
+    {
+      slug: "youtube-thumbnail-ab-testing-guide-2026",
+      anchorText: "YouTube Thumbnail A/B Testing Step-by-Step (Test & Compare Guide)",
+      description: "Run valid 3-way split tests and pick winners on Watch Time share.",
+    },
+    {
+      slug: "how-to-optimize-youtube-thumbnails",
+      anchorText: "How to Optimize YouTube Thumbnails for Higher Click-Through Rate",
+      description: "Visual contrast, mobile legibility, and psychological hooks that earn clicks.",
+    },
+  ],
+  "youtube-channel-audit": [
+    {
+      slug: "youtube-algorithm-explained-2027",
+      anchorText: "YouTube Algorithm 2027 Explained: 15-Minute Flat Video Triage",
+      description: "Diagnose low impressions, Browse CTR leaks, 30s hook drops, and Shorts swipe rates.",
+    },
+    {
+      slug: "youtube-channel-audit-checklist-2026",
+      anchorText: "Complete YouTube Channel Audit Checklist",
+      description: "Step-by-step channel health review across packaging, playlists, and analytics.",
+    },
+    {
+      slug: "how-to-get-more-views-youtube-2026",
+      anchorText: "How to Get More Views on YouTube: 15 Proven Tactics",
+      description: "Turn audit findings into higher Browse, Search, and Suggested traffic.",
+    },
+  ],
   "youtube-niche-finder-quiz": [
     {
       slug: "youtube-niche-finder-b2b-profitability-guide",

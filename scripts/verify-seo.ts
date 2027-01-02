@@ -301,6 +301,25 @@ for (const locale of SUPPORTED_WAVE_LOCALES) {
   }
 }
 
+// 9. Guard Hostinger LiteSpeed 8KB upstream response header buffer limit
+// Global /:path* headers must stay <= 4096 bytes so route-specific Link,
+// Cache-Control, Vary, and Cookie headers can never overflow LiteSpeed (500).
+const nextConfigPath = path.join(process.cwd(), "next.config.mjs");
+if (fs.existsSync(nextConfigPath)) {
+  const nextCfgSrc = fs.readFileSync(nextConfigPath, "utf8");
+  const cspMatch = nextCfgSrc.match(
+    /key:\s*"Content-Security-Policy",\s*value:\s*\[([\s\S]*?)\]\.join\("; "\)/,
+  );
+  if (cspMatch) {
+    const approxCspBytes = Buffer.byteLength(cspMatch[1], "utf8");
+    if (approxCspBytes > 3600) {
+      fail(
+        `Global Content-Security-Policy in next.config.mjs is ~${approxCspBytes} bytes (max 3600 bytes to prevent Hostinger LiteSpeed 8KB header overflow 500 errors).`,
+      );
+    }
+  }
+}
+
 console.log(
   `[verify-seo] Audited ${tools.length} tools (${toolMeta.length} in tool-meta), ${indexablePosts.length} indexable blog posts, ${US_STATE_CREATOR_TAXES.length} US jurisdictions, ${COMPETITOR_ALTERNATIVES.length} competitor alternatives.`,
 );

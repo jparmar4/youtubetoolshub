@@ -4394,6 +4394,294 @@ const rawTools: RawTool[] = [
         ]
     },
 
+    // 53. YouTube Monetization Checker
+    {
+        slug: "youtube-monetization-checker",
+        name: "YouTube Monetization Checker",
+        seoTitle: "YouTube Monetization Checker — Check Any Channel Free",
+        seoDescription: "Check if any YouTube channel or video shows public YPP monetization signals, ad markers, fan-funding cues, and estimated monthly AdSense revenue for free.",
+        description: "Inspect any public YouTube channel, @handle, or video URL for Partner Program monetization signals, ad delivery markers, fan-funding features, and illustrative monthly AdSense revenue.",
+        shortDescription: "Check public YPP monetization signals & revenue range",
+        primaryCategory: "analytics-earnings",
+        icon: FaDollarSign,
+        isAI: false,
+        isFeatured: true,
+        keywords: [
+            "youtube monetization checker",
+            "is this youtube channel monetized",
+            "check youtube video monetization",
+            "youtube partner program checker",
+            "youtube ypp status checker",
+            "youtube channel monetization test 2027",
+        ],
+        definitionBlock: {
+            title: "What is the YouTube Monetization Checker?",
+            text: "The YouTube Monetization Checker audits public YouTube channel pages, recent uploads, and watch-page HTML for monetization metadata flags, ad-placement signals, Join membership or Super Thanks cues, and YouTube Partner Program (YPP) subscriber eligibility without requiring sign-in.",
+        },
+        content: [
+            {
+                title: "How Public YouTube Monetization Detection Works in 2027",
+                content: "YouTube does not expose a private YPP payout flag in its public Data API, and YouTube's Terms of Service allow ads to appear on some non-monetized channels too. To avoid false positives, our checker combines four independent public signals: channel monetization metadata flags, watch-page ad placement cues, fan-funding features such as Channel Memberships or Merch Shelves (which only YPP-approved creators can enable), and the 1,000-subscriber Partner Program floor."
+            },
+            {
+                title: "Why Ad Playback Alone Does Not Prove a Channel Gets Paid",
+                content: "Since YouTube expanded ad delivery across non-partner videos, seeing a pre-roll ad before a 200-subscriber video does not automatically mean the creator receives AdSense revenue. Cross-checking subscriber thresholds alongside fan-funding shelves and channel metadata gives sponsors, researchers, and aspiring creators a far more honest confidence score."
+            },
+            {
+                title: "Estimating Illustrative Monthly AdSense Revenue From Recent Uploads",
+                content: "Once a channel's public monetization cues are checked, the tool scans recent public upload view volume via YouTube's RSS feed and calculates three realistic monthly RPM bands—Conservative ($1.80 RPM), Typical Long-Form ($4.50 RPM), and High-RPM Finance/Tech ($11.00 RPM)—so you can benchmark monetization potential before digging into country-specific CPMs."
+            }
+        ],
+        howTo: {
+            name: "How to Check If a YouTube Channel Is Monetized",
+            description: "Inspect public monetization signals for any channel or video in under 10 seconds.",
+            steps: [
+                { name: "Paste a channel handle or video link", text: "Enter any @handle, channel URL, UC channel ID, or individual YouTube video link." },
+                { name: "Run the multi-signal audit", text: "Click Check Monetization to inspect channel metadata, watch-page ad cues, fan-funding shelves, and subscriber thresholds." },
+                { name: "Review confidence and revenue bands", text: "Compare the four public signal checks and explore conservative, typical, and high-RPM monthly revenue ranges." }
+            ],
+            totalTime: "PT1M"
+        },
+        faqs: [
+            {
+                question: "Can any tool confirm with 100% certainty if a channel is monetized?",
+                answer: "No third-party tool can read private YouTube Studio AdSense payout switches. Our checker inspects public YPP metadata flags, fan-funding shelves, ad markers, and subscriber eligibility and reports a transparent confidence score."
+            },
+            {
+                question: "Why do ads show on YouTube channels with under 1,000 subscribers?",
+                answer: "YouTube's Right to Monetize policy permits ads on non-YPP videos, with 100% of ad revenue retained by YouTube until the creator meets YPP thresholds and joins the Partner Program."
+            },
+            {
+                question: "What are the 2027 YouTube Partner Program requirements?",
+                answer: "Fan Funding unlocks at 500 subscribers plus 3 public uploads in 90 days and either 3,000 watch hours or 3M Shorts views. Full AdSense revenue sharing requires 1,000 subscribers plus 4,000 valid public watch hours in 12 months or 10M valid public Shorts views in 90 days."
+            },
+            {
+                question: "Does checking a channel notify the creator or require Google login?",
+                answer: "No. Everything inspects publicly available YouTube pages server-side with zero Google OAuth login or browser extensions."
+            },
+            {
+                question: "How accurate are the monthly AdSense revenue estimates?",
+                answer: "They are illustrative planning bands based on recent public upload views multiplied by conservative, typical, and high-RPM benchmarks. Actual payouts depend heavily on viewer geography, watch time, and advertiser niche."
+            }
+        ]
+    },
+
+    // 54. YouTube Keyword Difficulty & Live SERP Analyzer
+    {
+        slug: "youtube-keyword-difficulty-checker",
+        name: "YouTube Keyword Difficulty & Live SERP Analyzer",
+        seoTitle: "YouTube Keyword Difficulty & Live SERP Checker (Free)",
+        seoDescription: "Analyze live YouTube top-10 search results for any keyword. Check difficulty score, small-channel opportunity, exact-match title saturation, and median views.",
+        description: "Inspect YouTube's live top-10 search results for any keyword phrase—scoring difficulty (0–100), small-channel ranking opportunity, exact-match title saturation, and median demand with zero extensions.",
+        shortDescription: "Live YouTube SERP difficulty & small-channel opportunity",
+        primaryCategory: "seo-metadata",
+        icon: FaSearch,
+        isAI: false,
+        isFeatured: true,
+        keywords: [
+            "youtube keyword difficulty checker",
+            "youtube keyword research tool free",
+            "youtube serp analyzer",
+            "youtube competition checker",
+            "free vidiq keyword inspector alternative",
+            "tubebuddy keyword explorer alternative 2027",
+        ],
+        definitionBlock: {
+            title: "What is the YouTube Keyword Difficulty & Live SERP Analyzer?",
+            text: "The YouTube Keyword Difficulty & Live SERP Analyzer inspects the real top-10 ranking videos on YouTube for any search phrase and computes a 0–100 competition score, small-channel breakout percentage, median top-10 view demand, exact-match title saturation, and average SERP age without requiring a Chrome extension.",
+        },
+        content: [
+            {
+                title: "Why Live Top-10 SERP Evidence Beats Generic Keyword Scores",
+                content: "Many legacy keyword tools rely on stale monthly search-volume estimates while hiding who actually holds the top 10 spots on YouTube. If six of the top ten videos come from 2-million-subscriber authority channels that published last month, a brand-new creator faces an uphill climb—even if a generic volume meter looks green. Inspecting live rankers exposes real opportunity immediately."
+            },
+            {
+                title: "Spotting Small-Channel Openings and Aging Search Results",
+                content: "The fastest way for smaller YouTube channels to capture evergreen search traffic is targeting keywords where sub-50K-subscriber channels already rank on page one, or where existing top results are over 12–18 months old. Our analyzer highlights Small-Channel Wins, Sub-to-View Breakout Ratios, and exact title saturation across every top-10 result."
+            },
+            {
+                title: "Turning Live SERP Data Into Higher-CTR Packaging",
+                content: "Every video in the live top-10 breakdown links directly to Video X-Ray and AI Thumbnail Critique so you can inspect competitor tags, chapters, transcripts, and mobile thumbnail contrast in seconds—then jump into the 3-Way A/B Packaging Studio to design a higher-CTR challenger angle."
+            }
+        ],
+        howTo: {
+            name: "How to Check YouTube Keyword Difficulty",
+            description: "Evaluate live search competition and find low-competition video topics in 30 seconds.",
+            steps: [
+                { name: "Enter a target search query", text: "Type the exact phrase a viewer would search on YouTube (e.g., best budget mic for youtube)." },
+                { name: "Review difficulty and small-channel share", text: "Look for Easy Win or Moderate scores paired with 30%+ small-channel representation." },
+                { name: "Inspect the live top-10 SERP cards", text: "Check exact-match title saturation, upload age, and open any rival video in Video X-Ray or Thumbnail Critique." }
+            ],
+            totalTime: "PT1M"
+        },
+        faqs: [
+            {
+                question: "How is the 0–100 YouTube Keyword Difficulty score calculated?",
+                answer: "Our score weights four live top-10 signals: median view volume required to compete, authority concentration (share of top rankers over 50K subscribers), exact-match keyword saturation in video titles, and average video age."
+            },
+            {
+                question: "What is a good difficulty score for a small YouTube channel?",
+                answer: "Channels under 10,000 subscribers should prioritize Easy Win (under 35) and Moderate (35–56) keywords where at least 30%–40% of top-10 videos come from smaller channels or aging uploads."
+            },
+            {
+                question: "Do I need a Chrome extension or Google login to inspect YouTube SERPs?",
+                answer: "No. Unlike vidIQ or TubeBuddy browser extensions, this analyzer runs directly in your browser on desktop or mobile with zero OAuth scopes or extension installs."
+            },
+            {
+                question: "Why does exact-match title saturation matter?",
+                answer: "When fewer than 40% of top-ranking videos match your exact keyword phrase in their title, you can often claim strong search relevance simply by front-loading the phrase cleanly alongside a stronger curiosity hook."
+            },
+            {
+                question: "How often is the YouTube search data refreshed?",
+                answer: "Live SERP lookups pull fresh YouTube search results with short server-side caching so rankings reflect current competition without exhausting quotas."
+            }
+        ]
+    },
+
+    // 55. YouTube-to-Multi-Platform Content Repurposer
+    {
+        slug: "youtube-repurposer",
+        name: "YouTube-to-Multi-Platform Content Repurposer",
+        seoTitle: "YouTube Video to Blog, X Thread & LinkedIn Repurposer",
+        seoDescription: "Turn any YouTube video URL or transcript into an SEO blog outline, X thread, LinkedIn post, newsletter blurb, and 3 vertical Shorts hooks in one click.",
+        description: "Paste any public YouTube URL or video script to instantly repurpose one upload into five native formats: an SEO article outline, X/Twitter thread, LinkedIn authority post, email newsletter blurb, and 3 timestamped Shorts hooks.",
+        shortDescription: "Turn 1 YouTube video into blog, X, LinkedIn, email & Shorts",
+        primaryCategory: "seo-metadata",
+        icon: FaExchangeAlt,
+        isAI: true,
+        isFeatured: true,
+        keywords: [
+            "youtube to blog post generator",
+            "youtube to twitter thread ai",
+            "youtube video repurposing tool",
+            "youtube to linkedin post generator",
+            "youtube to newsletter converter",
+            "repurpose youtube video into shorts hooks",
+        ],
+        definitionBlock: {
+            title: "What is the YouTube-to-Multi-Platform Content Repurposer?",
+            text: "The YouTube-to-Multi-Platform Content Repurposer automatically pulls a public video's timestamped transcript (or accepts your script) and transforms it into five channel-native assets in a single run: an SEO blog outline, a 5-tweet X thread, a LinkedIn post, an email newsletter issue, and three timestamped Shorts clip hooks.",
+        },
+        content: [
+            {
+                title: "Multiply Every Long-Form YouTube Upload Across Five Distribution Channels",
+                content: "Researching, filming, and editing one long-form YouTube video takes hours, yet most creators only share a bare link once on social media. Algorithms on X, LinkedIn, and Google Search heavily penalize bare link drops while rewarding native text breakdowns, story threads, and searchable summaries that drive readers back to your channel voluntarily."
+            },
+            {
+                title: "Transcript-Grounded Output Without Generic AI Fluff",
+                content: "Instead of hallucinating generic tips from a video title alone, our repurposer ingests up to 30,000 characters of actual spoken transcript with timestamps. That preserves your exact numbers, case-study milestones, and unique terminology across the SEO blog outline, email newsletter, and vertical clip picks."
+            },
+            {
+                title: "From One Click to Your Active Video Pack",
+                content: "Copy any individual platform asset with character-count validation for X/Twitter, export the complete Markdown distribution kit, or save the full omnichannel pack straight into your Active Video Pack workspace before publish day."
+            }
+        ],
+        howTo: {
+            name: "How to Repurpose a YouTube Video Across 5 Platforms",
+            description: "Convert a single YouTube upload into a full week of multi-channel promotion in 60 seconds.",
+            steps: [
+                { name: "Paste your YouTube video URL or script", text: "Enter any public YouTube URL with captions or paste your draft script directly." },
+                { name: "Pick your brand voice", text: "Choose between Insightful & Practical, Punchy & Direct, Founder Authority, or Friendly Creator Story." },
+                { name: "Generate and export each channel asset", text: "Switch tabs between SEO Blog, X Thread, LinkedIn, Newsletter, and Shorts Hooks—then copy or save to your Video Pack." }
+            ],
+            totalTime: "PT2M"
+        },
+        faqs: [
+            {
+                question: "Does the YouTube Repurposer work on videos without public captions?",
+                answer: "If a video has captions disabled or hasn't been uploaded yet, simply paste your script, bullet outline, or rough notes into the text box and generate all 5 platform assets immediately."
+            },
+            {
+                question: "Does it stay within X/Twitter's 280-character limit?",
+                answer: "Yes. Every generated tweet is tailored for scannable X/Twitter pacing and displays a live character counter so you can spot any edit that approaches 280 characters."
+            },
+            {
+                question: "Can I use the generated SEO blog outline directly on my website?",
+                answer: "Treat the generated title, meta description, intro, and H2 bullet outline as a structured first draft—embed your YouTube video near the top and add screenshots or personal observations for maximum search rankings."
+            },
+            {
+                question: "How are the 3 Shorts hooks chosen?",
+                answer: "The AI scans your timestamped transcript for high-tension insights, contrarian claims, or rapid payoff moments and pairs each timestamp with a 2-second vertical opening hook."
+            },
+            {
+                question: "Do I need an account to test the Video Repurposer?",
+                answer: "You can test AI tools immediately with 2 free anonymous browser trials per day, unlock 5 free daily credits with Google sign-in, or upgrade to Pro for unlimited repurposing."
+            }
+        ]
+    },
+
+    // 56. Multi-Channel YouTube Niche Outlier Explorer
+    {
+        slug: "youtube-niche-outlier-explorer",
+        name: "Multi-Channel YouTube Niche Outlier Explorer",
+        seoTitle: "YouTube Niche Outlier Explorer — Viral Video Finder Free",
+        seoDescription: "Discover 1.5x–10x viral YouTube outlier videos across 6 high-RPM niches live. Compare views vs channel medians and remix winning packaging with zero login.",
+        description: "Browse live 1.5x–10x breakout outlier videos across benchmark channels in 6 high-RPM YouTube niches—compare views against each channel's true median and launch Video X-Ray or Thumbnail Critique in one click.",
+        shortDescription: "Browse live 1.5x–10x viral outliers across 6 niches",
+        primaryCategory: "channel-growth",
+        icon: FaFire,
+        isAI: false,
+        isFeatured: true,
+        keywords: [
+            "youtube outlier finder free",
+            "1of10 free alternative",
+            "youtube viral video explorer",
+            "youtube niche outlier database",
+            "find youtube outlier videos by niche",
+            "youtube packaging inspiration tool 2027",
+        ],
+        definitionBlock: {
+            title: "What is the Multi-Channel YouTube Niche Outlier Explorer?",
+            text: "The Multi-Channel YouTube Niche Outlier Explorer scans live upload feeds across top benchmark channels in six high-performing niches, calculates each channel's true median baseline, and surfaces breakout videos outperforming their channel norm by 1.25x to 10x+ so creators can reverse-engineer winning topics and packaging for free.",
+        },
+        content: [
+            {
+                title: "Why Niche-Wide Outlier Research Beats Guessing Video Topics",
+                content: "A video with 200,000 views might be a disappointment for a 5-million-subscriber channel, while a 150,000-view upload on a channel whose median is 30,000 views represents a massive 5.0x topic and packaging breakthrough. Paid tools like 1of10 charge $29–$69/month purely to surface these relative breakout multipliers across niches—we bring live niche outlier discovery to every creator free with zero login."
+            },
+            {
+                title: "Six High-RPM & High-Retention Niches Updated Live",
+                content: "Switch instantly between AI & Tech Reviews, Personal Finance & Business, YouTube Growth & Filmmaking, Coding & Software Engineering, Science & Video Essays, and Fitness & Performance. Filter by minimum outlier multiplier (1.25x, 1.5x, 2.0x, or 3.0x+) and sort by breakout ratio, total views, or newest uploads."
+            },
+            {
+                title: "One-Click Packaging Reverse-Engineering Workflow",
+                content: "Spotting a 4.0x outlier is only half the win. Every outlier card connects directly into our Video X-Ray inspector (tags, transcript, and chapters), AI Thumbnail Vision Critique (mobile legibility and attention heatmap), and 3-Way A/B Packaging Studio so you can ethically adapt proven curiosity structures to your own niche."
+            }
+        ],
+        howTo: {
+            name: "How to Find Proven Viral Video Concepts in Your Niche",
+            description: "Identify breakout YouTube formats and remix their packaging architecture in 2 minutes.",
+            steps: [
+                { name: "Choose your niche tab", text: "Select one of the six live niche collections (e.g., AI & Tech, Finance, Coding, or Science Essays)." },
+                { name: "Set your outlier multiplier filter", text: "Filter to 1.5x+, 2.0x+, or 3.0x+ to isolate videos beating their host channel's median performance." },
+                { name: "Reverse-engineer the winning angle", text: "Click Video X-Ray, Critique Thumb, or Remix Title on any outlier card to study why viewers clicked and adapt the structure." }
+            ],
+            totalTime: "PT2M"
+        },
+        faqs: [
+            {
+                question: "How is the Outlier Multiplier calculated for each video?",
+                answer: "For every benchmark channel scanned, we compute the median view count across its recent uploads and divide each video's views by that channel's median. A 3.0x outlier earned triple that channel's typical video performance."
+            },
+            {
+                question: "How is this different from the Channel @Handle Outlier Scanner?",
+                answer: "The Niche Outlier Explorer aggregates multiple top channels in an entire vertical side by side for rapid topic ideation, whereas the Channel @Handle Outlier Scanner lets you deep-scan any single custom @handle or competitor URL."
+            },
+            {
+                question: "Is the Multi-Channel Niche Outlier Explorer a free 1of10 alternative?",
+                answer: "Yes. It delivers live multi-channel outlier multiplier discovery, multiplier filtering, and one-click thumbnail/title remixing with zero signup or monthly subscription."
+            },
+            {
+                question: "Can I study an outlier video's tags and transcript directly?",
+                answer: "Yes. Click Video X-Ray on any card to open our full watch-page inspector showing high-res thumbnails, extracted tags, transcripts, and packaging notes."
+            },
+            {
+                question: "Should I copy an outlier title word-for-word?",
+                answer: "Never copy a creator's title or thumbnail directly. Instead, study the underlying curiosity gap, framing, or visual contrast—then use Remix Title to build an original concept tailored to your audience."
+            }
+        ]
+    },
+
 ];
 
 export const tools: Tool[] = rawTools.map((tool) => ({

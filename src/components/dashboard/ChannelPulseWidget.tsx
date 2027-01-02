@@ -29,6 +29,15 @@ const SAMPLE_CHANNELS = [
 
 const GOAL_OPTIONS = [1000, 10000, 100000, 1000000];
 
+function computeMedian(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? Math.round((sorted[mid - 1] + sorted[mid]) / 2)
+    : sorted[mid];
+}
+
 function formatCompact(num: number | null | undefined): string {
   if (num === null || num === undefined || !Number.isFinite(num)) return "—";
   if (num >= 1_000_000_000) return `${(num / 1_000_000_000).toFixed(1)}B`;
@@ -135,15 +144,16 @@ export default function ChannelPulseWidget({
   }, [channelQuery, loadChannel, onConnectedChannelData]);
 
   const videos = data?.videos ?? [];
-  const avgViews =
-    videos.length > 0
-      ? Math.round(videos.reduce((acc, v) => acc + v.views, 0) / videos.length)
-      : 0;
-  const topVideo = videos.reduce<ChannelScanResult["videos"][number] | null>(
+  const longFormVideos = videos.filter((v) => !v.isShort);
+  const shortVideos = videos.filter((v) => v.isShort);
+  const baselinePool = longFormVideos.length >= 3 ? longFormVideos : videos;
+  const medianViews = computeMedian(baselinePool.map((v) => v.views));
+  const shortsMedianViews = computeMedian(shortVideos.map((v) => v.views));
+  const topVideo = baselinePool.reduce<ChannelScanResult["videos"][number] | null>(
     (best, cur) => (!best || cur.views > best.views ? cur : best),
     null
   );
-  const shortsCount = videos.filter((v) => v.isShort).length;
+  const shortsCount = shortVideos.length;
   const subs = data?.channel.subscribers ?? null;
   const goalPct =
     subs !== null && subscriberGoal > 0
@@ -335,10 +345,10 @@ export default function ChannelPulseWidget({
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                 <FaEye className="text-blue-600 w-3 h-3" />
-                Avg Recent Views
+                Median Views
               </div>
               <div className="mt-1 text-lg sm:text-xl font-black text-slate-900 font-outfit">
-                {formatCompact(avgViews)}
+                {formatCompact(medianViews)}
               </div>
             </div>
 
@@ -348,8 +358,8 @@ export default function ChannelPulseWidget({
                 Top Breakout
               </div>
               <div className="mt-1 text-lg sm:text-xl font-black text-slate-900 font-outfit">
-                {topVideo && avgViews > 0
-                  ? `${(topVideo.views / avgViews).toFixed(1)}x avg`
+                {topVideo && medianViews > 0
+                  ? `${(topVideo.views / medianViews).toFixed(1)}x med`
                   : "—"}
               </div>
             </div>
@@ -421,8 +431,9 @@ export default function ChannelPulseWidget({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {videos.slice(0, 4).map((video) => {
-                  const ratio = avgViews > 0 ? video.views / avgViews : 1;
-                  const isOutlier = ratio >= 1.5;
+                  const base = video.isShort && shortsMedianViews > 0 ? shortsMedianViews : medianViews;
+                  const ratio = base > 0 ? video.views / base : 1;
+                  const isOutlier = ratio >= 2.0;
                   return (
                     <div
                       key={video.id}
@@ -455,7 +466,7 @@ export default function ChannelPulseWidget({
                                 isOutlier ? "text-emerald-700" : "text-slate-600"
                               }`}
                             >
-                              {ratio.toFixed(1)}x avg
+                              {ratio.toFixed(1)}x med
                             </span>
                           </div>
                         </div>

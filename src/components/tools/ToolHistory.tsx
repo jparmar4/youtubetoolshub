@@ -4,7 +4,6 @@ import { useEffect, useState, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { getHistory, deleteHistory, HistoryItem } from "@/lib/history";
 import { FaHistory, FaTrash, FaTimes, FaCopy, FaCheck } from "react-icons/fa";
-import { motion, AnimatePresence } from "framer-motion";
 import { formatDate } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
@@ -26,23 +25,28 @@ function getStringArray(value: unknown): string[] {
 export default function ToolHistory({ toolSlug }: { toolSlug: string }) {
     const { status } = useSession();
     const [history, setHistory] = useState<HistoryItem[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(false);
     const [selectedItem, setSelectedItem] = useState<HistoryItem | null>(null);
 
     useEffect(() => {
-        const loadHistory = async () => {
-            try {
-                setLoading(true);
-                const data = await getHistory(toolSlug);
-                setHistory(data);
-            } catch (err) {
+        if (status !== "authenticated") {
+            return;
+        }
+        let cancelled = false;
+        getHistory(toolSlug)
+            .then((data) => {
+                if (!cancelled) setHistory(data);
+            })
+            .catch((err) => {
                 console.error("Failed to load tool history", err);
-            } finally {
-                setLoading(false);
-            }
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+        return () => {
+            cancelled = true;
         };
-        loadHistory();
-    }, [toolSlug]);
+    }, [toolSlug, status]);
 
     const handleDelete = async (id: string) => {
         if (!confirm("Are you sure you want to delete this item?")) return;
@@ -63,8 +67,7 @@ export default function ToolHistory({ toolSlug }: { toolSlug: string }) {
         }
     };
 
-    if (loading) return <ToolHistorySkeleton />;
-    if (history.length === 0) return null;
+    if (status !== "authenticated" || loading || history.length === 0) return null;
 
     return (
         <>
@@ -79,20 +82,17 @@ export default function ToolHistory({ toolSlug }: { toolSlug: string }) {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <AnimatePresence>
-                        {history.slice(0, 6).map((item, index) => (
-                            <MiniHistoryCard
-                                key={item.id}
-                                item={item}
-                                index={index}
-                                onClick={() => setSelectedItem(item)}
-                                onDelete={(e) => {
-                                    e.stopPropagation();
-                                    handleDelete(item.id);
-                                }}
-                            />
-                        ))}
-                    </AnimatePresence>
+                    {history.slice(0, 6).map((item) => (
+                        <MiniHistoryCard
+                            key={item.id}
+                            item={item}
+                            onClick={() => setSelectedItem(item)}
+                            onDelete={(e) => {
+                                e.stopPropagation();
+                                handleDelete(item.id);
+                            }}
+                        />
+                    ))}
                 </div>
 
                 {history.length > 6 && (
@@ -105,29 +105,25 @@ export default function ToolHistory({ toolSlug }: { toolSlug: string }) {
             </div>
 
             {/* Detail Modal */}
-            <AnimatePresence>
-                {selectedItem && (
-                    <HistoryDetailModal
-                        item={selectedItem}
-                        onClose={() => setSelectedItem(null)}
-                        onDelete={() => {
-                            handleDelete(selectedItem.id);
-                        }}
-                    />
-                )}
-            </AnimatePresence>
+            {selectedItem && (
+                <HistoryDetailModal
+                    item={selectedItem}
+                    onClose={() => setSelectedItem(null)}
+                    onDelete={() => {
+                        handleDelete(selectedItem.id);
+                    }}
+                />
+            )}
         </>
     );
 }
 
 function MiniHistoryCard({
     item,
-    index,
     onClick,
     onDelete
 }: {
     item: HistoryItem;
-    index: number;
     onClick: () => void;
     onDelete: (e: React.MouseEvent) => void;
 }) {
@@ -159,11 +155,7 @@ function MiniHistoryCard({
     const isImage = item.tool_slug.includes("thumbnail") && (images.length > 0 || !!getString(content.thumbnail_concept));
 
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ delay: index * 0.05 }}
+        <div
             role="button"
             tabIndex={0}
             onClick={onClick}
@@ -215,7 +207,7 @@ function MiniHistoryCard({
                     Click to View →
                 </span>
             </div>
-        </motion.div>
+        </div>
     );
 }
 
@@ -473,17 +465,11 @@ function HistoryDetailModal({
     })();
 
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+        <div
             className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
             onClick={onClose}
         >
-            <motion.div
-                initial={{ scale: 0.95, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.95, opacity: 0 }}
+            <div
                 onClick={(e) => e.stopPropagation()}
                 role="dialog"
                 aria-modal="true"
@@ -531,19 +517,6 @@ function HistoryDetailModal({
                         {copied ? <><FaCheck /> Copied!</> : <><FaCopy /> Copy All</>}
                     </button>
                 </div>
-            </motion.div>
-        </motion.div>
-    );
-}
-
-function ToolHistorySkeleton() {
-    return (
-        <div className="mt-12 border-t border-slate-100 pt-10">
-            <div className="h-6 w-48 bg-slate-200 rounded mb-6 animate-pulse" />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {[1, 2, 3].map(i => (
-                    <div key={i} className="h-40 bg-slate-100 rounded-xl animate-pulse" />
-                ))}
             </div>
         </div>
     );

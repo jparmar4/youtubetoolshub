@@ -324,12 +324,12 @@ export default function RootLayout({
         />
         <script defer src="/webmcp-registry.js" />
 
-        {/* Grow by Mediavine (renders in SSR <head> so Grow's verifier detects it immediately while main.js loads deferred; set NEXT_PUBLIC_GROW_SITE_ID=off to disable) */}
+        {/* Grow by Mediavine (renders in SSR <head> so Grow's verifier detects it immediately while main.js loads deferred; skipped automatically for Pro ad-free members) */}
         {growSiteId && (
           <script
             data-grow-initializer=""
             dangerouslySetInnerHTML={{
-              __html: `!(function(){window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));var e=document.createElement("script");(e.type="text/javascript"),(e.src="https://faves.grow.me/main.js"),(e.defer=!0),e.setAttribute("data-grow-faves-site-id",${JSON.stringify(growSiteId)});var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t);})();`,
+              __html: `!(function(){if(document.cookie.indexOf("yt_is_pro=1")!==-1)return;window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));var e=document.createElement("script");(e.type="text/javascript"),(e.src="https://faves.grow.me/main.js"),(e.defer=!0),e.setAttribute("data-grow-faves-site-id",${JSON.stringify(growSiteId)});var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t);})();`,
             }}
           />
         )}

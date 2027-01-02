@@ -569,6 +569,46 @@ const PartnershipBoostCalc = () => (
   </Svg>
 );
 
+// 53. Monetization Checker — shield + dollar check badge
+const MonetizationCheckerArt = () => (
+  <Svg>
+    <path d="M24 6 l14 5 v11 c0 9.5-6 15.5-14 20 -8-4.5-14-10.5-14-20 V11 Z" {...STROKE} fill={GLASS_SOFT} />
+    <path d="M24 16 v14 M27.5 19 c-1.2-1.4-6.5-1.2-6.5 1.8 0 3 6.5 1.8 6.5 4.8 0 2.6-5.2 2.8-6.5 1.4" stroke={GOLD} strokeWidth={2.4} strokeLinecap="round" fill="none" />
+    <Sparkle x={40} y={8} s={5} />
+  </Svg>
+);
+
+// 54. Keyword Difficulty & SERP Analyzer — radar loupe + ranking bars
+const KeywordSerpArt = () => (
+  <Svg>
+    <circle cx="21" cy="21" r="12.5" {...STROKE} fill={GLASS_SOFT} />
+    <path d="M30 30 l10 10" {...STROKE} strokeWidth={3.6} />
+    <path d="M15 26 v-5 M21 26 v-9 M27 26 v-12" stroke={GOLD} strokeWidth={2.6} strokeLinecap="round" />
+  </Svg>
+);
+
+// 55. YouTube-to-Multi-Platform Repurposer — play box branching to 3 channel nodes
+const VideoRepurposerArt = () => (
+  <Svg>
+    <rect x="6" y="15" width="16" height="18" rx="3.5" {...STROKE} fill={GLASS} />
+    <path d="M12.5 20.5 l5 3.5 -5 3.5 Z" fill="currentColor" />
+    <path d="M22 24 h8 M30 24 l7-10 M30 24 h8 M30 24 l7 10" {...STROKE} strokeWidth={2.4} />
+    <circle cx="39" cy="12" r="3" fill={GOLD} />
+    <circle cx="40" cy="24" r="3" fill="currentColor" />
+    <circle cx="39" cy="36" r="3" fill={GOLD} />
+  </Svg>
+);
+
+// 56. Multi-Channel Niche Outlier Explorer — 3 grid cards + flame breakout badge
+const NicheOutlierArt = () => (
+  <Svg>
+    <rect x="7" y="10" width="14" height="11" rx="2.5" {...STROKE} strokeWidth={2.4} fill={GLASS_SOFT} />
+    <rect x="27" y="10" width="14" height="11" rx="2.5" {...STROKE} strokeWidth={2.4} fill={GLASS} />
+    <rect x="7" y="27" width="14" height="11" rx="2.5" {...STROKE} strokeWidth={2.4} fill={GLASS_SOFT} />
+    <path d="M34 24 c1.4 3.4 5.5 5 5.5 9.5 a5.5 5.5 0 0 1-11 0 c0-2.6 1.2-4.5 2.7-6.2 .4 1.8 1.2 2.6 2.6 3 -.8-2.4-.2-4.5 .2-6.3 Z" fill={GOLD} />
+  </Svg>
+);
+
 const TOOL_ARTWORK: Record<string, () => ReactNode> = {
   "youtube-thumbnail-downloader": ThumbDownloader,
   "youtube-thumbnail-generator": ThumbGenerator,
@@ -622,6 +662,10 @@ const TOOL_ARTWORK: Record<string, () => ReactNode> = {
   "youtube-loudness-checker": LoudnessChecker,
   "shorts-series-planner": ShortsSeriesPlanner,
   "creator-partnership-boost-calculator": PartnershipBoostCalc,
+  "youtube-monetization-checker": MonetizationCheckerArt,
+  "youtube-keyword-difficulty-checker": KeywordSerpArt,
+  "youtube-repurposer": VideoRepurposerArt,
+  "youtube-niche-outlier-explorer": NicheOutlierArt,
   // Hero aliases for dedicated landing pages reuse their tool's motif
   "earnings-calculator-hero": EarningsCalculator,
   "transcript-downloader-hero": TranscriptDownloader,

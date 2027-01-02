@@ -1,6 +1,61 @@
 import { NextRequest, NextResponse } from "next/server";
+import nodemailer from "nodemailer";
 import { enforceRateLimit, getRequestIp } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
+import { siteConfig } from "@/config/site";
+
+async function sendWelcomeMatrixEmail(toEmail: string): Promise<boolean> {
+  const host = process.env.SMTP_HOST?.trim();
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS?.trim();
+  if (!host || !user || !pass) return false;
+
+  try {
+    const port = Number(process.env.SMTP_PORT || 587);
+    const transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: { user, pass },
+    });
+
+    const reportUrl = `${siteConfig.url}/research/youtube-cpm-rpm-report-2026`;
+    const nicheUrl = `${siteConfig.url}/blog/youtube-niche-finder-b2b-profitability-guide`;
+    const algoUrl = `${siteConfig.url}/blog/youtube-algorithm-explained-2027`;
+
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || `"YouTube Tools Hub" <${user}>`,
+      to: toEmail,
+      subject: "Your 2027 YouTube SEO & High-CPM Niche Matrix",
+      text: [
+        "Welcome to YouTube Tools Hub!",
+        "",
+        "Here are your direct links to the 2027 Creator Growth Matrix:",
+        `1. 52-Country CPM & RPM Benchmark Report: ${reportUrl}`,
+        `2. 2027 High-CPM & B2B Niche Profitability Guide: ${nicheUrl}`,
+        `3. 2027 YouTube Algorithm 4-Feed Breakdown: ${algoUrl}`,
+        `4. Free Creator Tools Suite (No Extension): ${siteConfig.url}/tools`,
+      ].join("\n"),
+      html: `
+        <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;color:#0f172a;">
+          <h2 style="color:#6d28d9;">Your 2027 YouTube Growth &amp; High-CPM Matrix</h2>
+          <p>Thanks for joining YouTube Tools Hub. Jump straight into your creator benchmarks:</p>
+          <ul>
+            <li><a href="${reportUrl}"><strong>52-Country CPM &amp; RPM Benchmark Report</strong></a></li>
+            <li><a href="${nicheUrl}"><strong>2027 High-CPM &amp; B2B Niche Profitability Matrix</strong></a></li>
+            <li><a href="${algoUrl}"><strong>2027 YouTube Algorithm 4-Feed Breakdown</strong></a></li>
+            <li><a href="${siteConfig.url}/tools"><strong>Open All Free Browser Tools</strong></a></li>
+          </ul>
+          <p style="font-size:12px;color:#64748b;">— Jitu, Founder of YouTube Tools Hub</p>
+        </div>
+      `,
+    });
+    return true;
+  } catch (err) {
+    console.warn("[Newsletter] Welcome email delivery skipped:", err);
+    return false;
+  }
+}
 
 function isDbConfigured(): boolean {
   const connectionUrl = process.env.MYSQL_URL || process.env.DATABASE_URL;
@@ -109,8 +164,17 @@ export async function POST(request: NextRequest) {
       VALUES (${normalizedEmail}, ${source})
     `;
 
+    const emailed = await sendWelcomeMatrixEmail(normalizedEmail);
+
     return NextResponse.json(
-      { message: "Successfully subscribed! Welcome to YouTube Tools Hub." },
+      {
+        message: emailed
+          ? "Subscribed! Your 2027 Creator Growth Matrix is on its way to your inbox."
+          : "Subscribed! Your 2027 Creator Growth Matrix is unlocked below.",
+        emailed,
+        matrixUrl: "/blog/youtube-niche-finder-b2b-profitability-guide",
+        reportUrl: "/resources/youtube-cpm-rates",
+      },
       { status: 201 },
     );
   } catch (error) {

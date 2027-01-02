@@ -59,7 +59,6 @@ export default function ExitIntentPopup() {
             });
             if (!res.ok) throw new Error("Failed");
             setStatus("success");
-            setTimeout(() => setIsVisible(false), 2000);
         } catch {
             setStatus("error");
         }
@@ -95,7 +94,7 @@ export default function ExitIntentPopup() {
                 style={{ animation: "fadeIn 0.3s ease" }}
                 role="dialog"
                 aria-modal="true"
-                aria-label="2026 YouTube SEO and High-CPM Niche Matrix signup"
+                aria-label="2027 YouTube SEO and High-CPM Niche Matrix signup"
             >
                 <div
                     className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden"
@@ -116,27 +115,45 @@ export default function ExitIntentPopup() {
                             <FaRocket className="w-8 h-8 text-white" />
                         </div>
                         <span className="inline-block bg-white/20 text-white text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full mb-2 backdrop-blur-sm">
-                            Free Creator Blueprint
+                            Free 2027 Creator Blueprint
                         </span>
                         <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-2 leading-tight">
-                            2026 YouTube SEO & High-CPM Niche Matrix
+                            2027 YouTube SEO &amp; High-CPM Niche Matrix
                         </h2>
                         <p className="text-purple-100 text-sm max-w-sm mx-auto">
-                            The exact breakdown of $20–$50 CPM niches and viral packaging frameworks.
+                            The exact breakdown of $20–$50 CPM niches, 4-feed algorithm benchmarks &amp; B2B lead math.
                         </p>
                     </div>
 
                     {/* Content */}
                     <div className="px-8 py-8">
                         {status === "success" ? (
-                            <div className="text-center py-6">
-                                <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-emerald-100 flex items-center justify-center">
+                            <div className="text-center py-4 space-y-4">
+                                <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 flex items-center justify-center">
                                     <FaCheck className="w-7 h-7 text-emerald-600" />
                                 </div>
-                                <p className="text-xl font-bold text-slate-900">You&apos;re all set!</p>
-                                <p className="text-slate-500 text-sm mt-1">
-                                    Check your inbox for your 2026 Creator Growth Matrix & weekly SEO insights.
-                                </p>
+                                <div>
+                                    <p className="text-xl font-bold text-slate-900">Your 2027 Matrix Is Ready!</p>
+                                    <p className="text-slate-500 text-sm mt-1">
+                                        Open the full benchmark matrix right now or check your inbox for weekly creator data.
+                                    </p>
+                                </div>
+                                <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+                                    <Link
+                                        href="/blog/youtube-niche-finder-b2b-profitability-guide"
+                                        onClick={handleClose}
+                                        className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white font-bold text-sm text-center hover:from-purple-700 hover:to-fuchsia-700 transition-all"
+                                    >
+                                        Open 2027 Niche Matrix →
+                                    </Link>
+                                    <Link
+                                        href="/resources/youtube-cpm-rates"
+                                        onClick={handleClose}
+                                        className="flex-1 py-3 px-4 rounded-xl bg-slate-100 text-slate-900 font-bold text-sm text-center hover:bg-slate-200 transition-all"
+                                    >
+                                        52-Country CPM Table
+                                    </Link>
+                                </div>
                             </div>
                         ) : (
                             <>

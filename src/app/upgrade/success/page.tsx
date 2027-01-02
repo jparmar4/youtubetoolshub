@@ -5,85 +5,91 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FaCrown, FaCheck, FaRocket } from "react-icons/fa";
 import confetti from "canvas-confetti";
+import { useUsage } from "@/hooks/useUsage";
 
 function SuccessContent() {
     const searchParams = useSearchParams();
     const paymentId = searchParams.get("payment_id");
+    const { refreshUsage } = useUsage();
 
     useEffect(() => {
-        // Fire confetti
+        void refreshUsage();
         confetti({
             particleCount: 100,
             spread: 70,
             origin: { y: 0.6 },
-            colors: ["#DC2626", "#F97316", "#FBBF24"],
+            colors: ["#7c3aed", "#c026d3", "#10b981"],
         });
-    }, []);
+    }, [refreshUsage]);
 
     return (
-        <div className="min-h-screen py-12 bg-gray-50 flex items-center justify-center">
+        <div className="min-h-screen py-12 bg-slate-50 flex items-center justify-center">
             <div className="max-w-md w-full mx-auto px-4 text-center">
                 {/* Success Icon */}
-                <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full mb-6 shadow-lg shadow-green-500/30">
+                <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full mb-6 shadow-lg shadow-emerald-500/30">
                     <FaCheck className="w-10 h-10 text-white" />
                 </div>
 
-                <h1 className="text-3xl font-bold text-gray-900 mb-4">
-                    Welcome to Pro! 🎉
+                <h1 className="text-3xl font-black text-slate-900 mb-4 font-outfit">
+                    Welcome to Pro!
                 </h1>
 
-                <p className="text-gray-600 mb-8">
-                    Your payment was successful. You now have unlimited access to all YouTube tools!
+                <p className="text-slate-600 mb-8">
+                    Your payment is verified. Your workspace is now ad-free with unlimited Pro AI access.
                 </p>
 
                 {/* Pro Badge */}
-                <div className="inline-flex items-center gap-2 bg-gradient-to-r from-red-600 to-orange-500 text-white px-6 py-3 rounded-full mb-8">
+                <div className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white px-6 py-3 rounded-full mb-8 shadow-md">
                     <FaCrown className="w-5 h-5" />
-                    <span className="font-bold">Pro Member</span>
+                    <span className="font-bold">Pro Member Active</span>
                 </div>
 
                 {/* What's Unlocked */}
-                <div className="bg-white rounded-2xl shadow-lg p-6 mb-8 text-left">
-                    <h2 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                        <FaRocket className="text-red-500" />
-                        What&apos;s now unlocked:
+                <div className="bg-white rounded-2xl shadow-lg border border-slate-200/80 p-6 mb-8 text-left">
+                    <h2 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <FaRocket className="text-purple-600" />
+                        What&apos;s unlocked right now:
                     </h2>
                     <ul className="space-y-3">
                         {[
-                            "Unlimited AI generations",
-                            "Unlimited image generations",
-                            "Priority AI processing",
-                            "Ad-free experience",
-                            "Priority support",
+                            "Unlimited AI text generations with Pro models",
+                            "Up to 15 HD AI thumbnail renders every 24h",
+                            "100% ad-free workspace across all tools",
+                            "Never-expiring Cloud Vault & synced workspaces",
+                            "Competitor Watchlist & printable audit reports",
                         ].map((feature, i) => (
                             <li key={i} className="flex items-center gap-3">
-                                <span className="flex-shrink-0 w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
+                                <span className="flex-shrink-0 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center">
                                     <FaCheck className="w-3 h-3 text-white" />
                                 </span>
-                                <span className="text-gray-700">{feature}</span>
+                                <span className="text-slate-700 text-sm">{feature}</span>
                             </li>
                         ))}
                     </ul>
                 </div>
 
                 {paymentId && (
-                    <p className="text-xs text-gray-400 mb-6">
-                        Payment ID: {paymentId}
+                    <p className="text-xs text-slate-500 mb-6 font-mono">
+                        Reference ID: {paymentId}
                     </p>
                 )}
 
                 {/* CTA */}
-                <Link
-                    href="/tools"
-                    className="inline-flex items-center justify-center gap-2 w-full py-4 px-6 bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white rounded-xl font-medium text-lg shadow-lg shadow-red-500/25 transition-all"
-                >
-                    <FaRocket className="w-5 h-5" />
-                    Start Using Pro Tools
-                </Link>
-
-                <p className="mt-4 text-sm text-gray-500">
-                    Your Pro subscription is now active on your account.
-                </p>
+                <div className="space-y-3">
+                    <Link
+                        href="/dashboard"
+                        className="inline-flex items-center justify-center gap-2 w-full py-4 px-6 bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 text-white rounded-xl font-bold text-lg shadow-lg shadow-purple-500/25 transition-all"
+                    >
+                        <FaRocket className="w-5 h-5" />
+                        Open Creator Command Center
+                    </Link>
+                    <Link
+                        href="/tools"
+                        className="inline-block text-sm font-semibold text-purple-700 hover:underline"
+                    >
+                        Or jump straight into all tools →
+                    </Link>
+                </div>
             </div>
         </div>
     );
@@ -92,8 +98,8 @@ function SuccessContent() {
 export default function UpgradeSuccessPage() {
     return (
         <Suspense fallback={
-            <div className="min-h-screen py-12 bg-gray-50 flex items-center justify-center">
-                <div className="animate-pulse">Loading...</div>
+            <div className="min-h-screen py-12 bg-slate-50 flex items-center justify-center">
+                <div className="animate-pulse text-slate-500">Activating Pro workspace...</div>
             </div>
         }>
             <SuccessContent />

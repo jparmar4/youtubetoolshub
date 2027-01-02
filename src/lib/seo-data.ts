@@ -5,7 +5,7 @@ import { countryCPMData } from "@/lib/cpm-data";
  * Prefer sourcing claims from here so llms.txt, Dataset schema, and pages stay consistent.
  */
 
-export const DATA_LAST_REVIEWED = "2026-12-27";
+export const DATA_LAST_REVIEWED = "2027-01-02";
 
 export type BenchmarkRow = {
   label: string;

@@ -20,7 +20,9 @@ export async function POST(req: Request) {
         if (!parsedBody) {
             return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
         }
-        const { url } = parsedBody;
+        const { url, order: rawOrder } = parsedBody as { url?: unknown; order?: unknown };
+        // Default to chronological ("time") order so recent giveaway entries have equal odds
+        const sortOrder = rawOrder === "relevance" ? "relevance" : "time";
 
         // Rate limiting: 10 requests/hour per IP (each call makes up to 20 YouTube API calls)
         const ip = getRequestIp((req as { headers: Headers }).headers);
@@ -32,7 +34,7 @@ export async function POST(req: Request) {
             );
         }
 
-        if (!url) {
+        if (typeof url !== "string" || !url.trim()) {
             return NextResponse.json(
                 { error: "Please enter a video URL" },
                 { status: 400 }
@@ -95,7 +97,7 @@ export async function POST(req: Request) {
             const pageTokenQuery: string = nextPageToken || "";
             const apiRes: YouTubeApiResponse<CommentThreadsPage> =
                 await fetchYouTubeApiWithRotation<CommentThreadsPage>(
-                    `commentThreads?part=snippet&videoId=${encodeURIComponent(videoId)}&maxResults=100&order=relevance&pageToken=${encodeURIComponent(pageTokenQuery)}`,
+                    `commentThreads?part=snippet&videoId=${encodeURIComponent(videoId)}&maxResults=100&order=${sortOrder}&pageToken=${encodeURIComponent(pageTokenQuery)}`,
                     { revalidate: 300 },
                 );
 
@@ -143,11 +145,19 @@ export async function POST(req: Request) {
             nextPageToken = data.nextPageToken || null;
         }
 
-        return NextResponse.json({
-            comments: allComments,
-            count: allComments.length,
-            hasMore: nextPageToken !== null, // To indicate if we hit the limit
-        });
+        return NextResponse.json(
+            {
+                comments: allComments,
+                count: allComments.length,
+                order: sortOrder,
+                hasMore: nextPageToken !== null,
+            },
+            {
+                headers: {
+                    "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+                },
+            },
+        );
 
     } catch (error) {
         console.error("Comment Picker API error:", error);

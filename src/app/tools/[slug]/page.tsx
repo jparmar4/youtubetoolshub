@@ -20,7 +20,6 @@ import {
     getToolSeoFaqs,
     getToolClusterLinks,
 } from "@/lib/tool-seo-content";
-import AffiliateBanner from "@/components/ads/AffiliateBanner";
 import InternationalPayoutCallout from "@/components/ads/InternationalPayoutCallout";
 import { AdSectionIgnore } from "@/components/ads/AdSectionTarget";
 import Tier1ComparisonMatrix from "@/components/tools/Tier1ComparisonMatrix";
@@ -32,8 +31,7 @@ import ToolComponentRenderer from "@/components/tools/ToolComponentRenderer";
 import ToolShell from "@/components/tools/ToolShell";
 import Related2027Guides from "@/components/tools/Related2027Guides";
 import { RecentToolTracker } from "@/lib/recent-tools";
-import { getAffiliateToolForCategory } from "@/lib/adsense";
-import { FaLock } from "react-icons/fa";
+import { FaCrown, FaLock } from "react-icons/fa";
 
 // Only known tools exist — unknown slugs must be hard 404s (not soft-404 + indexable)
 export const dynamicParams = false;
@@ -354,8 +352,35 @@ export default async function ToolPage({
             {/* Bidirectional /tools/* <-> /blog/* loop directly below tool UI */}
             <Related2027Guides guides={relatedGuides} />
 
-            {/* Category-Tailored Creator Affiliate Recommendation */}
-            <AffiliateBanner toolId={getAffiliateToolForCategory(tool.category, tool.slug)} variant="compact" />
+            {/* Internal Pro Command Center CTA (keeps creator traffic on-site instead of leaking to rivals) */}
+            <section className="card-3d rounded-3xl p-6 border border-purple-200/80 bg-gradient-to-r from-purple-950 via-slate-900 to-indigo-950 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                        <FaCrown className="w-3 h-3" aria-hidden="true" />
+                        YouTube Tools Hub Pro · Ad-Free Workspace
+                    </span>
+                    <h2 className="text-lg font-black font-outfit leading-snug">
+                        Unlock Unlimited AI Models, Cloud Video Packs &amp; Competitor Watchlist Alerts
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-300">
+                        Zero browser extensions, never-expiring Cloud Vault, and priority Pro AI starting at $6/mo USD.
+                    </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Link
+                        href="/pricing"
+                        className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-fuchsia-500 hover:from-purple-600 hover:to-fuchsia-600 text-white text-sm font-extrabold transition-all shadow-md"
+                    >
+                        Explore Pro Plans →
+                    </Link>
+                    <Link
+                        href="/dashboard"
+                        className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15 transition-colors"
+                    >
+                        Open Command Center
+                    </Link>
+                </div>
+            </section>
 
             {/* High-CPC Tier-1 Financial & Banking Context for Analytics & Revenue Tools */}
             {tool.category === "analytics-earnings" ? (
@@ -467,7 +492,7 @@ export default async function ToolPage({
                             label: "Speed",
                             value: tool.howTo?.totalTime === "PT1M" ? "Under 1 minute" : "Instant execution",
                         },
-                        { label: "Pricing", value: "100% Free · No Signup" },
+                        { label: "Pricing", value: tool.isAI ? "Free Browser Trials · 5 Daily Credits · Pro Unlimited" : "100% Free · No Signup" },
                         { label: "Data Last Reviewed", value: DATA_LAST_REVIEWED },
                     ].map((fact) => (
                         <li

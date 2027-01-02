@@ -39,7 +39,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     },
     session: {
         strategy: "jwt",
-        maxAge: 2 * 60 * 60, // 2 hours
+        maxAge: 30 * 24 * 60 * 60, // 30 days
+        updateAge: 24 * 60 * 60, // refresh session cookie daily while active
     },
     debug: process.env.NODE_ENV === "development",
     trustHost: true,

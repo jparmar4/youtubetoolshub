@@ -798,6 +798,19 @@
   transform: scale(1.12);
 }
 
+/* Mobile paint & INP optimization: soften expensive GPU backdrop/filter blur on small screens */
+@media (max-width: 767px) {
+  .glass-premium {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .t-card::after,
+  .ti-3d::before {
+    display: none;
+  }
+}
+
 /* Shine sweep — clipped to the cube's rounded bounds, sweeps across on hover */
 .ti-3d::after {
   content: "";

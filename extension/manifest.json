@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "YouTube Tools Hub — Thumbnail, Tags & RPM",
+  "name": "YouTube Tools Hub — X-Ray, SERP, Tags & RPM",
   "short_name": "YT Tools Hub",
-  "version": "1.0.0",
-  "description": "1-click HD thumbnail preview, hidden SEO tag inspector, transcript extractor, and 52-country AdSense RPM calculator for YouTube creators.",
+  "version": "1.1.0",
+  "description": "1-click YouTube watch-page X-Ray bar, HD thumbnail critique, hidden SEO tag inspector, transcript & repurposer, monetization checker, and 52-country AdSense RPM calculator.",
   "homepage_url": "https://www.youtubetoolshub.com",
   "icons": {
     "16": "icons/icon16.png",
@@ -11,6 +11,16 @@
     "128": "icons/icon128.png"
   },
   "permissions": ["activeTab"],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/watch*",
+        "https://www.youtube.com/shorts/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
   "action": {
     "default_popup": "popup.html",
     "default_title": "YouTube Tools Hub",

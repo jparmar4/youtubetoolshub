@@ -28,6 +28,7 @@ import { useFavoriteTools } from "@/lib/favorites";
 import { useCreatorWorkspace } from "@/lib/creator-workspace";
 import type { ChannelScanResult } from "@/app/api/channel-outlier-scanner/route";
 import ChannelPulseWidget from "@/components/dashboard/ChannelPulseWidget";
+import CompetitorWatchlistWidget from "@/components/dashboard/CompetitorWatchlistWidget";
 import UploadLaunchpad from "@/components/dashboard/UploadLaunchpad";
 import DashboardVaultCard from "@/components/dashboard/DashboardVaultCard";
 import ToolDockSection from "@/components/dashboard/ToolDockSection";
@@ -446,6 +447,9 @@ export default function DashboardPage() {
                 onConnectedChannelData={setConnectedChannel}
               />
             </div>
+
+            {/* Persistent Competitor Watchlist & Title-Swap Radar */}
+            <CompetitorWatchlistWidget />
 
             {/* Interactive Launchpad & Pre-Publish Checklist */}
             <UploadLaunchpad

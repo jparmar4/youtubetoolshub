@@ -5,6 +5,7 @@ export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 export const INDEXNOW_PRIORITY_PATHS = [
   "/",
   "/tools",
+  "/watch",
   "/blog",
   "/faq",
   "/about",
@@ -29,6 +30,8 @@ export const INDEXNOW_PRIORITY_PATHS = [
   "/resources/youtube-creator-statistics",
   "/resources/link-to-us",
   // Late-2026 -> 2027 Google Discover Editorial Pillars
+  "/blog/youtube-algorithm-explained-2027",
+  "/blog/youtube-niche-finder-b2b-profitability-guide",
   "/blog/youtube-january-2027-cpm-drop-recovery-data",
   "/blog/youtube-monetization-2027-changes-rpm-guide",
   "/blog/youtube-comment-picker-giveaway-community-polls",

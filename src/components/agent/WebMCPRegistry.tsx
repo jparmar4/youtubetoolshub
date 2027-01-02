@@ -37,6 +37,11 @@ export function registerWebMCPTools() {
     return false;
   }
 
+  const win = window as unknown as { __webmcpRegistered?: boolean };
+  if (win.__webmcpRegistered) {
+    return true;
+  }
+
   const mc = navigator.modelContext;
   const webMcpTools = [
     {
@@ -81,7 +86,7 @@ export function registerWebMCPTools() {
     {
       name: "get_country_cpm_rates",
       description:
-        "Retrieve 2026 YouTube CPM and RPM benchmark ranges across 52 countries.",
+        "Retrieve 2027 YouTube CPM and RPM benchmark ranges across 52 countries.",
       inputSchema: {
         type: "object",
         properties: {
@@ -156,7 +161,7 @@ export function registerWebMCPTools() {
     {
       name: "estimate_shorts_earnings",
       description:
-        "Calculate YouTube Shorts AdSense revenue based on views and 2026 Shorts RPM benchmarks ($0.03 - $0.07 per 1,000 views).",
+        "Calculate YouTube Shorts AdSense revenue based on views and 2027 Shorts RPM benchmarks ($0.03 - $0.07 per 1,000 views).",
       inputSchema: {
         type: "object",
         properties: {
@@ -230,6 +235,7 @@ export function registerWebMCPTools() {
       }
     }
 
+    win.__webmcpRegistered = true;
     return true;
   } catch (e) {
     console.warn("WebMCP registration encountered an issue:", e);

@@ -187,6 +187,7 @@ export default function ThumbnailCritique() {
   // Interactive preview controls
   const [feedTheme, setFeedTheme] = useState<"dark" | "light">("dark");
   const [glanceBlur, setGlanceBlur] = useState(false);
+  const [showHeatmap, setShowHeatmap] = useState(true);
   const [isGlanceFlashing, setIsGlanceFlashing] = useState(false);
   const [activePreset, setActivePreset] = useState<string | null>(null);
 
@@ -338,6 +339,21 @@ export default function ThumbnailCritique() {
         return;
       }
 
+      const parsedHotspots = Array.isArray(rawCritique.attentionHotspots)
+        ? rawCritique.attentionHotspots
+            .filter((h) => h && typeof h === "object")
+            .map((h) => ({
+              x: Math.max(8, Math.min(92, Math.round(Number(h.x) || 50))),
+              y: Math.max(10, Math.min(88, Math.round(Number(h.y) || 50))),
+              intensity: Math.max(30, Math.min(100, Math.round(Number(h.intensity) || 80))),
+              label: typeof h.label === "string" && h.label.trim() ? h.label.trim() : "Focal zone",
+            }))
+            .slice(0, 3)
+        : [
+            { x: 38, y: 46, intensity: 88, label: "Primary focal subject" },
+            { x: 70, y: 36, intensity: 72, label: "Secondary text / contrast zone" },
+          ];
+
       const result: ThumbnailCritiqueResult = {
         overallScore: Number(rawCritique.overallScore),
         mobileReadability: Number(rawCritique.mobileReadability),
@@ -351,8 +367,10 @@ export default function ThumbnailCritique() {
             : "",
         whatWorks: rawCritique.whatWorks.map((item) => String(item)),
         highImpactFixes: rawCritique.highImpactFixes.map((item) => String(item)),
+        attentionHotspots: parsedHotspots,
       };
       setCritique(result);
+      setShowHeatmap(true);
       increment("thumbnail-critique");
 
       try {
@@ -372,7 +390,7 @@ export default function ThumbnailCritique() {
   };
 
   const displayTitle =
-    videoTitle.trim() || "How to Double YouTube CTR Without Clickbait (2026 Blueprint)";
+    videoTitle.trim() || "How to Double YouTube CTR Without Clickbait (2027 Blueprint)";
 
   return (
     <ToolPageLayout
@@ -593,6 +611,20 @@ export default function ThumbnailCritique() {
                   <span>{glanceBlur ? "Glance Blur: ON" : "Glance Blur: OFF"}</span>
                 </button>
 
+                {critique && critique.attentionHotspots.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowHeatmap((h) => !h)}
+                    className={`cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors ${
+                      showHeatmap
+                        ? "bg-rose-50 border-rose-300 text-rose-800"
+                        : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <span>{showHeatmap ? "Heatmap: ON" : "Heatmap: OFF"}</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={triggerGlanceFlash}
@@ -656,6 +688,41 @@ export default function ThumbnailCritique() {
                           glanceBlur ? "blur-[2.5px] scale-[1.02]" : ""
                         }`}
                       />
+                      {critique && showHeatmap && (
+                        <>
+                          {critique.attentionHotspots.map((spot, idx) => {
+                            const sizePx = Math.round(52 + (spot.intensity / 100) * 44);
+                            const colorStop =
+                              idx === 0
+                                ? "rgba(239,68,68,0.68) 0%, rgba(249,115,22,0.42) 45%, rgba(250,204,21,0) 75%"
+                                : idx === 1
+                                  ? "rgba(249,115,22,0.60) 0%, rgba(250,204,21,0.34) 48%, rgba(250,204,21,0) 75%"
+                                  : "rgba(168,85,247,0.55) 0%, rgba(56,189,248,0.28) 48%, rgba(56,189,248,0) 75%";
+                            return (
+                              <div
+                                key={`${spot.x}-${spot.y}-${idx}`}
+                                title={`#${idx + 1} ${spot.label} (${spot.intensity}% pull)`}
+                                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full"
+                                style={{
+                                  left: `${spot.x}%`,
+                                  top: `${spot.y}%`,
+                                  width: `${sizePx}px`,
+                                  height: `${sizePx}px`,
+                                  background: `radial-gradient(circle, ${colorStop})`,
+                                }}
+                              >
+                                <span className="w-5 h-5 rounded-full bg-slate-950/85 border border-white/80 text-white text-[10px] font-black flex items-center justify-center shadow">
+                                  {idx + 1}
+                                </span>
+                              </div>
+                            );
+                          })}
+                          <div
+                            title="YouTube duration badge dead-zone"
+                            className="pointer-events-none absolute bottom-1 right-1 w-14 h-6 rounded border border-dashed border-amber-300/80 bg-amber-500/15"
+                          />
+                        </>
+                      )}
                       <span className="absolute bottom-2 right-2 bg-black/85 text-white text-xs font-bold px-1.5 py-0.5 rounded">
                         12:48
                       </span>
@@ -818,6 +885,42 @@ export default function ThumbnailCritique() {
                 <p className="mt-0.5 opacity-90">{critique.redundancyExplanation}</p>
               </div>
             </div>
+
+            {/* Predicted Eye-Tracking Attention Hotspots */}
+            {critique.attentionHotspots.length > 0 && (
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                    Predicted 1.5s Visual Attention Hotspots
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowHeatmap((h) => !h)}
+                    className="text-xs font-bold text-purple-700 hover:underline cursor-pointer"
+                  >
+                    {showHeatmap ? "Hide overlay on preview" : "Show overlay on preview"}
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {critique.attentionHotspots.map((spot, idx) => (
+                    <div
+                      key={`${spot.label}-${idx}`}
+                      className="rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center gap-2.5"
+                    >
+                      <span className="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-black flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900 truncate">{spot.label}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {spot.intensity}% pull · ({spot.x}%, {spot.y}%)
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Strengths & Fixes */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

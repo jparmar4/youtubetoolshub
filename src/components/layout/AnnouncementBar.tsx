@@ -4,7 +4,7 @@ import { useState, memo, useCallback } from "react";
 import Link from "next/link";
 import { FaTimes, FaArrowRight } from "react-icons/fa";
 import { toolMeta } from "@/config/tool-meta";
-import { countryCPMData } from "@/lib/cpm-data";
+import { COUNTRY_COUNT } from "@/lib/country-count";
 
 const DISMISS_KEY = "yt_announcement_2026_dismissed";
 
@@ -34,7 +34,7 @@ function AnnouncementBar() {
           </span>
 
           <span className="hidden md:inline font-medium text-slate-200 truncate">
-            {toolMeta.length} Free YouTube Creator Tools · HD Thumbnail Studio, 4,000 Watch Hours &amp; {countryCPMData.length}-Country CPM Data
+            {toolMeta.length} Free YouTube Creator Tools · Live Keyword SERP, Video X-Ray &amp; {COUNTRY_COUNT}-Country CPM Data
           </span>
           <span className="md:hidden font-medium text-slate-200 truncate text-[11px]">
             {toolMeta.length} Free YouTube Tools · 2027 Suite

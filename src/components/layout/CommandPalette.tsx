@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef, Fragment } from "rea
 import { useRouter } from "next/navigation";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { toolMeta } from "@/config/tool-meta";
-import { countryCPMData } from "@/lib/cpm-data";
+import { COUNTRY_COUNT } from "@/lib/country-count";
 import {
   FaSearch,
   FaTimes,
@@ -29,9 +29,19 @@ interface SearchItem {
 
 const STATIC_RESOURCES: SearchItem[] = [
   {
+    id: "res-watch-xray",
+    title: "YouTube Video X-Ray Inspector (/watch)",
+    description: "Inspect any YouTube video's HD thumbnail, hidden tags, transcript, and packaging in one URL",
+    href: "/watch",
+    category: "resource",
+    categoryLabel: "Resources & Data",
+    badge: "Live X-Ray",
+    isTier1: true,
+  },
+  {
     id: "res-cpm",
-    title: "YouTube CPM Rates by Country 2026–2027",
-    description: `Full benchmark data table for ${countryCPMData.length} markets (US, UK, CA, AU, DE, IN)`,
+    title: "YouTube CPM Rates by Country 2027",
+    description: `Full benchmark data table for ${COUNTRY_COUNT} markets (US, UK, CA, AU, DE, IN)`,
     href: "/resources/youtube-cpm-rates",
     category: "resource",
     categoryLabel: "Resources & Data",

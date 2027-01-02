@@ -14,6 +14,7 @@ import { COMPETITOR_ALTERNATIVES } from "@/data/competitorAlternatives";
 const ROUTE_LAST_MODIFIED: Record<string, string> = {
   "": DATA_LAST_REVIEWED,
   "/tools": DATA_LAST_REVIEWED,
+  "/watch": DATA_LAST_REVIEWED,
   "/tools/creator-tax-calculator": DATA_LAST_REVIEWED,
   "/alternatives": DATA_LAST_REVIEWED,
   "/research/youtube-cpm-rpm-report-2026": DATA_LAST_REVIEWED,
@@ -62,6 +63,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const highPriorityRoutes = [
     "/tools",
+    "/watch",
     "/tools/creator-tax-calculator",
     "/alternatives",
     "/research/youtube-cpm-rpm-report-2026",

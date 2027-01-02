@@ -23,6 +23,81 @@ function jsonError(message: string, status: number, extra: Record<string, unknow
   return NextResponse.json({ success: false, error: message, ...extra }, { status });
 }
 
+function decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
+/**
+ * Quota-free public watch-page HTML fallback: extracts YouTube's embedded
+ * `keywords` JSON array or `<meta name="keywords">` when YouTube Data API keys
+ * are absent or exhausted.
+ */
+async function scrapePublicWatchTags(videoId: string): Promise<{
+  tags: string[];
+  title?: string;
+  channelTitle?: string;
+} | null> {
+  try {
+    const resp = await fetch(
+      `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&hl=en`,
+      {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(8_000),
+      },
+    );
+    if (!resp.ok) return null;
+    const html = await resp.text();
+
+    let tags: string[] = [];
+    const jsonKwMatch = html.match(/"keywords"\s*:\s*(\[[\s\S]*?\])/);
+    if (jsonKwMatch) {
+      try {
+        const parsed = JSON.parse(jsonKwMatch[1]);
+        if (Array.isArray(parsed)) {
+          tags = parsed
+            .filter((t): t is string => typeof t === "string" && t.trim().length > 0)
+            .map((t) => t.trim())
+            .slice(0, 50);
+        }
+      } catch {
+        // ignore JSON parse failure, fall back to meta tag
+      }
+    }
+
+    if (tags.length === 0) {
+      const metaMatch = html.match(/<meta\s+name="keywords"\s+content="([^"]+)"/i);
+      if (metaMatch?.[1]) {
+        tags = decodeHtmlEntities(metaMatch[1])
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .slice(0, 50);
+      }
+    }
+
+    const titleMatch = html.match(/<meta\s+name="title"\s+content="([^"]+)"/i);
+    const authorMatch = html.match(/"author"\s*:\s*"([^"]+)"/);
+
+    return {
+      tags,
+      title: titleMatch?.[1] ? decodeHtmlEntities(titleMatch[1]) : undefined,
+      channelTitle: authorMatch?.[1] ? decodeHtmlEntities(authorMatch[1]) : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function extractTagsForVideoId(videoId: string, req: NextRequest) {
   if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
     return jsonError("Invalid video ID format", 400);
@@ -57,25 +132,40 @@ async function extractTagsForVideoId(videoId: string, req: NextRequest) {
       : { ok: false as const, status: 503, error: "No API keys configured", quotaExhausted: false };
 
     if (!apiRes.ok) {
-      // Graceful oEmbed public fallback so video metadata still resolves cleanly
-      const oembedFallback = await fetchVideoMetadataWithFallback(videoId);
-      if (oembedFallback) {
-        return NextResponse.json({
-          success: true,
-          fallback: true,
-          tags: [],
-          videoTitle: oembedFallback.title,
-          channelTitle: oembedFallback.channelTitle,
-          videoInfo: {
-            videoTitle: oembedFallback.title,
-            channelTitle: oembedFallback.channelTitle,
-            publishedAt: null,
+      // Quota-free public HTML + oEmbed fallback so tags still extract even when API keys are absent/exhausted
+      const [scraped, oembedFallback] = await Promise.all([
+        scrapePublicWatchTags(videoId),
+        fetchVideoMetadataWithFallback(videoId),
+      ]);
+      const resolvedTitle = scraped?.title || oembedFallback?.title || null;
+      const resolvedChannel = scraped?.channelTitle || oembedFallback?.channelTitle || null;
+      const scrapedTags = scraped?.tags ?? [];
+
+      if (scrapedTags.length > 0 || resolvedTitle) {
+        return NextResponse.json(
+          {
+            success: true,
+            fallback: true,
+            dataSource: scrapedTags.length > 0 ? "public-html" : "oembed",
+            tags: scrapedTags,
+            videoTitle: resolvedTitle,
+            channelTitle: resolvedChannel,
+            videoInfo: {
+              videoTitle: resolvedTitle,
+              channelTitle: resolvedChannel,
+              publishedAt: null,
+            },
+            message:
+              scrapedTags.length > 0
+                ? "Extracted public video tags directly without burning API quota."
+                : "Public metadata resolved — this video has no public backend tags set.",
           },
-          message:
-            keys.length === 0
-              ? "Public oEmbed fallback active (YouTube Data API keys not configured)."
-              : "YouTube Data API quota exceeded — showing public oEmbed metadata.",
-        });
+          {
+            headers: {
+              "Cache-Control": "s-maxage=3600, stale-while-revalidate=86400",
+            },
+          },
+        );
       }
 
       if (keys.length === 0) {

@@ -270,6 +270,8 @@ TRANSCRIPT:
 
       setResolvedMeta({ title: videoTitle, channel: channelTitle });
 
+      const safeTranscript = transcriptText.slice(0, 150_000);
+
       const genResp = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -277,7 +279,7 @@ TRANSCRIPT:
           tool: "video-summary",
           videoTitle,
           channelTitle,
-          transcriptText,
+          transcriptText: safeTranscript,
           framework: activeFramework,
           includeTimestamps,
           includeMetrics,

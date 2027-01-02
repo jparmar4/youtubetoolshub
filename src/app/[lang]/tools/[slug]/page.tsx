@@ -144,6 +144,7 @@ export default async function LocalizedToolPage({
       helpfulDesc: "Compártela con otros creadores o vuelve a la versión en inglés.",
       moreTools: "Más herramientas en español",
       seeAll: "Ver todas →",
+      workspaceNote: "Espacio interactivo en tiempo real · Funciona gratis en tu navegador sin iniciar sesión ni extensiones.",
     },
     pt: {
       freeNoPass: "100 % Grátis · Sem senha",
@@ -153,6 +154,7 @@ export default async function LocalizedToolPage({
       helpfulDesc: "Compartilhe com outros criadores ou acesse a versão em inglês.",
       moreTools: "Mais ferramentas em português",
       seeAll: "Ver todas →",
+      workspaceNote: "Painel interativo em tempo real · Funciona grátis no navegador, sem login nem extensão.",
     },
     de: {
       freeNoPass: "100 % Gratis · Ohne Passwort",
@@ -162,6 +164,7 @@ export default async function LocalizedToolPage({
       helpfulDesc: "Teile es mit Creatorn oder wechsle zur englischen Vollversion.",
       moreTools: "Weitere Tools auf Deutsch",
       seeAll: "Alle ansehen →",
+      workspaceNote: "Interaktiver Live-Arbeitsbereich · Kostenlos im Browser ohne Login oder Chrome-Erweiterung.",
     },
     fr: {
       freeNoPass: "100 % Gratuit · Sans mot de passe",
@@ -171,6 +174,7 @@ export default async function LocalizedToolPage({
       helpfulDesc: "Partagez-le avec d’autres créateurs ou accédez à la version anglaise.",
       moreTools: "Autres outils en français",
       seeAll: "Tout voir →",
+      workspaceNote: "Espace interactif en direct · Gratuit dans votre navigateur, sans connexion ni extension.",
     },
     hi: {
       freeNoPass: "100% मुफ़्त · बिना पासवर्ड",
@@ -180,6 +184,7 @@ export default async function LocalizedToolPage({
       helpfulDesc: "अन्य क्रिएटर्स के साथ शेयर करें या इंग्लिश वर्ज़न देखें।",
       moreTools: "अन्य हिंदी YouTube टूल्स",
       seeAll: "सभी देखें →",
+      workspaceNote: "लाइव इंटरैक्टिव वर्कस्पेस · बिना लॉगिन या एक्सटेंशन के सीधे ब्राउज़र में मुफ़्त इस्तेमाल करें।",
     },
   }[lang];
 
@@ -252,7 +257,14 @@ export default async function LocalizedToolPage({
         }
         consoleTitle={localized.consoleTitle}
         consoleBadge={localized.consoleBadge}
-        workspace={<ToolComponentRenderer slug={baseTool.slug} />}
+        workspace={
+          <div className="space-y-4">
+            <div className="rounded-xl bg-purple-50/70 border border-purple-200/80 px-4 py-2.5 text-xs font-semibold text-purple-900">
+              {ui.workspaceNote}
+            </div>
+            <ToolComponentRenderer slug={baseTool.slug} />
+          </div>
+        }
         faqs={localized.faqs}
         faqHeading={ui.faqHeading}
         sidebarSlug={baseTool.slug}

@@ -29,13 +29,13 @@ function UpgradeContent() {
     const currentPlan = planDetails[plan] || planDetails.monthly;
 
     const features = [
-        "Unlimited AI generations",
-        "Unlimited image generations",
-        `All ${toolMeta.length} YouTube tools`,
-        "Priority AI processing",
-        "Ad-free experience",
-        "Priority support",
-        "Cancel anytime",
+        "Unlimited AI text generations (priority Pro models)",
+        "15 HD AI thumbnail renders / 24h (up to 450/mo)",
+        `All ${toolMeta.length} YouTube tools + Cloud Vault (never expires)`,
+        "100% Ad-free workspace (no AdSense or Grow ads)",
+        "Cloud-synced Video Packs & Channel Watchlist",
+        "Printable / White-label PDF client audit reports",
+        "Cancel anytime · 7-day money-back guarantee",
     ];
 
     return (
@@ -44,16 +44,16 @@ function UpgradeContent() {
                 {/* Back Link */}
                 <Link
                     href="/pricing"
-                    className="inline-flex items-center gap-2 text-gray-600 hover:text-red-500 mb-6"
+                    className="inline-flex items-center gap-2 text-slate-600 hover:text-purple-700 mb-6 font-semibold"
                 >
                     <FaArrowLeft className="w-4 h-4" />
                     Back to Pricing
                 </Link>
 
                 {/* Upgrade Card */}
-                <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+                <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200/80">
                     {/* Header */}
-                    <div className="bg-gradient-to-r from-red-600 to-orange-500 p-6 text-white text-center">
+                    <div className="bg-gradient-to-r from-purple-600 via-fuchsia-600 to-indigo-600 p-6 text-white text-center">
                         <div className="inline-flex items-center justify-center w-16 h-16 bg-white/20 rounded-2xl mb-4">
                             <FaCrown className="w-8 h-8" />
                         </div>

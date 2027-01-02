@@ -26,7 +26,6 @@ import {
     getCountryEarningsAlternates,
 } from "@/lib/seo";
 import { DATA_LAST_REVIEWED, speakableAnswers } from "@/lib/seo-data";
-import AffiliateBanner from "@/components/ads/AffiliateBanner";
 import InternationalPayoutCallout from "@/components/ads/InternationalPayoutCallout";
 import { AdSectionIgnore } from "@/components/ads/AdSectionTarget";
 import Tier1ComparisonMatrix from "@/components/tools/Tier1ComparisonMatrix";
@@ -120,7 +119,7 @@ export async function generateMetadata({
             "primaryTopic": `YouTube Monetization in ${countryData.name}`,
             "abstract": description,
             "key-facts": [
-                `Updated 2026 CPM for ${countryData.name}`,
+                `Updated 2027 CPM for ${countryData.name}`,
                 `Currency support: ${countryData.currency}`,
                 `Niche-specific RPM projections for ${countryData.name}`,
                 "Part of the official YouTube Tools Hub mission"
@@ -251,7 +250,7 @@ export default async function CountryEarningsPage({
                     <span className="px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[11px] font-black">
                         {countryData.code}
                     </span>
-                    <span>{countryData.name} Edition · 2026 Updated ({countryData.currency})</span>
+                    <span>{countryData.name} Edition · 2027 Updated ({countryData.currency})</span>
                 </>
             }
             title={
@@ -457,13 +456,9 @@ export default async function CountryEarningsPage({
                                         `100,000 Views Midpoint: ~${payout100kSummary}`,
                                         `1 Million Views Midpoint: ~${payout1mSummary} · US Withholding: ${countryMeta.usWithholdingRate}`,
                                     ]}
-                                    badgeText={`${countryData.name} 2026 Summary`}
+                                    badgeText={`${countryData.name} 2027 Summary`}
                                 />
                             </div>
-
-                            {/* Top Affiliate Recommendation */}
-                            <AffiliateBanner toolId="vidiq" variant="compact" />
-
 
                             {/* Country Stats Grid */}
                             <div className="grid sm:grid-cols-2 gap-4 mt-8">
@@ -492,7 +487,7 @@ export default async function CountryEarningsPage({
                             {/* Content Section */}
                             <div className="card-3d rounded-3xl p-6 sm:p-8 space-y-6">
                                 <h2 className="text-2xl font-bold text-slate-900 font-outfit">
-                                    How Much Does YouTube Pay in {countryData.name}? (2026)
+                                    How Much Does YouTube Pay in {countryData.name}? (2027)
                                 </h2>
                                 <p className="text-slate-600 leading-relaxed text-lg">
                                     {countryData.name} is a <strong>{tier.label}</strong> advertiser market
@@ -555,7 +550,7 @@ export default async function CountryEarningsPage({
                             <section className="card-3d rounded-3xl p-6 sm:p-8 space-y-5" aria-labelledby="country-tax-payout">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <h2 id="country-tax-payout" className="text-xl sm:text-2xl font-bold text-slate-900 font-outfit">
-                                        {countryData.name} Creator Tax, W-8BEN &amp; Payout Rules (2026)
+                                        {countryData.name} Creator Tax, W-8BEN &amp; Payout Rules (2027)
                                     </h2>
                                     <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-extrabold shrink-0">
                                         US Treaty Rate: {countryMeta.usWithholdingRate}

@@ -60,6 +60,18 @@ const toolComponents: Record<string, ComponentType> = {
   "creator-partnership-boost-calculator": dynamic(
     () => import("@/components/tools/CreatorPartnershipBoostCalculator"),
   ),
+  "youtube-monetization-checker": dynamic(
+    () => import("@/components/tools/MonetizationChecker"),
+  ),
+  "youtube-keyword-difficulty-checker": dynamic(
+    () => import("@/components/tools/KeywordDifficultyChecker"),
+  ),
+  "youtube-repurposer": dynamic(
+    () => import("@/components/tools/VideoRepurposer"),
+  ),
+  "youtube-niche-outlier-explorer": dynamic(
+    () => import("@/components/tools/NicheOutlierExplorer"),
+  ),
 };
 
 const defaultSpinner = (

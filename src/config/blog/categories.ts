@@ -40,7 +40,7 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
       "Channel growth covers the strategies creators use to gain YouTube subscribers and views: upload cadence, niche selection, audience retention, packaging, analytics reviews, and community building. This hub collects every tested growth framework we publish, from your first 1,000 subscribers to scaling past 100k.",
     seoTitle: "YouTube Channel Growth Guides (28 Expert Playbooks)",
     metaDescription:
-      "Proven YouTube channel growth strategies: get more views and subscribers, pick a niche, master analytics, and scale from 0 to 100k in 2026.",
+      "Proven YouTube channel growth strategies: get more views and subscribers, pick a niche, master analytics, and scale from 0 to 100k in 2027.",
     faqs: [
       {
         question: "How do I grow a YouTube channel from 0 subscribers?",
@@ -64,10 +64,10 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
     slug: "monetization",
     name: "Monetization",
     definition:
-      "YouTube monetization explains how creators turn views into income: AdSense CPM and RPM rates, YouTube Partner Program requirements, Shorts revenue, sponsorships, memberships, and Super Thanks. This hub tracks 2026 payout benchmarks by country and niche, plus every revenue path outside AdSense.",
-    seoTitle: "YouTube Monetization Guides: CPM, RPM & AdSense (2026)",
+      "YouTube monetization explains how creators turn views into income: AdSense CPM and RPM rates, YouTube Partner Program requirements, Shorts revenue, sponsorships, memberships, and Super Thanks. This hub tracks 2027 payout benchmarks by country and niche, plus every revenue path outside AdSense.",
+    seoTitle: "YouTube Monetization Guides: CPM, RPM & AdSense (2027)",
     metaDescription:
-      "How YouTube pays creators in 2026: CPM/RPM benchmarks by country, Partner Program requirements, Shorts revenue, sponsorships, and AdSense timing.",
+      "How YouTube pays creators in 2027: CPM/RPM benchmarks by country, Partner Program requirements, Shorts revenue, sponsorships, and AdSense timing.",
     faqs: [
       {
         question: "How much does YouTube pay per 1,000 views?",
@@ -75,7 +75,7 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
           "It depends on your niche and audience country. US audiences commonly deliver an RPM of roughly $4–$10, so 1,000 views often earn a few dollars — while high-CPM finance or business niches can earn far more. Our CPM rates guide lists current benchmarks for 50+ countries.",
       },
       {
-        question: "What are the YouTube Partner Program requirements in 2026?",
+        question: "What are the YouTube Partner Program requirements in 2027?",
         answer:
           "The standard AdSense path needs 1,000 subscribers plus 4,000 public watch hours in 12 months, or 1,000 subscribers with 10 million Shorts views in 90 days. A lower entry tier (500 subscribers) unlocks fan funding like Super Thanks first.",
       },
@@ -91,15 +91,15 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
     slug: "youtube-seo",
     name: "YouTube SEO",
     definition:
-      "YouTube SEO is the practice of making videos discoverable in YouTube and Google search: keyword research, titles, descriptions, tags, hashtags, chapters, and captions — plus the click-through rate and watch time signals that decide rankings. This hub is our complete 2026 metadata and search-optimization library.",
-    seoTitle: "YouTube SEO Guides: Tags, Titles & Descriptions (2026)",
+      "YouTube SEO is the practice of making videos discoverable in YouTube and Google search: keyword research, titles, descriptions, tags, hashtags, chapters, and captions — plus the click-through rate and watch time signals that decide rankings. This hub is our complete 2027 metadata and search-optimization library.",
+    seoTitle: "YouTube SEO Guides: Tags, Titles & Descriptions (2027)",
     metaDescription:
-      "Rank videos in YouTube search: keyword research, title formulas, description templates, tag strategy, chapters, and hashtags — all tested in 2026.",
+      "Rank videos in YouTube search: keyword research, title formulas, description templates, tag strategy, chapters, and hashtags — all updated for 2027.",
     faqs: [
       {
         question: "Do YouTube tags still matter for SEO?",
         answer:
-          "Tags are a minor signal in 2026 — the title, thumbnail, description, and audience response matter far more. Tags still help with misspellings and disambiguation, so spend a minute filling them (up to 500 characters) rather than treating them as the main ranking lever.",
+          "Tags are a minor signal in 2027 — the title, thumbnail, description, and audience response matter far more. Tags still help with misspellings and disambiguation, so spend a minute filling them (up to 500 characters) rather than treating them as the main ranking lever.",
       },
       {
         question: "How do I rank a YouTube video in Google search?",
@@ -118,10 +118,10 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
     slug: "ai-tools",
     name: "AI Tools",
     definition:
-      "AI tools for YouTube cover generative software that speeds up creation: AI thumbnail makers, script writers, video editors, subtitle generators, and idea generators. This hub reviews the tools actually worth using in 2026, with honest notes on what to verify before publishing AI-assisted work.",
-    seoTitle: "AI Tools for YouTube: Top Guides & Reviews (2026)",
+      "AI tools for YouTube cover generative software that speeds up creation: AI thumbnail makers, script writers, video editors, subtitle generators, and idea generators. This hub reviews the tools actually worth using in 2027, with honest notes on what to verify before publishing AI-assisted work.",
+    seoTitle: "AI Tools for YouTube: Top Guides & Reviews (2027)",
     metaDescription:
-      "The best AI tools for YouTube creators in 2026: thumbnail generators, script writers, AI video editors, caption tools, and automation workflows reviewed.",
+      "The best AI tools for YouTube creators in 2027: thumbnail generators, script writers, AI video editors, caption tools, and automation workflows reviewed.",
     faqs: [
       {
         question: "Can I use AI to make YouTube videos?",
@@ -145,7 +145,7 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
     slug: "thumbnails-design",
     name: "Thumbnails & Design",
     definition:
-      "Thumbnail and design guides cover what makes YouTube images earn clicks: correct sizes (1280×720), contrast and face psychology, text limits, A/B testing, plus channel-level branding — banners, logos, and intros. This hub is our complete visual packaging library for 2026.",
+      "Thumbnail and design guides cover what makes YouTube images earn clicks: correct sizes (1280×720), contrast and face psychology, text limits, A/B testing, plus channel-level branding — banners, logos, and intros. This hub is our complete visual packaging library for 2027.",
     seoTitle: "YouTube Thumbnail & Design Guides: Sizes, CTR, Branding",
     metaDescription:
       "Design thumbnails that get clicked: exact YouTube thumbnail sizes, psychology-backed patterns, A/B testing, banner makers, and channel branding guides.",
@@ -175,7 +175,7 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
       "YouTube gear guides cover the cameras, microphones, webcams, laptops, and lighting that actually move production quality up per dollar spent. Every pick is scoped by budget tier — phone-only, under $100, under $500, and pro — so you buy for your stage, not for a setup video.",
     seoTitle: "YouTube Gear Guides: Cameras, Mics & Laptops by Budget",
     metaDescription:
-      "YouTube equipment guides by budget: best cameras, microphones, webcams, and editing laptops for creators in 2026 — with picks at every price tier.",
+      "YouTube equipment guides by budget: best cameras, microphones, webcams, and editing laptops for creators in 2027 — with picks at every price tier.",
     faqs: [
       {
         question: "What equipment do I need to start a YouTube channel?",
@@ -226,10 +226,10 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
     slug: "shorts",
     name: "YouTube Shorts",
     definition:
-      "YouTube Shorts guides cover the short-form playbook: viral ideas, scripting and editing techniques, the Shorts monetization revenue model, and how Shorts compare to TikTok and Reels pay. This hub collects everything specific to YouTube's short-form surface in 2026.",
+      "YouTube Shorts guides cover the short-form playbook: viral ideas, scripting and editing techniques, the Shorts monetization revenue model, and how Shorts compare to TikTok and Reels pay. This hub collects everything specific to YouTube's short-form surface in 2027.",
     seoTitle: "YouTube Shorts Guides: Ideas, Viral Strategy & Monetization",
     metaDescription:
-      "Master YouTube Shorts in 2026: viral video ideas, editing techniques, how the Shorts revenue pool pays, and Shorts vs TikTok vs Reels earnings compared.",
+      "Master YouTube Shorts in 2027: viral video ideas, editing techniques, how the Shorts revenue pool pays, and Shorts vs TikTok vs Reels earnings compared.",
     faqs: [
       {
         question: "How much does YouTube pay for 1,000 Shorts views?",
@@ -242,7 +242,7 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
           "Yes — Shorts can expose a channel to millions of non-subscribers quickly, and viewers who like a Short often visit long-form content. The channels that benefit most use Shorts to demo the same topic their long videos cover, so new viewers have a next step.",
       },
       {
-        question: "How long can YouTube Shorts be in 2026?",
+        question: "How long can YouTube Shorts be in 2027?",
         answer:
           "Up to 3 minutes for videos uploaded in the vertical 9:16 format (the limit was 60 seconds until October 2024). The feed still favors tight videos — most successful Shorts run under 45 seconds.",
       },
@@ -254,7 +254,7 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
     name: "Tools & Reviews",
     definition:
       "Creator tool reviews compare the software YouTube channels actually use: TubeBuddy vs VidIQ, keyword research tools, SEO suites, intro makers, and free browser alternatives. Every review states who each tool fits, what the free tier really includes, and what to verify before paying.",
-    seoTitle: "YouTube Tool Reviews & Comparisons: Best Free & Paid (2026)",
+    seoTitle: "YouTube Tool Reviews & Comparisons: Best Free & Paid (2027)",
     metaDescription:
       "Honest YouTube tool reviews and comparisons: TubeBuddy vs VidIQ, keyword research suites, intro makers, and the best free browser-based alternatives.",
     faqs: [

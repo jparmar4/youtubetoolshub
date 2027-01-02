@@ -3,7 +3,7 @@
 import { useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { toolMeta } from "@/config/tool-meta";
-import { countryCPMData } from "@/lib/cpm-data";
+import { COUNTRY_COUNT } from "@/lib/country-count";
 import {
   FaChartLine,
   FaDownload,
@@ -238,7 +238,7 @@ export default function Hero3DShowcase() {
                     Tier-1 AdSense RPM &amp; Valuation Telemetry
                   </span>
                   <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-black whitespace-nowrap">
-                    {countryCPMData.length} COUNTRIES • 2026–2027 DATA
+                    {COUNTRY_COUNT} COUNTRIES • 2027 DATA
                   </span>
                 </div>
 

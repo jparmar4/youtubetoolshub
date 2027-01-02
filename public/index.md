@@ -11,7 +11,7 @@ content_signal: "search=yes, ai-input=yes, ai-train=yes"
 
 # YouTube Tools Hub — Free YouTube Tools for Creators
 
-> Free YouTube Creator Tools: 4K/HD thumbnail downloading, Vision AI thumbnail critique, 3-way A/B packaging, channel outlier scanning, hook auditing, -14 LUFS audio checking, and Tier-1 AdSense RPM/CPM earnings calculation across global markets. No signup or browser extension required.
+> Free YouTube Creator Tools (56 tools): 4K/HD thumbnail downloading, Vision AI thumbnail critique, live keyword difficulty & SERP analyzer, monetization checker, multi-channel niche outlier explorer, video repurposer, 3-way A/B packaging, hook auditing, -14 LUFS audio checking, and Tier-1 AdSense RPM/CPM earnings calculation across 52 global markets. No signup or browser extension required.
 
 ## Flagship Creator Tools
 
@@ -25,6 +25,10 @@ content_signal: "search=yes, ai-input=yes, ai-train=yes"
 - [YouTube Channel Valuation Calculator](https://www.youtubetoolshub.com/tools/youtube-channel-valuation-calculator): Estimate your YouTube channel's asset sale value (16x-45x monthly net profit multiple; 28x baseline).
 - [YouTube AI Thumbnail Generator](https://www.youtubetoolshub.com/tools/youtube-ai-thumbnail-generator): Generate eye-catching AI thumbnail concepts and image prompts.
 - [YouTube Channel Audit](https://www.youtubetoolshub.com/tools/youtube-channel-audit): Analyze channel performance, metadata quality, and optimization opportunities.
+- [YouTube Keyword Difficulty & Live SERP Analyzer](https://www.youtubetoolshub.com/tools/youtube-keyword-difficulty-checker): Inspect top-10 ranking YouTube videos, competition scores, and small-channel breakout odds.
+- [YouTube Monetization Checker](https://www.youtubetoolshub.com/tools/youtube-monetization-checker): Audit public YouTube Partner Program (YPP) signals, ad cues, and illustrative monthly revenue ranges.
+- [YouTube-to-Multi-Platform Content Repurposer](https://www.youtubetoolshub.com/tools/youtube-repurposer): Turn one YouTube video into an SEO blog outline, X thread, LinkedIn post, newsletter, and 3 Shorts hooks.
+- [Multi-Channel Niche Outlier Explorer](https://www.youtubetoolshub.com/tools/youtube-niche-outlier-explorer): Discover live 1.5x–10x breakout outlier videos across 6 high-RPM niches.
 
 ## Complete Catalog
 Browse the full tool catalog at [https://www.youtubetoolshub.com/tools](https://www.youtubetoolshub.com/tools).

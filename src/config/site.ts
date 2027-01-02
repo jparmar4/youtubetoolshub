@@ -123,7 +123,8 @@ export const siteConfig = {
       },
     ],
     resources: [
-      { name: "2026–2027 CPM & RPM Report", href: "/research/youtube-cpm-rpm-report-2026" },
+      { name: "2027 CPM & RPM Report", href: "/research/youtube-cpm-rpm-report-2026" },
+      { name: "Video X-Ray & Comment Miner", href: "/watch" },
       { name: "US State Creator Tax Guide", href: "/tools/creator-tax-calculator" },
       { name: "Free 1of10 Alternative", href: "/alternatives/1of10-free-alternative" },
       { name: "Free Pikzels Alternative", href: "/alternatives/pikzels-free-alternative" },

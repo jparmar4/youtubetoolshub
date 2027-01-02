@@ -4,14 +4,20 @@ import {
   generateAIVisionAnalysis,
   prompts,
 } from "@/lib/ai";
-import { checkAIGlobalRateLimit } from "@/lib/ai-rate-limit";
-import { checkAiIpRateLimit, createRateLimitJsonResponse } from "@/lib/rateLimit";
+import { checkAIGlobalRateLimit, recordServerAiCredit } from "@/lib/ai-rate-limit";
 import { verifyOrigin } from "@/lib/verifyOrigin";
 import { extractVideoId, safeJSONParse } from "@/lib/utils";
 
 const MAX_BODY_BYTES = 1_800_000;
 const MAX_DATA_URL_CHARS = 1_400_000;
 const DATA_URL_REGEX = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i;
+
+export interface AttentionHotspot {
+  x: number;
+  y: number;
+  intensity: number;
+  label: string;
+}
 
 export interface ThumbnailCritiqueResult {
   overallScore: number;
@@ -21,6 +27,7 @@ export interface ThumbnailCritiqueResult {
   redundancyExplanation: string;
   whatWorks: string[];
   highImpactFixes: string[];
+  attentionHotspots: AttentionHotspot[];
 }
 
 async function fetchYouTubeThumbnailAsDataUrl(videoId: string): Promise<string | null> {
@@ -95,6 +102,26 @@ function parseCritiqueResponse(raw: string): ThumbnailCritiqueResult {
       "Boost foreground-to-background contrast around the main focal point.",
       "Avoid placing text or key facial details inside the bottom-right duration badge corner.",
     ]).slice(0, 3),
+    attentionHotspots: Array.isArray(parsed.attentionHotspots)
+      ? parsed.attentionHotspots
+          .filter(
+            (h): h is Record<string, unknown> =>
+              Boolean(h) && typeof h === "object",
+          )
+          .map((h) => ({
+            x: Math.max(8, Math.min(92, Math.round(Number(h.x) || 50))),
+            y: Math.max(10, Math.min(88, Math.round(Number(h.y) || 50))),
+            intensity: Math.max(30, Math.min(100, Math.round(Number(h.intensity) || 80))),
+            label:
+              typeof h.label === "string" && h.label.trim()
+                ? h.label.trim().slice(0, 60)
+                : "Focal point",
+          }))
+          .slice(0, 3)
+      : [
+          { x: 38, y: 46, intensity: 88, label: "Primary focal subject" },
+          { x: 70, y: 36, intensity: 72, label: "Secondary text / contrast zone" },
+        ],
   };
 }
 
@@ -105,11 +132,6 @@ export async function POST(request: Request) {
       return originCheck.response;
     }
 
-    const ipRate = checkAiIpRateLimit(request.headers, "ai-thumbnail-critique");
-    if (!ipRate.allowed) {
-      return createRateLimitJsonResponse(ipRate);
-    }
-
     const rawBody = await request.text();
     if (rawBody.length > MAX_BODY_BYTES) {
       return NextResponse.json(
@@ -118,7 +140,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const globalLimit = await checkAIGlobalRateLimit(request.headers);
+    const globalLimit = await checkAIGlobalRateLimit(request.headers, {
+      scope: "ai-thumbnail-critique",
+    });
     if (!globalLimit.allowed) {
       return globalLimit.response;
     }
@@ -177,13 +201,14 @@ export async function POST(request: Request) {
     const rawAiText = await generateAIVisionAnalysis(
       prompts.thumbnailCritique(videoTitle),
       imageDataUrl,
-      { temperature: 0.4, maxTokens: 1200 },
+      { temperature: 0.4, maxTokens: 1200, tier: globalLimit.context.isPro ? "pro" : "free" },
     );
 
     const critique = parseCritiqueResponse(rawAiText);
+    await recordServerAiCredit(globalLimit.context, "thumbnail-critique");
 
     return NextResponse.json(
-      { critique },
+      { critique, tier: globalLimit.context.isPro ? "pro" : "free" },
       {
         headers: {
           "Cache-Control": "private, no-store",

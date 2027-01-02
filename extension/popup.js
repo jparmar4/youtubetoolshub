@@ -48,7 +48,13 @@ document.addEventListener("DOMContentLoaded", () => {
     emptyCard.classList.add("hidden");
     contextCard.classList.remove("hidden");
 
+    const setHref = (id, url) => {
+      const el = document.getElementById(id);
+      if (el) el.href = url;
+    };
+
     if (parsed.videoId) {
+      const vid = encodeURIComponent(parsed.videoId);
       detectedLabel.textContent = `Video ID: ${parsed.videoId}`;
       thumbWrap.classList.remove("hidden");
       thumbImg.src = `https://i.ytimg.com/vi/${parsed.videoId}/maxresdefault.jpg`;
@@ -56,8 +62,15 @@ document.addEventListener("DOMContentLoaded", () => {
         thumbImg.onerror = null;
         thumbImg.src = `https://i.ytimg.com/vi/${parsed.videoId}/hqdefault.jpg`;
       };
+
+      setHref("link-xray", `${BASE_URL}/watch?v=${vid}`);
+      setHref("link-critique", `${BASE_URL}/tools/thumbnail-critique?v=${vid}`);
+      setHref("link-tags", `${BASE_URL}/tools/youtube-tag-extractor?v=${vid}`);
+      setHref("link-transcript", `${BASE_URL}/tools/youtube-transcript-downloader?v=${vid}`);
+      setHref("link-monetization", `${BASE_URL}/tools/youtube-monetization-checker`);
     } else if (parsed.handle) {
       detectedLabel.textContent = `Channel: ${parsed.handle}`;
+      setHref("link-xray", `${BASE_URL}/tools/channel-outlier-scanner?handle=${encodeURIComponent(parsed.handle)}`);
     }
 
     copyBtn.addEventListener("click", async () => {
@@ -71,14 +84,5 @@ document.addEventListener("DOMContentLoaded", () => {
         copyBtn.textContent = "Copy failed";
       }
     });
-
-    const linkThumb = document.getElementById("link-thumb");
-    const linkEarnings = document.getElementById("link-earnings");
-    if (linkThumb) {
-      linkThumb.href = `${BASE_URL}/tools/youtube-thumbnail-downloader`;
-    }
-    if (linkEarnings) {
-      linkEarnings.href = `${BASE_URL}/tools/youtube-earnings-calculator`;
-    }
   });
 });

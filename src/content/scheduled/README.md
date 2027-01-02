@@ -5,7 +5,7 @@ These `.mdx` scaffolds prepare frontmatter, canonical slugs, `<QuickAnswerBox />
 | Publish Date | Slot | Canonical URL | Paired Tools |
 | --- | --- | --- | --- |
 | December 26, 2026 | Week 11 | **Published Live** — `https://www.youtubetoolshub.com/blog/youtube-niche-finder-b2b-profitability-guide` | `/tools/youtube-niche-finder-quiz`, `/tools/youtube-earnings-calculator` |
-| January 2, 2027 | Week 12 | `https://www.youtubetoolshub.com/blog/youtube-algorithm-explained-2027` | `/tools/channel-outlier-scanner`, `/tools/hook-auditor`, `/tools/ab-packaging-studio` |
+| January 2, 2027 | Week 12 | **Published Live** — `https://www.youtubetoolshub.com/blog/youtube-algorithm-explained-2027` | `/tools/channel-outlier-scanner`, `/tools/hook-auditor`, `/tools/ab-packaging-studio` |
 | January 9, 2027 | Week 13 (Priority Reschedule) | `https://www.youtubetoolshub.com/blog/youtube-shorts-monetization-feb-2027-rule-master-guide` | `/tools/youtube-shorts-music-royalty-split-calculator`, `/tools/youtube-shorts-vs-long-form-calculator` |
 
 ## Promotion Checklist (Publishing from Scaffold to Live Route)

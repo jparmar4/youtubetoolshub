@@ -337,6 +337,17 @@ export const topicClusters: TopicCluster[] = [
     },
     spokes: [
       {
+        path: "/blog/youtube-algorithm-explained-2027",
+        title: "YouTube Algorithm 2027 Explained: 4 Feeds, CTR & Shorts Benchmarks",
+        anchors: [
+          "youtube algorithm 2027",
+          "youtube algorithm explained",
+          "youtube shorts algorithm 2027",
+          "viewed vs swiped away benchmark",
+          "youtube suggested videos algorithm",
+        ],
+      },
+      {
         path: "/blog/youtube-seo-checklist-2026",
         title: "YouTube SEO Checklist 2026",
         anchors: ["youtube seo checklist", "youtube seo tips"],

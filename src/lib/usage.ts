@@ -15,7 +15,13 @@ export interface ToolLimit {
 }
 
 /** Shared total AI prompt credits per 24 hours for signed-in free members */
-export const AI_FREE_DAILY_CREDITS = 2;
+export const AI_FREE_DAILY_CREDITS = 5;
+
+/** Free anonymous browser trial credits per 24 hours before sign-in prompt */
+export const AI_GUEST_DAILY_CREDITS = 2;
+
+/** Dedicated daily AI image generation ceiling for Pro accounts (protects GPU COGS) */
+export const AI_PRO_DAILY_IMAGE_LIMIT = 15;
 
 /** All tools backed by paid AI APIs (/api/generate, /api/generate-image, /api/thumbnail-critique) */
 export const AI_CREDIT_TOOL_SLUGS = new Set<string>([
@@ -37,6 +43,9 @@ export const AI_CREDIT_TOOL_SLUGS = new Set<string>([
     "ab-packaging-studio",
     "hook-auditor",
     "shorts-series-planner",
+    "youtube-shorts-script-planner",
+    "youtube-timestamp-generator",
+    "youtube-repurposer",
 ]);
 
 export function isAiCreditTool(slug: string): boolean {

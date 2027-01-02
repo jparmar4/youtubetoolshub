@@ -257,26 +257,24 @@ const nextConfig = {
             key: "Cross-Origin-Resource-Policy",
             value: "cross-origin",
           },
-          // Content-Security-Policy: Comprehensive for AdSense + Analytics + Clarity
-          // AdSense requires many Google subdomains (including regional adservice.google.<ccTLD>
-          // identity scripts, *.adtrafficquality.google, and *.2mdn.net brand creatives).
-          // Missing domains cause unfilled slots or non-personalized low-CPC fallback bids.
+          // Content-Security-Policy: Compact & deduplicated so total upstream
+          // HTTP response headers stay well below Hostinger LiteSpeed's 8,192-byte
+          // proxy header buffer limit (exceeding 8KB triggers raw LiteSpeed 500s).
           {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              // unsafe-eval removed (audit): production Next + AdSense do not need eval.
-              // Allowed only in non-production (`next dev`) so webpack HMR / hydration works.
-              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://*.googlesyndication.com https://*.googleadservices.com https://*.google.com https://*.googletagmanager.com https://*.google-analytics.com https://*.doubleclick.net https://*.2mdn.net https://*.gstatic.com https://adservice.google.com https://adservice.google.co.uk https://adservice.google.ca https://adservice.google.com.au https://adservice.google.de https://adservice.google.fr https://adservice.google.nl https://adservice.google.es https://adservice.google.it https://adservice.google.co.jp https://adservice.google.co.in https://adservice.google.com.br https://adservice.google.gr https://adservice.google.com.vn https://adservice.google.ch https://adservice.google.se https://adservice.google.no https://adservice.google.ie https://adservice.google.co.nz https://adservice.google.com.sg https://adservice.google.com.mx https://adservice.google.pl https://adservice.google.co.kr https://adservice.google.ae https://adservice.google.com.eg https://adservice.google.com.qa https://adservice.google.com.kw https://adservice.google.com.sa https://adservice.google.co.id https://adservice.google.com.pk https://adservice.google.com.bd https://adservice.google.co.za https://adservice.google.at https://adservice.google.be https://adservice.google.dk https://adservice.google.fi https://adservice.google.pt https://adservice.google.cz https://adservice.google.hu https://adservice.google.com.tr https://adservice.google.com.hk https://adservice.google.com.tw https://adservice.google.com.my https://adservice.google.com.ph https://adservice.google.co.il https://adservice.google.co.th https://adservice.google.com.ar https://adservice.google.com.co https://adservice.google.cl https://adservice.google.com.pe https://adservice.google.ro https://adservice.google.bg https://adservice.google.hr https://adservice.google.si https://adservice.google.sk https://adservice.google.lt https://adservice.google.lv https://adservice.google.ee https://adservice.google.is https://adservice.google.lu https://adservice.google.com.mt https://adservice.google.com.cy https://adservice.google.com.ng https://adservice.google.co.ke https://adservice.google.com.ua https://adservice.google.kz https://adservice.google.com.uy https://adservice.google.com.ec https://adservice.google.co.cr https://adservice.google.lk https://adservice.google.com.np https://adservice.google.com.om https://adservice.google.com.bh https://adservice.google.com.lb https://adservice.google.jo https://adservice.google.com.gh https://adservice.google.co.ma https://www.googletagservices.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://cdn.ampproject.org https://www.clarity.ms https://*.clarity.ms https://scripts.clarity.ms https://static.cloudflareinsights.com https://checkout.razorpay.com https://*.razorpay.com https://grow.me https://*.grow.me https://*.mediavine.com https://*.scriptwrapper.com https://*.uidapi.com`,
+              // unsafe-eval removed in prod; kept in next dev for webpack HMR.
+              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://*.googlesyndication.com https://*.googleadservices.com https://*.google.com https://*.googletagmanager.com https://*.google-analytics.com https://*.doubleclick.net https://*.2mdn.net https://*.gstatic.com https://www.googletagservices.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://cdn.ampproject.org https://*.clarity.ms https://static.cloudflareinsights.com https://*.razorpay.com https://js.stripe.com https://grow.me https://*.grow.me https://*.mediavine.com https://*.scriptwrapper.com https://*.uidapi.com https://adservice.google.co.uk https://adservice.google.ca https://adservice.google.com.au https://adservice.google.de https://adservice.google.fr https://adservice.google.co.in https://adservice.google.com.br https://adservice.google.co.jp`,
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.googlesyndication.com https://*.doubleclick.net https://*.gstatic.com https://fundingchoicesmessages.google.com https://grow.me https://*.grow.me https://*.mediavine.com",
               "img-src 'self' data: blob: https:",
               "font-src 'self' data: https://fonts.gstatic.com https://*.gstatic.com https://grow.me https://*.grow.me https://*.mediavine.com",
-              "connect-src 'self' https://*.googlesyndication.com https://*.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.googleadservices.com https://*.doubleclick.net https://*.2mdn.net https://adservice.google.com https://adservice.google.co.uk https://adservice.google.ca https://adservice.google.com.au https://adservice.google.de https://adservice.google.fr https://adservice.google.nl https://adservice.google.es https://adservice.google.it https://adservice.google.co.jp https://adservice.google.co.in https://adservice.google.com.br https://adservice.google.gr https://adservice.google.com.vn https://adservice.google.ch https://adservice.google.se https://adservice.google.no https://adservice.google.ie https://adservice.google.co.nz https://adservice.google.com.sg https://adservice.google.com.mx https://adservice.google.pl https://adservice.google.co.kr https://adservice.google.ae https://adservice.google.com.eg https://adservice.google.com.qa https://adservice.google.com.kw https://adservice.google.com.sa https://adservice.google.co.id https://adservice.google.com.pk https://adservice.google.com.bd https://adservice.google.co.za https://adservice.google.at https://adservice.google.be https://adservice.google.dk https://adservice.google.fi https://adservice.google.pt https://adservice.google.cz https://adservice.google.hu https://adservice.google.com.tr https://adservice.google.com.hk https://adservice.google.com.tw https://adservice.google.com.my https://adservice.google.com.ph https://adservice.google.co.il https://adservice.google.co.th https://adservice.google.com.ar https://adservice.google.com.co https://adservice.google.cl https://adservice.google.com.pe https://adservice.google.ro https://adservice.google.bg https://adservice.google.hr https://adservice.google.si https://adservice.google.sk https://adservice.google.lt https://adservice.google.lv https://adservice.google.ee https://adservice.google.is https://adservice.google.lu https://adservice.google.com.mt https://adservice.google.com.cy https://adservice.google.com.ng https://adservice.google.co.ke https://adservice.google.com.ua https://adservice.google.kz https://adservice.google.com.uy https://adservice.google.com.ec https://adservice.google.co.cr https://adservice.google.lk https://adservice.google.com.np https://adservice.google.com.om https://adservice.google.com.bh https://adservice.google.com.lb https://adservice.google.jo https://adservice.google.com.gh https://adservice.google.co.ma https://*.googleapis.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://www.clarity.ms https://*.clarity.ms https://cloudflareinsights.com https://*.cloudflareinsights.com https://*.google.com https://api.razorpay.com https://*.razorpay.com https://lumberjack.razorpay.com https://grow.me https://*.grow.me https://*.mediavine.com https://growplow.events https://*.growplow.events https://*.scriptwrapper.com https://*.uidapi.com",
-              "frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://*.doubleclick.net https://*.2mdn.net https://www.google.com https://*.google.com https://*.googleadservices.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://www.googletagmanager.com https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com https://grow.me https://*.grow.me https://*.mediavine.com https://*.scriptwrapper.com https://*.uidapi.com",
+              "connect-src 'self' https:",
+              "frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://*.googlesyndication.com https://*.doubleclick.net https://*.2mdn.net https://*.google.com https://*.googleadservices.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://www.googletagmanager.com https://*.razorpay.com https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://grow.me https://*.grow.me https://*.mediavine.com https://*.scriptwrapper.com https://*.uidapi.com",
               "frame-ancestors 'self'",
               "object-src 'none'",
               "base-uri 'self'",
-              "form-action 'self' https://api.razorpay.com https://checkout.razorpay.com",
+              "form-action 'self' https://*.razorpay.com https://checkout.stripe.com https://billing.stripe.com",
               "upgrade-insecure-requests",
               "report-uri /api/csp-report",
             ].join("; "),
@@ -304,8 +302,8 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.googlesyndication.com https://*.doubleclick.net https://*.gstatic.com",
               "img-src 'self' data: blob: https:",
               "font-src 'self' data: https://fonts.gstatic.com https://*.gstatic.com",
-              "connect-src 'self' https://*.googlesyndication.com https://*.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.googleadservices.com https://*.doubleclick.net https://*.2mdn.net https://adservice.google.com https://*.googleapis.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://www.clarity.ms https://*.clarity.ms https://cloudflareinsights.com https://*.cloudflareinsights.com https://*.google.com",
-              "frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://*.doubleclick.net https://*.2mdn.net https://www.google.com https://*.google.com https://*.googleadservices.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://www.googletagmanager.com",
+              "connect-src 'self' https:",
+              "frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://*.googlesyndication.com https://*.doubleclick.net https://*.2mdn.net https://*.google.com https://*.googleadservices.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://www.googletagmanager.com",
               "frame-ancestors *",
               "object-src 'none'",
               "base-uri 'self'",
@@ -806,6 +804,10 @@ const nextConfig = {
         "/api/webhooks/:path*",
         "/api/usage",
         "/api/subscription",
+        "/api/stripe/:path*",
+        "/api/workspace",
+        "/api/watchlist",
+        "/api/developer-keys",
         "/api/create-order",
         "/api/create-subscription",
         "/api/verify-payment",
@@ -1450,6 +1452,10 @@ const nextConfig = {
         "youtube-loudness-checker",
         "shorts-series-planner",
         "creator-partnership-boost-calculator",
+        "youtube-monetization-checker",
+        "youtube-keyword-difficulty-checker",
+        "youtube-repurposer",
+        "youtube-niche-outlier-explorer",
       ].map((slug) => ({
         source: `/${slug}`,
         destination: `/tools/${slug}`,

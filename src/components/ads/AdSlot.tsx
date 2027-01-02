@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import GoogleAd from "./GoogleAd";
 import { IN_FEED_LAYOUT_KEY } from "@/lib/adsense";
 import { isLikelyGdprTimezone } from "@/config/index-policy";
+import { useOptionalUsageContext } from "@/context/UsageContext";
 
 /** Visual/behavioural presets for ad containers across the site. */
 export type AdSlotPreset = "leaderboard" | "display" | "in-article" | "in-feed" | "multiplex" | "sidebar" | "bare";
@@ -73,6 +74,8 @@ export default function AdSlot({
 }: AdSlotProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const pathname = usePathname();
+    const usageCtx = useOptionalUsageContext();
+    const isPro = Boolean(usageCtx?.isPro);
     const [consentRev, setConsentRev] = useState(0);
     const currentKey = `${pathname ?? ""}:${slot}:${consentRev}`;
     const [unfilledKey, setUnfilledKey] = useState<string | null>(null);
@@ -138,7 +141,7 @@ export default function AdSlot({
         }
     }, [unfilled, effectiveLazy]);
 
-    if (collapseBelowFold) return null;
+    if (isPro || collapseBelowFold) return null;
 
     return (
         <div

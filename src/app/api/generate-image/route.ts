@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { checkAIGlobalRateLimit } from "@/lib/ai-rate-limit";
-import { checkAiIpRateLimit, createRateLimitJsonResponse } from "@/lib/rateLimit";
+import { checkAIGlobalRateLimit, recordServerAiCredit } from "@/lib/ai-rate-limit";
 import { verifyOrigin } from "@/lib/verifyOrigin";
 
 /**
@@ -30,11 +29,6 @@ export async function POST(req: NextRequest) {
             return originCheck.response;
         }
 
-        const ipRate = checkAiIpRateLimit(req.headers, "ai-generate-image");
-        if (!ipRate.allowed) {
-            return createRateLimitJsonResponse(ipRate);
-        }
-
         const body = await req.json().catch(() => null);
         if (!body || typeof body !== "object" || Array.isArray(body)) {
             return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
@@ -51,7 +45,10 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Prompt is too long" }, { status: 413 });
         }
 
-        const globalLimit = await checkAIGlobalRateLimit(req.headers);
+        const globalLimit = await checkAIGlobalRateLimit(req.headers, {
+            scope: "ai-generate-image",
+            isImageGeneration: true,
+        });
         if (!globalLimit.allowed) {
             return globalLimit.response;
         }
@@ -110,6 +107,7 @@ export async function POST(req: NextRequest) {
 
         // Check if output is ready
         if (prediction.output && prediction.output.length > 0) {
+            await recordServerAiCredit(globalLimit.context, "youtube-ai-thumbnail-generator");
             return NextResponse.json({
                 success: true,
                 images: prediction.output,
@@ -124,6 +122,7 @@ export async function POST(req: NextRequest) {
             const result = await pollForResult(prediction.urls.get, apiToken);
 
             if (result.output && result.output.length > 0) {
+                await recordServerAiCredit(globalLimit.context, "youtube-ai-thumbnail-generator");
                 return NextResponse.json({
                     success: true,
                     images: result.output,

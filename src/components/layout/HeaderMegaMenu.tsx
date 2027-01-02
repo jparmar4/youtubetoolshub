@@ -18,7 +18,7 @@ import {
 import { useFavoriteTools } from "@/lib/favorites";
 import { toast } from "@/components/ui/Toast";
 import { toolMeta, type ToolMeta } from "@/config/tool-meta";
-import { countryCPMData } from "@/lib/cpm-data";
+import { COUNTRY_COUNT } from "@/lib/country-count";
 import ToolIcon3D from "@/components/ui/ToolIcon3D";
 
 interface HeaderMegaMenuProps {
@@ -337,7 +337,7 @@ function HeaderMegaMenu({ onClose, onMouseEnter, onMouseLeave }: HeaderMegaMenuP
                     onClick={onClose}
                     className="text-[11px] font-bold text-purple-700 hover:underline"
                   >
-                    All {countryCPMData.length} →
+                    All {COUNTRY_COUNT} →
                   </Link>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -400,7 +400,14 @@ function HeaderMegaMenu({ onClose, onMouseEnter, onMouseLeave }: HeaderMegaMenuP
                     onClick={onClose}
                     className="block px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-purple-700 hover:bg-white transition-colors font-medium"
                   >
-                    2026 Algorithm Guide →
+                    2027 Algorithm Guide →
+                  </Link>
+                  <Link
+                    href="/watch"
+                    onClick={onClose}
+                    className="block px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-purple-700 hover:bg-white transition-colors font-medium"
+                  >
+                    Video X-Ray Inspector →
                   </Link>
                   <Link
                     href="/resources/youtube-monetization-guide"

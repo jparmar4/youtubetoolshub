@@ -246,6 +246,20 @@ export interface AIGenerationOptions {
     temperature?: number;
     maxTokens?: number;
     skipCache?: boolean; // Allow bypassing cache if needed
+    tier?: "free" | "pro";
+}
+
+function resolveTierModels(tier: "free" | "pro" = "free") {
+    if (tier === "pro") {
+        return {
+            openai: process.env.PRO_AI_MODEL || process.env.AI_MODEL || "gpt-4.1-mini",
+            gemini: process.env.PRO_GEMINI_MODEL || process.env.GEMINI_MODEL || "gemini-2.5-flash",
+        };
+    }
+    return {
+        openai: process.env.AI_MODEL || "gpt-4o-mini",
+        gemini: process.env.GEMINI_MODEL || "gemini-2.0-flash",
+    };
 }
 
 /**
@@ -256,9 +270,10 @@ async function runAIRequest(
     options: AIGenerationOptions = {},
     imageDataUrl?: string,
 ): Promise<string> {
-    const { temperature = 0.8, maxTokens = 2000, skipCache = false } = options;
+    const { temperature = 0.8, maxTokens = 2000, skipCache = false, tier = "free" } = options;
+    const models = resolveTierModels(tier);
 
-    const cacheKey = `ai_${hashString(prompt + (imageDataUrl || ""))}_${temperature}_${maxTokens}`;
+    const cacheKey = `ai_${tier}_${hashString(prompt + (imageDataUrl || ""))}_${temperature}_${maxTokens}`;
 
     if (!skipCache) {
         const cached = aiCache.get(cacheKey);
@@ -291,7 +306,7 @@ async function runAIRequest(
                 result = await callOpenAI(openAiKey, prompt, getSystemPrompt(), {
                     temperature,
                     maxTokens,
-                    model: process.env.AI_MODEL,
+                    model: models.openai,
                     imageDataUrl,
                 });
             } catch (openAiErr) {
@@ -300,7 +315,7 @@ async function runAIRequest(
                 result = await callGemini(geminiKey, prompt, getSystemPrompt(), {
                     temperature,
                     maxTokens,
-                    model: process.env.GEMINI_MODEL,
+                    model: models.gemini,
                     imageDataUrl,
                 });
             }
@@ -309,7 +324,7 @@ async function runAIRequest(
                 result = await callGemini(geminiKey, prompt, getSystemPrompt(), {
                     temperature,
                     maxTokens,
-                    model: process.env.GEMINI_MODEL,
+                    model: models.gemini,
                     imageDataUrl,
                 });
             } catch (geminiErr) {
@@ -318,7 +333,7 @@ async function runAIRequest(
                 result = await callOpenAI(openAiKey, prompt, getSystemPrompt(), {
                     temperature,
                     maxTokens,
-                    model: process.env.AI_MODEL,
+                    model: models.openai,
                     imageDataUrl,
                 });
             }
@@ -332,6 +347,71 @@ async function runAIRequest(
         console.error("AI generation error:", error);
         throw error;
     }
+}
+
+/**
+ * Summarize arbitrarily long transcripts (15–180+ min videos) via map-reduce
+ * chunking so content beyond 28K chars is never silently dropped.
+ */
+export async function summarizeLongTranscript(
+    params: {
+        videoTitle: string;
+        channelTitle: string;
+        transcriptText: string;
+        framework: string;
+        includeTimestamps: boolean;
+        includeMetrics: boolean;
+    },
+    options: AIGenerationOptions = {},
+): Promise<string> {
+    const cleaned = params.transcriptText.trim();
+    const DIRECT_LIMIT = 28_000;
+
+    if (cleaned.length <= DIRECT_LIMIT) {
+        return generateAIText(
+            prompts.videoSummaryGenerator(
+                params.videoTitle,
+                params.channelTitle,
+                cleaned,
+                params.framework,
+                params.includeTimestamps,
+                params.includeMetrics,
+            ),
+            { ...options, maxTokens: Math.max(options.maxTokens ?? 2200, 2200) },
+        );
+    }
+
+    // Split into up to 5 chunks (~24K chars each = ~120K chars / ~2.5h speech)
+    const CHUNK_SIZE = 24_000;
+    const chunks: string[] = [];
+    for (let i = 0; i < cleaned.length && chunks.length < 5; i += CHUNK_SIZE) {
+        chunks.push(cleaned.slice(i, i + CHUNK_SIZE));
+    }
+
+    const chunkSummaries = await Promise.all(
+        chunks.map((chunk, idx) =>
+            generateAIText(
+                `Extract dense factual notes (preserve timestamps, exact numbers, tools, and claims) from part ${idx + 1}/${chunks.length} of the YouTube video "${params.videoTitle}" by ${params.channelTitle}:\n\n"""\n${chunk}\n"""\n\nReturn concise plain-text bullets only.`,
+                { ...options, temperature: 0.3, maxTokens: 900 },
+            ),
+        ),
+    );
+
+    const combinedNotes = chunkSummaries
+        .map((note, idx) => `--- Segment ${idx + 1}/${chunks.length} ---\n${note}`)
+        .join("\n\n");
+
+    return generateAIText(
+        prompts.videoSummaryGenerator(
+            params.videoTitle,
+            params.channelTitle,
+            combinedNotes,
+            params.framework,
+            params.includeTimestamps,
+            params.includeMetrics,
+        ),
+        { ...options, maxTokens: Math.max(options.maxTokens ?? 2400, 2400) },
+    );
 }
 
 /**
@@ -362,22 +442,24 @@ export async function generateAIVisionAnalysis(
 const getDateContext = () => {
     const now = new Date();
     const month = now.toLocaleString('en-US', { month: 'long' });
+    const monthIndex = now.getMonth();
     const year = now.getFullYear();
-    return { month, year, nextYear: year + 1 };
+    const isLateYear = monthIndex >= 9; // Oct-Dec
+    return { month, year, nextYear: year + 1, isLateYear };
 };
 
 /**
  * Expert-level system prompt for YouTube content optimization
  */
 const getSystemPrompt = () => {
-    const { month, year, nextYear } = getDateContext();
+    const { month, year, nextYear, isLateYear } = getDateContext();
 
     return `You are an elite YouTube growth strategist and content optimization expert.
 
 CRITICAL DATE CONTEXT:
 - Current date: ${month} ${year}
-- We are approaching ${nextYear}
-- ALWAYS use ${year} or ${nextYear} for year references
+- ${isLateYear ? `We are in late ${year}, heading into ${nextYear}` : `We are actively in ${year}`}
+- ALWAYS use ${isLateYear ? `${year} or ${nextYear}` : `${year}`} for year references
 - NEVER reference 2023 or 2024 - they are outdated
 - Focus on current trends, not outdated information
 
@@ -1010,7 +1092,9 @@ Return ONLY the plain text description, ready to paste into YouTube. No JSON, no
 
 Write the description now:`,
 
-    tagGenerator: (topic: string, niche?: string, targetAudience?: string) => `
+    tagGenerator: (topic: string, niche?: string, targetAudience?: string) => {
+        const year = new Date().getFullYear();
+        return `
 # Task: Generate Winning YouTube Tags That Actually Rank
 ## Your Role
 You are a YouTube SEO expert who knows how to tag videos for maximum discoverability. You balance high-volume keywords with low-competition long-tail tags.
@@ -1020,23 +1104,24 @@ You are a YouTube SEO expert who knows how to tag videos for maximum discoverabi
 ${niche ? `- **Content Niche**: ${niche}` : ''}
 ${targetAudience ? `- **Target Audience**: ${targetAudience}` : ''}
 
-## YouTube Tag Strategy 2025:
-1. **First 3 tags matter most** - YouTube weights them heavily
+## YouTube Tag Strategy ${year}:
+1. **First 3 tags matter most** - Match the exact core search query cleanly
 2. **Mix specific & broad** - Cast wide net, catch specific audience
-3. **Match search intent** - What would someone TYPE to find this?
-4. **Include your title keywords** - Reinforces relevance
+3. **Match search intent** - What would someone TYPE to find this in ${year}?
+4. **Include your title keywords** - Reinforces disambiguation & spelling variants
 
 ## Output Format
 Return ONLY valid JSON:
 {
   "primaryTags": ["most important tag 1", "main tag 2", "core tag 3"],
-  "searchTags": ["how to topic", "topic tutorial", "topic for beginners", ...],
-  "broadTags": ["category", "niche", "related area", ...],
-  "trendingTags": ["topic 2025", "viral format", ...],
-  "longTailTags": ["specific longer phrase for targeting", ...]
+  "searchTags": ["how to topic", "topic tutorial", "topic for beginners"],
+  "broadTags": ["category", "niche", "related area"],
+  "trendingTags": ["topic ${year}", "viral format"],
+  "longTailTags": ["specific longer phrase for targeting"]
 }
 
-Generate tags that a successful YouTuber would actually use - practical, searchable, and strategic.`,
+Generate tags that a successful YouTuber would actually use - practical, searchable, and strategic.`;
+    },
 
     hashtagGenerator: (topic: string, niche?: string) => `
 # Task: Generate Strategic YouTube Hashtags (Maximize Reach)
@@ -1117,17 +1202,14 @@ Each object must have:
 GENERATE 10 IDEAS NOW:`,
 
     trendHelper: (topic: string, region: string) => {
-        const now = new Date();
-        const month = now.toLocaleString('en-US', { month: 'long' });
-        const year = now.getFullYear();
-        const nextYear = year + 1;
+        const { month, year, nextYear, isLateYear } = getDateContext();
 
         return `You're a YouTube trend analyst. Generate 8 trending topic ideas for the "${topic}" niche in ${region}.
 
-IMPORTANT: Current date is ${month} ${year}. We are about to enter ${nextYear}.
-- All year references must be ${year} or ${nextYear}
-- NEVER mention 2023 or 2024 - those are outdated
-- Focus on end-of-${year} trends or ${nextYear} predictions
+IMPORTANT: Current date is ${month} ${year}.${isLateYear ? ` We are heading into ${nextYear}.` : ""}
+- All year references must be ${isLateYear ? `${year} or ${nextYear}` : `${year}`}
+- NEVER mention outdated years (${year - 2}, ${year - 3})
+- Focus on active ${month} ${year} audience demand, breaking formats, and creator search spikes
 
 RULES:
 - Sound like a real content strategist, not AI
@@ -1136,16 +1218,15 @@ RULES:
 - Include the unique angle that would make it work
 
 THINK ABOUT:
-- What questions are people asking right now in ${month} ${year}?
-- What's happening in the news related to this niche?
-- End-of-year roundups, ${nextYear} predictions
+- What questions are viewers actively searching right now in ${month} ${year}?
+- What's happening in the news, gear releases, or platform shifts in this niche?
+- High-outlier comparison angles, teardowns, and live benchmarks
 - What controversial or hot debates are happening?
 - What new tools/tech/methods are people curious about?
 
 OUTPUT: Return ONLY JSON array, no markdown:
 [
-  {"topic": "specific trending topic here", "angle": "your unique take to stand out from others"},
-  ...8 total
+  {"topic": "specific trending topic here", "angle": "your unique take to stand out from others"}
 ]`;
     },
 
@@ -1257,34 +1338,36 @@ Return ONLY valid JSON:
 }`,
 
     titleABTester: (titleA: string, titleB: string, context?: string) => `
-# Task: Advanced YouTube Title A/B Simulation
+# Task: YouTube Home Browse & Search Title Packaging Comparison (${new Date().getFullYear()})
 ## Input
 - **Option A**: "${titleA}"
 - **Option B**: "${titleB}"
 ${context ? `- **Context**: ${context}` : ''}
 
-## Simulation Task
-Act as the YouTube Algorithm (RankBrain). Simulate 1,000 impressions for both titles. Analyze which one gets more clicks based on:
-1. **Curiosity Gap** (Does it make them *need* to know?)
-2. **Urgency/Fear** (Loss aversion?)
-3. **Specifics** (Numbers, specific outcomes?)
+## Analysis Task
+Act as a senior YouTube packaging strategist evaluating how real viewers react on Home Browse and Search feeds. Compare both titles on:
+1. **Curiosity Gap & Clarity** (Does it earn a click without causing clickbait bounce?)
+2. **Stakes / Urgency** (Clear value or mistake avoidance?)
+3. **Specifics & Mobile Economy** (Numbers, concrete outcomes, key phrase inside first 55 chars?)
+
+Note: Keep \`ctr_prediction\` as a directional planning band (e.g. "5.0%–6.5% est.") rather than claiming guaranteed YouTube Studio CTR.
 
 ## Output Format
 Return ONLY valid JSON:
 {
   "winner": "A" or "B",
   "confidence": 0-100,
-  "analysis": "Why the winner won in 1 sentence.",
+  "analysis": "Why the winner outperforms in 1 clear sentence.",
   "titleA": {
     "score": 0-100,
-    "ctr_prediction": "X.X%",
+    "ctr_prediction": "Directional range e.g. 4.8%–6.2% est.",
     "impulse_rating": "High/Medium/Low",
     "strengths": ["list", "of", "strengths"],
     "weaknesses": ["list", "of", "weaknesses"]
   },
   "titleB": {
     "score": 0-100,
-    "ctr_prediction": "X.X%",
+    "ctr_prediction": "Directional range e.g. 5.5%–7.2% est.",
     "impulse_rating": "High/Medium/Low",
     "strengths": ["list", "of", "strengths"],
     "weaknesses": ["list", "of", "weaknesses"]
@@ -1360,17 +1443,18 @@ Return ONLY valid JSON array of 5 detailed prompt strings:
 Make each prompt 50-100 words for optimal AI image generator results.`,
 
     thumbnailCritique: (videoTitle: string = "") => `
-# Task: Thumbnail Vision Critique & Glance Test Analysis
+# Task: Thumbnail Vision Critique & Glance Attention Analysis
 
 ## Input Context
 - **Proposed Video Title**: ${videoTitle ? `"${videoTitle}"` : "(Not provided — evaluate purely on visual clarity, contrast, and text economy)"}
 
-## Evaluation Rubric (YouTube 2026 CTR Packaging)
+## Evaluation Rubric (YouTube ${new Date().getFullYear()} CTR Packaging)
 Inspect the attached YouTube thumbnail image carefully:
 1. **Mobile Feed Glance Legibility (168px wide)**: Would a scrolling viewer grasp the focal subject and emotional tension in under 1.5 seconds?
 2. **Text Word Count**: Count the readable words visible inside the thumbnail graphic itself (detectedTextWords). More than 4 words sharply harms mobile glance speed.
 3. **Title-Thumbnail Redundancy**: If a Video Title was provided, check whether the thumbnail's text simply repeats words from the title word-for-word instead of complementing or amplifying the title's curiosity gap.
 4. **Focal Hierarchy, Contrast & Safe Zones**: Check figure-ground contrast, facial expression/subject clarity, clutter, and whether critical elements sit near the bottom-right duration overlay corner.
+5. **Eye-Tracking Attention Hotspots (0–100% normalized x/y)**: Identify 2–3 key visual hotspots (primary focal point, secondary text/prop anchor, and any bottom-right safe-zone risk).
 
 ## Output Format
 Return ONLY valid JSON matching this exact schema (no markdown wrapper):
@@ -1388,6 +1472,10 @@ Return ONLY valid JSON matching this exact schema (no markdown wrapper):
     "Actionable fix 1",
     "Actionable fix 2",
     "Actionable fix 3"
+  ],
+  "attentionHotspots": [
+    { "x": 35, "y": 42, "intensity": 92, "label": "Primary focal subject" },
+    { "x": 72, "y": 35, "intensity": 74, "label": "Text / secondary visual anchor" }
   ]
 }`,
 
@@ -1554,7 +1642,7 @@ Return ONLY valid JSON matching this exact schema (no markdown fences):
 
 ## Source Content / Transcript Excerpt
 """
-${transcriptText.slice(0, 6000)}
+${transcriptText.slice(0, 28000)}
 """
 
 ## Instructions
@@ -1565,4 +1653,99 @@ Generate a crisp, structured, creator-ready summary using clean human-readable s
 - \`shorts-script\`: 60-second vertical Shorts script adapted from the sharpest insight with [Visual Direction], Hook (0:00-0:03), Turn (0:04-0:15), Value Beats (0:16-0:45), and Loop CTA.
 
 Formatting rules: Output readable headings and bullet points directly. NEVER return JSON objects, key-value braces, or wrap the response inside markdown code fences. Strictly stay grounded in the provided video context and transcript—do not invent unrelated facts.`,
+
+    chaptersFromTranscript: (videoTitle: string, transcriptText: string, maxChapters = 10) => `
+# Task: Generate SEO-Optimized YouTube Chapters From Real Transcript Timestamps
+
+## Input
+- **Video Title**: "${videoTitle}"
+- **Target Chapter Count**: 5 to ${maxChapters} crisp chapters
+- **Timed Transcript**:
+"""
+${transcriptText.slice(0, 28000)}
+"""
+
+## Rules
+1. The FIRST chapter MUST start at \`0:00\`.
+2. Every subsequent timestamp MUST correspond to real topic transitions present in the timed transcript above (strictly ascending order, formatted \`M:SS\` or \`H:MM:SS\`).
+3. Keep each chapter title punchy (25–52 characters), front-loaded with real viewer search phrases for Google Key Moments & YouTube Search.
+4. No clickbait fluff, no numbering prefixes.
+
+## Output Format
+Return ONLY a valid JSON array:
+[
+  { "time": "0:00", "title": "Opening Hook & Core Promise" },
+  { "time": "1:18", "title": "Step 1: ..." }
+]`,
+
+    shortsScriptGenerator: (topic: string, durationMode: string, tone: string, audience: string = "YouTube viewers") => `
+# Task: Write a High-Retention ${new Date().getFullYear()} YouTube Shorts Script
+
+## Input
+- **Topic**: "${topic}"
+- **Format / Pacing Mode**: ${durationMode}
+- **Tone**: ${tone}
+- **Target Audience**: ${audience}
+
+## Retention Rules
+- Optimize for **Viewed vs. Swiped Away** (first 1.5s visual/verbal hook with zero "hey guys" warmup).
+- Include exact **[On-Screen Visual / B-Roll]** cues alongside spoken lines.
+- For 25–45s loops, design a seamless verbal bridge back into line 1. For 60–180s story Shorts, include mid-video re-hooks every 15–20 seconds.
+
+## Output Format
+Return ONLY valid JSON:
+{
+  "title": "Punchy mobile Shorts title (<= 55 chars)",
+  "estimatedDuration": "e.g. 38 seconds",
+  "hook": { "timing": "0:00 - 0:03", "visual": "...", "spoken": "..." },
+  "beats": [
+    { "timing": "0:03 - 0:14", "visual": "...", "spoken": "..." },
+    { "timing": "0:14 - 0:28", "visual": "...", "spoken": "..." },
+    { "timing": "0:28 - 0:36", "visual": "...", "spoken": "..." }
+  ],
+  "loopCta": { "timing": "0:36 - 0:40", "visual": "...", "spoken": "..." },
+  "hashtags": ["#Shorts", "#Tag2", "#Tag3"],
+  "swipeFixTip": "1-sentence tip to maximize Stayed-to-Watch %"
+}`,
+
+    videoRepurposer: (videoTitle: string, channelTitle: string, transcriptText: string, tone: string = "Direct & Practical") => `
+# Task: Repurpose One YouTube Video Into a Complete Multi-Platform Content Pack
+
+## Input
+- **Video Title**: "${videoTitle}"
+- **Channel**: "${channelTitle}"
+- **Desired Voice**: ${tone}
+- **Transcript / Notes**:
+"""
+${transcriptText.slice(0, 28000)}
+"""
+
+## Output Requirements
+Ground every asset strictly in the transcript above. Write in natural, human language (no AI clichés like "delve", "game-changer", or "in today's digital landscape").
+
+Return ONLY valid JSON matching this schema:
+{
+  "blogPost": {
+    "title": "SEO-friendly blog headline (55-70 chars)",
+    "metaDescription": "Under 155 characters",
+    "outlineMarkdown": "Crisp 400-600 word structured Markdown article with H2 headings and actionable bullets"
+  },
+  "xThread": [
+    "Tweet 1 (strong hook <= 260 chars)",
+    "Tweet 2...",
+    "Tweet 3...",
+    "Tweet 4...",
+    "Tweet 5 (CTA pointing back to the video)"
+  ],
+  "linkedinPost": "150-220 word authority post formatted with crisp short lines and zero cringe hashtags",
+  "newsletterBlurbs": {
+    "subjectLine": "High-open-rate email subject",
+    "body": "120-160 word newsletter breakdown with 3 bullet takeaways"
+  },
+  "shortsHooks": [
+    { "angle": "Contrarian clip", "hook": "Opening 2-second line", "timestampHint": "e.g. 2:15" },
+    { "angle": "Proof / Stat clip", "hook": "Opening 2-second line", "timestampHint": "e.g. 5:40" },
+    { "angle": "Quick Tutorial clip", "hook": "Opening 2-second line", "timestampHint": "e.g. 8:10" }
+  ]
+}`,
 };

@@ -64,31 +64,31 @@ export default function LimitReachedModal({ isOpen, onClose, toolSlug }: LimitRe
                 {/* Content */}
                 <div className="text-center mb-6">
                     <h3 id="limit-reached-title" className="text-xl font-bold text-slate-900 mb-2">
-                        {needsAuth ? "Sign In Required for AI Tools" : "24-Hour AI Credit Limit Reached"}
+                        {needsAuth ? "Unlock 5 Free Daily AI Credits" : "24-Hour AI Credit Limit Reached"}
                     </h3>
                     <p className="text-slate-600 text-sm leading-relaxed">
                         {needsAuth
-                            ? `${toolName} uses our live AI API and is reserved for signed-in members. Sign in free for ${AI_FREE_DAILY_CREDITS} shared AI prompt credits every 24 hours.`
+                            ? `You've used your free guest browser trials on ${toolName}. Sign in with Google free for ${AI_FREE_DAILY_CREDITS} shared AI credits every 24 hours plus Cloud Vault history.`
                             : `You've used all ${AI_FREE_DAILY_CREDITS} shared AI prompt credits in your 24-hour free member allowance across all AI tools.`}
                     </p>
                     <p className="text-xs text-slate-500 mt-2">
                         {needsAuth
-                            ? "Or upgrade to Pro anytime for unlimited AI prompts and image generations."
-                            : "Your 2 shared AI credits reset in 24 hours, or upgrade now for unlimited access."}
+                            ? "Or upgrade to Pro anytime for unlimited Pro AI models, ad-free tools & cloud workspaces."
+                            : `Your ${AI_FREE_DAILY_CREDITS} shared AI credits reset in 24 hours, or upgrade now for unlimited ad-free access.`}
                     </p>
                 </div>
 
                 {/* Pro Benefits */}
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-6">
                     <div className="flex items-center gap-2 mb-3">
-                        <FaCrown className="text-yellow-500" />
+                        <FaCrown className="text-amber-500" />
                         <span className="font-semibold text-slate-900">Pro Benefits</span>
                     </div>
                     <ul className="space-y-2 text-sm text-slate-600 text-left">
-                        <li>✓ Unlimited AI prompts across all {AI_CREDIT_TOOL_SLUGS.size} AI tools</li>
-                        <li>✓ Unlimited AI thumbnail generations</li>
-                        <li>✓ Ad-free workspace experience</li>
-                        <li>✓ Priority AI processing</li>
+                        <li>✓ Unlimited AI text generations across all {AI_CREDIT_TOOL_SLUGS.size} AI tools</li>
+                        <li>✓ Up to 15 HD AI thumbnail renders every 24h</li>
+                        <li>✓ 100% Ad-free workspace &amp; priority Pro AI models</li>
+                        <li>✓ Never-expiring Cloud Vault &amp; Watchlist alerts</li>
                     </ul>
                 </div>
 

@@ -312,4 +312,28 @@ export const toolExamples: Record<string, { title: string; input: string; output
         output: "Next Goal: 100,000 Subscribers (Silver Play Button) in 2,038 days (~5.6 years) with a milestone unlock roadmap table.",
         explanation: "Tracking required daily net additions across 10k, 50k, 100k, and 1M thresholds turns distant Play Button targets into concrete monthly pacing goals.",
     },
+    "youtube-monetization-checker": {
+        title: "Worked example: verifying YPP cues before pitching a channel",
+        input: "Channel Handle: @mkbhd (or any public YouTube channel/video URL).",
+        output: "Status: Likely Monetized (YPP Signals Found) · 4/4 public signals checked (is_monetization_enabled flag, watch ad markers, fan-funding/merch cues, >1,000 subs) + Conservative/Mid/High monthly AdSense range.",
+        explanation: "Combining multiple public cues avoids being misled by YouTube ads running on non-YPP channels.",
+    },
+    "youtube-keyword-difficulty-checker": {
+        title: "Worked example: spotting a small-channel search opening",
+        input: "Keyword: 'best budget mic for youtube' · Live top-10 SERP inspection.",
+        output: "Keyword Difficulty: 44/100 (Moderate) · Small-Channel Opening: 40% (<50K sub channels ranking top 10) · Exact Title Saturation: 30% · Median Top-10 Views: 68K.",
+        explanation: "Low exact-match title saturation combined with active sub-50K channels ranking on page one indicates an achievable search target.",
+    },
+    "youtube-repurposer": {
+        title: "Worked example: turning one 14-minute tutorial into a full week of posts",
+        input: "Public YouTube URL (auto-loaded captions) · Brand Voice: Insightful & Practical.",
+        output: "5 publish-ready tabs: SEO Blog Outline (title + meta + H2 bullets), 5-tweet X Thread (<280 chars each), LinkedIn Authority Post, Newsletter Blurb, and 3 timestamped Shorts Hooks.",
+        explanation: "Grounding every format directly in the spoken transcript preserves exact numbers and insights instead of generating generic summaries.",
+    },
+    "youtube-niche-outlier-explorer": {
+        title: "Worked example: finding 3x+ outlier packaging concepts in AI & Tech",
+        input: "Niche: AI & Tech Reviews · Minimum Multiplier: 2.0x+ · Sort: Highest Outlier Multiplier.",
+        output: "Live grid of breakout uploads outperforming their host channel's median by 2.0x–6.5x with 1-click Video X-Ray, Thumbnail Critique, and Title Remix links.",
+        explanation: "Filtering by relative channel multiplier rather than raw views isolates ideas that pulled audiences far beyond a channel's usual subscriber base.",
+    },
 };

@@ -1,0 +1,310 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import {
+  FaArrowRight,
+  FaCheckCircle,
+  FaExternalLinkAlt,
+  FaEye,
+  FaFire,
+  FaLightbulb,
+  FaSearch,
+} from "react-icons/fa";
+import ToolPageLayout from "@/components/tools/ToolPageLayout";
+import { Input } from "@/components/ui/Input";
+import Button from "@/components/ui/Button";
+import PresetPills from "@/components/ui/PresetPills";
+import ErrorNotice from "@/components/ui/ErrorNotice";
+import UsageBanner from "@/components/ui/UsageBanner";
+import LimitReachedModal from "@/components/ui/LimitReachedModal";
+import { useUsage } from "@/hooks/useUsage";
+import type { KeywordSerpResult } from "@/app/api/keyword-serp/route";
+
+const SAMPLE_KEYWORDS = [
+  { id: "k1", label: "youtube automation 2027", value: "youtube automation 2027" },
+  { id: "k2", label: "best budget mic for youtube", value: "best budget mic for youtube" },
+  { id: "k3", label: "nextjs saas tutorial", value: "nextjs saas tutorial" },
+  { id: "k4", label: "davinci resolve color grading", value: "davinci resolve color grading" },
+];
+
+function formatCompact(n: number | null): string {
+  if (n === null || !Number.isFinite(n)) return "—";
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return n.toLocaleString();
+}
+
+function difficultyColor(score: number): string {
+  if (score <= 34) return "bg-emerald-50 border-emerald-200 text-emerald-800";
+  if (score <= 56) return "bg-sky-50 border-sky-200 text-sky-800";
+  if (score <= 75) return "bg-amber-50 border-amber-200 text-amber-800";
+  return "bg-rose-50 border-rose-200 text-rose-800";
+}
+
+export default function KeywordDifficultyChecker() {
+  const [keyword, setKeyword] = useState("");
+  const [activePreset, setActivePreset] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<KeywordSerpResult | null>(null);
+  const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
+
+  const handleAnalyze = async (override?: string) => {
+    const query = (override ?? keyword).trim();
+    if (query.length < 2) {
+      setError("Enter a YouTube search keyword phrase (at least 2 characters).");
+      return;
+    }
+    if (!checkLimit("youtube-keyword-difficulty-checker")) return;
+
+    setError("");
+    setLoading(true);
+    try {
+      const resp = await fetch("/api/keyword-serp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keyword: query }),
+      });
+      const data = await resp.json().catch(() => null);
+      if (!resp.ok || !data || data.error) {
+        setError(data?.error || "Could not analyze YouTube search results right now.");
+        return;
+      }
+      setResult(data as KeywordSerpResult);
+      increment("youtube-keyword-difficulty-checker");
+    } catch {
+      setError("Network error while analyzing live YouTube SERP. Please retry.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <ToolPageLayout
+      title="YouTube Keyword Difficulty & Live SERP Analyzer"
+      slug="youtube-keyword-difficulty-checker"
+      description="Inspect YouTube's live top-10 search results for any keyword. Measure difficulty score (0–100), small-channel ranking opportunity, exact-match title saturation, and median views with zero extensions."
+    >
+      <div className="space-y-6">
+        <UsageBanner toolSlug="youtube-keyword-difficulty-checker" />
+        <LimitReachedModal
+          isOpen={!!limitReachedTool}
+          onClose={closeLimitModal}
+          toolSlug={limitReachedTool}
+        />
+
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
+          <PresetPills
+            label="Analyze live sample keywords"
+            options={SAMPLE_KEYWORDS.map((k) => ({ id: k.id, label: k.label }))}
+            activeId={activePreset}
+            onSelect={(id) => {
+              const found = SAMPLE_KEYWORDS.find((k) => k.id === id);
+              if (!found) return;
+              setActivePreset(id);
+              setKeyword(found.value);
+              void handleAnalyze(found.value);
+            }}
+          />
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex-1">
+              <Input
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleAnalyze();
+                  }
+                }}
+                placeholder="e.g. best camera for youtube beginners, how to edit shorts..."
+                aria-label="YouTube search keyword to inspect"
+              />
+            </div>
+            <Button
+              type="button"
+              variant="cta"
+              onClick={() => void handleAnalyze()}
+              isLoading={loading}
+              className="shrink-0 px-7"
+            >
+              <FaSearch className="mr-2" />
+              Analyze Live SERP
+            </Button>
+          </div>
+        </div>
+
+        {error && <ErrorNotice message={error} onRetry={() => void handleAnalyze()} />}
+
+        {result && (
+          <div className="space-y-6">
+            {/* KPI Score Row */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className={`rounded-2xl p-5 border ${difficultyColor(result.difficultyScore)}`}>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider opacity-80 block">
+                  Keyword Difficulty
+                </span>
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="text-3xl font-black font-outfit">{result.difficultyScore}/100</span>
+                </div>
+                <span className="text-xs font-bold mt-1 inline-block">
+                  Verdict: {result.opportunityLabel}
+                </span>
+              </div>
+
+              <div className="rounded-2xl p-5 border border-emerald-200 bg-emerald-50/70 text-emerald-950">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 block">
+                  Small-Channel Opening
+                </span>
+                <div className="text-3xl font-black font-outfit mt-1">
+                  {result.smallChannelSharePct}%
+                </div>
+                <span className="text-xs text-emerald-800">Top-10 wins by &lt;50K channels</span>
+              </div>
+
+              <div className="rounded-2xl p-5 border border-purple-200 bg-purple-50/70 text-purple-950">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-purple-700 block">
+                  Median Top-10 Views
+                </span>
+                <div className="text-3xl font-black font-outfit mt-1">
+                  {formatCompact(result.medianTopViews)}
+                </div>
+                <span className="text-xs text-purple-800">Demand benchmark on page 1</span>
+              </div>
+
+              <div className="rounded-2xl p-5 border border-slate-200 bg-white text-slate-900">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                  Exact Title Saturation
+                </span>
+                <div className="text-3xl font-black font-outfit mt-1">
+                  {result.exactTitleMatchPct}%
+                </div>
+                <span className="text-xs text-slate-500">
+                  {result.avgAgeDays !== null
+                    ? `Avg age: ~${Math.max(1, Math.round(result.avgAgeDays / 30))} mo`
+                    : "Live YouTube SERP"}
+                </span>
+              </div>
+            </div>
+
+            {/* Strategic Playbook */}
+            <div className="rounded-3xl bg-purple-50/70 border border-purple-200 p-6 space-y-3">
+              <h2 className="text-base font-black text-purple-950 font-outfit flex items-center gap-2">
+                <FaLightbulb className="text-purple-600" />
+                How to Outrank &ldquo;{result.keyword}&rdquo;
+              </h2>
+              <ul className="space-y-2 text-sm text-slate-800">
+                {result.strategicAdvice.map((tip, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5">
+                    <FaCheckCircle className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
+                    <span>{tip}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="pt-2 flex flex-wrap gap-3 text-xs font-bold">
+                <Link
+                  href="/tools/ab-packaging-studio"
+                  className="text-purple-700 hover:underline inline-flex items-center gap-1"
+                >
+                  Generate 3 A/B Titles for this Keyword <FaArrowRight className="w-3 h-3" />
+                </Link>
+                <Link
+                  href="/tools/youtube-tag-generator"
+                  className="text-indigo-700 hover:underline inline-flex items-center gap-1"
+                >
+                  Generate Supporting SEO Tags <FaArrowRight className="w-3 h-3" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Live Top 10 SERP Breakdown */}
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-lg font-black text-slate-900 font-outfit">
+                  Live Top-10 Ranking Videos for &ldquo;{result.keyword}&rdquo;
+                </h3>
+                <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                  Source: {result.dataSource === "youtube-api" ? "YouTube Data API" : "Live Public SERP"}
+                </span>
+              </div>
+
+              <div className="divide-y divide-slate-100">
+                {result.videos.map((video) => (
+                  <div
+                    key={video.videoId}
+                    className="p-4 sm:p-5 flex flex-col sm:flex-row items-start gap-4 hover:bg-slate-50/70 transition-colors"
+                  >
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-black flex items-center justify-center">
+                        #{video.rank}
+                      </span>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={video.thumbnail}
+                        alt={video.title}
+                        className="w-36 aspect-video rounded-xl object-cover border border-slate-200 bg-slate-900"
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <a
+                        href={`https://www.youtube.com/watch?v=${video.videoId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm sm:text-base font-extrabold text-slate-900 hover:text-purple-700 leading-snug line-clamp-2 inline-flex items-center gap-1.5"
+                      >
+                        <span>{video.title}</span>
+                        <FaExternalLinkAlt className="w-3 h-3 shrink-0 opacity-50" />
+                      </a>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                        <span className="font-bold text-slate-800">{video.channelTitle}</span>
+                        <span>{formatCompact(video.views)} views</span>
+                        {video.channelSubscribers !== null && (
+                          <span>{formatCompact(video.channelSubscribers)} subs</span>
+                        )}
+                        <span>{video.publishedLabel}</span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {video.exactTitleMatch && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">
+                            Exact Title Match
+                          </span>
+                        )}
+                        {video.smallChannelWin && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 inline-flex items-center gap-1">
+                            <FaFire className="w-2.5 h-2.5" /> Small-Channel Win
+                          </span>
+                        )}
+                        {video.outlierRatio !== null && video.outlierRatio >= 2 && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
+                            {video.outlierRatio}x Sub-to-View Breakout
+                          </span>
+                        )}
+
+                        <Link
+                          href={`/watch?v=${video.videoId}`}
+                          className="ml-auto text-xs font-bold text-purple-700 hover:underline inline-flex items-center gap-1"
+                        >
+                          <FaEye className="w-3 h-3" /> Video X-Ray
+                        </Link>
+                        <Link
+                          href={`/tools/thumbnail-critique?v=${video.videoId}&title=${encodeURIComponent(video.title)}`}
+                          className="text-xs font-bold text-indigo-700 hover:underline"
+                        >
+                          Critique Thumb
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </ToolPageLayout>
+  );
+}

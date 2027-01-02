@@ -4,13 +4,17 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { useSession } from "next-auth/react";
 
 export const VIDEO_PACK_STORAGE_KEY = "yt_hub_video_pack_v1";
+export const VIDEO_PACK_PROJECTS_STORAGE_KEY = "yt_hub_video_pack_projects_v2";
 const VIDEO_PACK_CHANGE_EVENT = "yt-hub-video-pack-change";
 
 export interface VideoPack {
@@ -25,6 +29,17 @@ export interface VideoPack {
   updatedAt: string;
 }
 
+export interface VideoPackProject {
+  id: string;
+  name: string;
+  pack: VideoPack;
+}
+
+interface StoredProjectsState {
+  activeId: string;
+  projects: VideoPackProject[];
+}
+
 export const EMPTY_VIDEO_PACK: VideoPack = {
   topic: "",
   selectedTitle: "",
@@ -36,6 +51,8 @@ export const EMPTY_VIDEO_PACK: VideoPack = {
   notes: "",
   updatedAt: "",
 };
+
+const DEFAULT_PROJECT_ID = "default-pack";
 
 function sanitizeStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -64,6 +81,43 @@ function normalizeStoredPack(raw: unknown): VideoPack {
     thumbnailPrompt: typeof obj.thumbnailPrompt === "string" ? obj.thumbnailPrompt : "",
     notes: typeof obj.notes === "string" ? obj.notes : "",
     updatedAt: typeof obj.updatedAt === "string" ? obj.updatedAt : "",
+  };
+}
+
+function normalizeProjectsState(raw: unknown, legacyPack?: VideoPack): StoredProjectsState {
+  if (raw && typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    if (Array.isArray(obj.projects) && obj.projects.length > 0) {
+      const cleaned: VideoPackProject[] = obj.projects
+        .filter((p): p is Record<string, unknown> => Boolean(p) && typeof p === "object")
+        .slice(0, 15)
+        .map((p, idx) => ({
+          id: typeof p.id === "string" && p.id.trim() ? p.id.trim() : `pack-${idx + 1}`,
+          name:
+            typeof p.name === "string" && p.name.trim()
+              ? p.name.trim().slice(0, 60)
+              : `Video Project ${idx + 1}`,
+          pack: normalizeStoredPack(p.pack),
+        }));
+      if (cleaned.length > 0) {
+        const activeId =
+          typeof obj.activeId === "string" && cleaned.some((p) => p.id === obj.activeId)
+            ? obj.activeId
+            : cleaned[0].id;
+        return { activeId, projects: cleaned };
+      }
+    }
+  }
+
+  return {
+    activeId: DEFAULT_PROJECT_ID,
+    projects: [
+      {
+        id: DEFAULT_PROJECT_ID,
+        name: "Primary Video Brief",
+        pack: legacyPack || { ...EMPTY_VIDEO_PACK },
+      },
+    ],
   };
 }
 
@@ -157,12 +211,18 @@ interface SaveIdeaInput {
 
 interface VideoPackContextValue {
   pack: VideoPack;
+  projects: VideoPackProject[];
+  activeProjectId: string;
+  cloudSynced: boolean;
   isHydrated: boolean;
   isOpen: boolean;
   itemCount: number;
   openDrawer: () => void;
   closeDrawer: () => void;
   toggleDrawer: () => void;
+  createProject: (name?: string) => void;
+  switchProject: (id: string) => void;
+  deleteProject: (id: string) => void;
   updatePack: (patch: Partial<VideoPack>) => void;
   saveTitleVariant: (title: string, options?: { select?: boolean; topic?: string }) => void;
   saveTitleVariantsBatch: (titles: string[], topic?: string) => void;
@@ -179,30 +239,50 @@ interface VideoPackContextValue {
 
 const VideoPackContext = createContext<VideoPackContextValue | undefined>(undefined);
 
-let cachedRawPack: string | null | undefined;
-let cachedParsedPack: VideoPack = EMPTY_VIDEO_PACK;
+const DEFAULT_PROJECTS_STATE: StoredProjectsState = {
+  activeId: DEFAULT_PROJECT_ID,
+  projects: [
+    { id: DEFAULT_PROJECT_ID, name: "Primary Video Brief", pack: EMPTY_VIDEO_PACK },
+  ],
+};
 
-function readPackSnapshot(): VideoPack {
-  if (typeof window === "undefined") return EMPTY_VIDEO_PACK;
+let cachedRawState: string | null | undefined;
+let cachedParsedState: StoredProjectsState = DEFAULT_PROJECTS_STATE;
+
+function readProjectsSnapshot(): StoredProjectsState {
+  if (typeof window === "undefined") return DEFAULT_PROJECTS_STATE;
   try {
-    const raw = window.localStorage.getItem(VIDEO_PACK_STORAGE_KEY);
-    if (raw === cachedRawPack) return cachedParsedPack;
-    cachedRawPack = raw;
-    cachedParsedPack = raw ? normalizeStoredPack(JSON.parse(raw)) : EMPTY_VIDEO_PACK;
-    return cachedParsedPack;
+    const rawV2 = window.localStorage.getItem(VIDEO_PACK_PROJECTS_STORAGE_KEY);
+    if (rawV2 !== null) {
+      if (rawV2 === cachedRawState) return cachedParsedState;
+      cachedRawState = rawV2;
+      cachedParsedState = normalizeProjectsState(JSON.parse(rawV2));
+      return cachedParsedState;
+    }
+
+    const rawLegacy = window.localStorage.getItem(VIDEO_PACK_STORAGE_KEY);
+    if (rawLegacy === cachedRawState) return cachedParsedState;
+    cachedRawState = rawLegacy;
+    const legacyPack = rawLegacy ? normalizeStoredPack(JSON.parse(rawLegacy)) : EMPTY_VIDEO_PACK;
+    cachedParsedState = normalizeProjectsState(null, legacyPack);
+    return cachedParsedState;
   } catch {
-    return cachedParsedPack;
+    return cachedParsedState;
   }
 }
 
-function getServerPackSnapshot(): VideoPack {
-  return EMPTY_VIDEO_PACK;
+function getServerProjectsSnapshot(): StoredProjectsState {
+  return DEFAULT_PROJECTS_STATE;
 }
 
 function subscribeToPack(callback: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === VIDEO_PACK_STORAGE_KEY) {
+    if (
+      event.key === null ||
+      event.key === VIDEO_PACK_STORAGE_KEY ||
+      event.key === VIDEO_PACK_PROJECTS_STORAGE_KEY
+    ) {
       callback();
     }
   };
@@ -220,10 +300,11 @@ function subscribeNoop(): () => void {
 }
 
 export function VideoPackProvider({ children }: { children: ReactNode }) {
-  const pack = useSyncExternalStore(
+  const { status } = useSession();
+  const state = useSyncExternalStore(
     subscribeToPack,
-    readPackSnapshot,
-    getServerPackSnapshot,
+    readProjectsSnapshot,
+    getServerProjectsSnapshot,
   );
   const isHydrated = useSyncExternalStore(
     subscribeNoop,
@@ -231,26 +312,161 @@ export function VideoPackProvider({ children }: { children: ReactNode }) {
     () => false,
   );
   const [isOpen, setIsOpen] = useState(false);
+  const [cloudSynced, setCloudSynced] = useState(false);
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loadedCloudRef = useRef(false);
 
-  const persistPack = useCallback((updater: (prev: VideoPack) => VideoPack) => {
-    const prev = readPackSnapshot();
-    const next = updater(prev);
-    const stamped: VideoPack = {
-      ...next,
-      updatedAt: new Date().toISOString(),
-    };
-    const serialized = JSON.stringify(stamped);
-    cachedRawPack = serialized;
-    cachedParsedPack = stamped;
+  const activeProject = useMemo(
+    () => state.projects.find((p) => p.id === state.activeId) || state.projects[0],
+    [state],
+  );
+  const pack = activeProject?.pack || EMPTY_VIDEO_PACK;
+
+  const writeStateToLocal = useCallback((next: StoredProjectsState) => {
+    const serialized = JSON.stringify(next);
+    cachedRawState = serialized;
+    cachedParsedState = next;
+    const active = next.projects.find((p) => p.id === next.activeId) || next.projects[0];
     if (typeof window !== "undefined") {
       try {
-        window.localStorage.setItem(VIDEO_PACK_STORAGE_KEY, serialized);
+        window.localStorage.setItem(VIDEO_PACK_PROJECTS_STORAGE_KEY, serialized);
+        if (active) {
+          window.localStorage.setItem(VIDEO_PACK_STORAGE_KEY, JSON.stringify(active.pack));
+        }
       } catch {
-        // Ignore quota/storage errors
+        // ignore storage quota errors
       }
       window.dispatchEvent(new Event(VIDEO_PACK_CHANGE_EVENT));
     }
   }, []);
+
+  const scheduleCloudPush = useCallback(
+    (next: StoredProjectsState) => {
+      if (status !== "authenticated") return;
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = setTimeout(() => {
+        fetch("/api/workspace", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ videoPacks: next }),
+        })
+          .then((res) => {
+            if (res.ok) setCloudSynced(true);
+          })
+          .catch(() => {});
+      }, 900);
+    },
+    [status],
+  );
+
+  // Pull cloud video packs once on sign-in if local pack is empty or older
+  useEffect(() => {
+    if (status !== "authenticated" || loadedCloudRef.current) return;
+    loadedCloudRef.current = true;
+    let cancelled = false;
+
+    fetch("/api/workspace")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.videoPacks) return;
+        const remote = normalizeProjectsState(data.videoPacks);
+        const local = readProjectsSnapshot();
+        const localItems = local.projects.reduce(
+          (sum, p) => sum + computeVideoPackItemCount(p.pack),
+          0,
+        );
+        const remoteItems = remote.projects.reduce(
+          (sum, p) => sum + computeVideoPackItemCount(p.pack),
+          0,
+        );
+        if (remoteItems > 0 && localItems === 0) {
+          writeStateToLocal(remote);
+        }
+        setCloudSynced(true);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [status, writeStateToLocal]);
+
+  const persistState = useCallback(
+    (updater: (prev: StoredProjectsState) => StoredProjectsState) => {
+      const prev = readProjectsSnapshot();
+      const next = updater(prev);
+      writeStateToLocal(next);
+      scheduleCloudPush(next);
+    },
+    [writeStateToLocal, scheduleCloudPush],
+  );
+
+  const persistPack = useCallback(
+    (updater: (prev: VideoPack) => VideoPack) => {
+      persistState((prevState) => {
+        const nextProjects = prevState.projects.map((proj) => {
+          if (proj.id !== prevState.activeId) return proj;
+          const updated: VideoPack = {
+            ...updater(proj.pack),
+            updatedAt: new Date().toISOString(),
+          };
+          const autoName =
+            proj.name === "Primary Video Brief" && (updated.selectedTitle || updated.topic)
+              ? (updated.selectedTitle || updated.topic).slice(0, 42)
+              : proj.name;
+          return { ...proj, name: autoName, pack: updated };
+        });
+        return { ...prevState, projects: nextProjects };
+      });
+    },
+    [persistState],
+  );
+
+  const createProject = useCallback(
+    (rawName?: string) => {
+      persistState((prevState) => {
+        if (prevState.projects.length >= 15) return prevState;
+        const id = `pack-${Date.now().toString(36)}`;
+        const name =
+          rawName && rawName.trim()
+            ? rawName.trim().slice(0, 60)
+            : `Video Brief #${prevState.projects.length + 1}`;
+        return {
+          activeId: id,
+          projects: [
+            ...prevState.projects,
+            { id, name, pack: { ...EMPTY_VIDEO_PACK, updatedAt: new Date().toISOString() } },
+          ],
+        };
+      });
+    },
+    [persistState],
+  );
+
+  const switchProject = useCallback(
+    (id: string) => {
+      persistState((prevState) => {
+        if (!prevState.projects.some((p) => p.id === id)) return prevState;
+        return { ...prevState, activeId: id };
+      });
+    },
+    [persistState],
+  );
+
+  const deleteProject = useCallback(
+    (id: string) => {
+      persistState((prevState) => {
+        const remaining = prevState.projects.filter((p) => p.id !== id);
+        if (remaining.length === 0) {
+          return DEFAULT_PROJECTS_STATE;
+        }
+        const activeId =
+          prevState.activeId === id ? remaining[0].id : prevState.activeId;
+        return { activeId, projects: remaining };
+      });
+    },
+    [persistState],
+  );
 
   const updatePack = useCallback(
     (patch: Partial<VideoPack>) => {
@@ -410,8 +626,7 @@ export function VideoPackProvider({ children }: { children: ReactNode }) {
           topic: nextTopic,
           selectedTitle: prev.selectedTitle.trim() || title,
           titleVariants: variants,
-          thumbnailPrompt:
-            idea.thumbnailPrompt?.trim() || prev.thumbnailPrompt,
+          thumbnailPrompt: idea.thumbnailPrompt?.trim() || prev.thumbnailPrompt,
           notes: nextNotes,
         };
       });
@@ -420,23 +635,10 @@ export function VideoPackProvider({ children }: { children: ReactNode }) {
   );
 
   const clearPack = useCallback(() => {
-    cachedRawPack = null;
-    cachedParsedPack = EMPTY_VIDEO_PACK;
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.removeItem(VIDEO_PACK_STORAGE_KEY);
-      } catch {
-        // Ignore storage errors
-      }
-      window.dispatchEvent(new Event(VIDEO_PACK_CHANGE_EVENT));
-    }
-  }, []);
+    persistPack(() => ({ ...EMPTY_VIDEO_PACK }));
+  }, [persistPack]);
 
-  const exportBriefMarkdown = useCallback(
-    () => formatVideoPackMarkdown(pack),
-    [pack],
-  );
-
+  const exportBriefMarkdown = useCallback(() => formatVideoPackMarkdown(pack), [pack]);
   const itemCount = useMemo(() => computeVideoPackItemCount(pack), [pack]);
 
   const openDrawer = useCallback(() => setIsOpen(true), []);
@@ -446,12 +648,18 @@ export function VideoPackProvider({ children }: { children: ReactNode }) {
   const value = useMemo<VideoPackContextValue>(
     () => ({
       pack,
+      projects: state.projects,
+      activeProjectId: state.activeId,
+      cloudSynced,
       isHydrated,
       isOpen,
       itemCount,
       openDrawer,
       closeDrawer,
       toggleDrawer,
+      createProject,
+      switchProject,
+      deleteProject,
       updatePack,
       saveTitleVariant,
       saveTitleVariantsBatch,
@@ -467,12 +675,18 @@ export function VideoPackProvider({ children }: { children: ReactNode }) {
     }),
     [
       pack,
+      state.projects,
+      state.activeId,
+      cloudSynced,
       isHydrated,
       isOpen,
       itemCount,
       openDrawer,
       closeDrawer,
       toggleDrawer,
+      createProject,
+      switchProject,
+      deleteProject,
       updatePack,
       saveTitleVariant,
       saveTitleVariantsBatch,
@@ -489,9 +703,7 @@ export function VideoPackProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <VideoPackContext.Provider value={value}>
-      {children}
-    </VideoPackContext.Provider>
+    <VideoPackContext.Provider value={value}>{children}</VideoPackContext.Provider>
   );
 }
 

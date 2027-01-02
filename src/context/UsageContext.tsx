@@ -4,9 +4,13 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { useSession } from "next-auth/react";
 import {
     AI_FREE_DAILY_CREDITS,
+    AI_GUEST_DAILY_CREDITS,
+    AI_PRO_DAILY_IMAGE_LIMIT,
     fetchUserUsage,
     incrementUserUsage,
     fetchSubscriptionStatus,
+    getLocalUsage,
+    incrementLocalUsage,
     getToolLimit,
     getTotalAiCreditsUsed,
     isAiCreditTool,
@@ -24,6 +28,7 @@ interface UsageContextType {
     checkLimit: (slug: string) => boolean;
     increment: (slug: string) => Promise<void>;
     checkAndIncrement: (slug: string) => Promise<boolean>;
+    refreshUsage: () => Promise<void>;
     closeLimitModal: () => void;
     getStats: (slug: string) => {
         used: number;
@@ -47,6 +52,19 @@ interface UsageContextType {
 }
 
 const UsageContext = createContext<UsageContextType | undefined>(undefined);
+
+function syncProCookie(isPro: boolean) {
+    if (typeof document === "undefined") return;
+    try {
+        if (isPro) {
+            document.cookie = "yt_is_pro=1; path=/; max-age=86400; SameSite=Lax";
+        } else {
+            document.cookie = "yt_is_pro=; path=/; max-age=0; SameSite=Lax";
+        }
+    } catch {
+        // ignore cookie write errors
+    }
+}
 
 export function UsageProvider({ children }: { children: React.ReactNode }) {
     const { status } = useSession();
@@ -77,7 +95,22 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
         }
     }, []);
 
-    // Load authenticated member usage & subscription; guests hold zero AI credits
+    const refreshUsage = useCallback(async () => {
+        if (status !== "authenticated") {
+            setUsageMap(getLocalUsage());
+            setIsPro(false);
+            syncProCookie(false);
+            setLoading(false);
+            return;
+        }
+        const { usageData, proStatus } = await fetchServerUsage();
+        setUsageMap(usageData);
+        setIsPro(proStatus);
+        syncProCookie(proStatus);
+        setLoading(false);
+    }, [status, fetchServerUsage]);
+
+    // Load authenticated member usage & subscription; guests receive local trial tracking
     useEffect(() => {
         if (status === "loading") return;
 
@@ -86,8 +119,9 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
         if (status !== "authenticated") {
             void Promise.resolve().then(() => {
                 if (cancelled) return;
-                setUsageMap({});
+                setUsageMap(getLocalUsage());
                 setIsPro(false);
+                syncProCookie(false);
                 setLoading(false);
             });
             return () => {
@@ -99,6 +133,7 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
             if (cancelled) return;
             setUsageMap(usageData);
             setIsPro(proStatus);
+            syncProCookie(proStatus);
             setLoading(false);
         });
         return () => {
@@ -106,19 +141,24 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
         };
     }, [status, fetchServerUsage]);
 
-    // Check limit (AI tools require Sign In and share a 2-credit/24h pool for free members)
+    // Check limit: guests get 2 free browser trials / 24h; signed-in free members get 5 / 24h; Pro is unlimited
     const checkLimit = useCallback((slug: string): boolean => {
         if (!isAiCreditTool(slug)) return true;
-
-        if (status !== "authenticated") {
-            setLimitReason("auth");
-            setLimitReachedTool(slug);
-            return false;
-        }
 
         if (isPro) return true;
 
         const totalUsed = getTotalAiCreditsUsed(usageMap);
+
+        if (status !== "authenticated") {
+            const guestCap = slug === "youtube-ai-thumbnail-generator" ? 1 : AI_GUEST_DAILY_CREDITS;
+            if (totalUsed >= guestCap) {
+                setLimitReason("auth");
+                setLimitReachedTool(slug);
+                return false;
+            }
+            return true;
+        }
+
         if (totalUsed >= AI_FREE_DAILY_CREDITS) {
             setLimitReason("limit");
             setLimitReachedTool(slug);
@@ -129,11 +169,17 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
 
     // Increment usage
     const increment = useCallback(async (slug: string) => {
-        if (!isAiCreditTool(slug) || status !== "authenticated") {
+        if (!isAiCreditTool(slug)) {
             return;
         }
 
-        // Optimistic update
+        if (status !== "authenticated") {
+            incrementLocalUsage(slug);
+            setUsageMap(getLocalUsage());
+            return;
+        }
+
+        // Optimistic update (server routes also record authoritatively)
         setUsageMap(prev => ({
             ...prev,
             [slug]: (prev[slug] || 0) + 1
@@ -142,11 +188,7 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
         try {
             await incrementUserUsage(slug);
         } catch {
-            console.error("Server increment failed — reverting optimistic update");
-            setUsageMap(prev => ({
-                ...prev,
-                [slug]: Math.max(0, (prev[slug] || 1) - 1),
-            }));
+            // Keep UI aligned on next server refresh
         }
     }, [status]);
 
@@ -178,6 +220,19 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
             };
         }
 
+        if (!isAuthenticated) {
+            const guestLimit = slug === "youtube-ai-thumbnail-generator" ? 1 : AI_GUEST_DAILY_CREDITS;
+            return {
+                used: totalAiUsed,
+                limit: guestLimit,
+                remaining: Math.max(0, guestLimit - totalAiUsed),
+                isPro: false,
+                isAuthenticated: false,
+                loading,
+                isSharedAiPool: true,
+            };
+        }
+
         const limit = getToolLimit(slug, isPro);
         return {
             used: totalAiUsed,
@@ -191,8 +246,10 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
     }, [totalAiUsed, isPro, isAuthenticated, loading]);
 
     const getSummary = useCallback(() => {
-        const aiLimit = isPro ? Infinity : AI_FREE_DAILY_CREDITS;
+        const aiLimit = isPro ? Infinity : isAuthenticated ? AI_FREE_DAILY_CREDITS : AI_GUEST_DAILY_CREDITS;
         const aiRemaining = aiLimit === Infinity ? "Unlimited" : Math.max(0, aiLimit - totalAiUsed);
+        const imageUsed = usageMap["youtube-ai-thumbnail-generator"] || 0;
+        const imageLimit = isPro ? AI_PRO_DAILY_IMAGE_LIMIT : aiLimit;
 
         return {
             isPro,
@@ -200,11 +257,13 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
             aiLimit: aiLimit === Infinity ? "Unlimited" : aiLimit,
             aiUsed: totalAiUsed,
             aiRemaining,
-            imageLimit: aiLimit === Infinity ? "Unlimited" : aiLimit,
-            imageUsed: totalAiUsed,
-            imageRemaining: aiRemaining,
+            imageLimit: imageLimit === Infinity ? "Unlimited" : imageLimit,
+            imageUsed: isPro ? imageUsed : totalAiUsed,
+            imageRemaining: isPro
+                ? Math.max(0, AI_PRO_DAILY_IMAGE_LIMIT - imageUsed)
+                : aiRemaining,
         };
-    }, [totalAiUsed, isPro, isAuthenticated]);
+    }, [totalAiUsed, usageMap, isPro, isAuthenticated]);
 
     const value = useMemo(() => ({
         usageMap,
@@ -216,6 +275,7 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
         checkLimit,
         increment,
         checkAndIncrement,
+        refreshUsage,
         closeLimitModal,
         getStats,
         summary: getSummary()
@@ -229,6 +289,7 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
         checkLimit,
         increment,
         checkAndIncrement,
+        refreshUsage,
         closeLimitModal,
         getStats,
         getSummary,
@@ -247,4 +308,9 @@ export function useUsageContext() {
         throw new Error("useUsageContext must be used within a UsageProvider");
     }
     return context;
+}
+
+/** Safe optional hook for components that may render outside UsageProvider (e.g., error boundaries) */
+export function useOptionalUsageContext() {
+    return useContext(UsageContext);
 }

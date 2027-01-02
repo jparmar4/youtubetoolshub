@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Script from "next/script";
 import { isLikelyGdprTimezone } from "@/config/index-policy";
 import { isProductionAdHost } from "@/lib/adsense";
+import { useOptionalUsageContext } from "@/context/UsageContext";
 
 declare global {
   interface Window {
@@ -70,6 +71,8 @@ function denyConsent() {
  * GDPR visitors stay denied until they accept.
  */
 export default function ConsentAnalytics() {
+  const usageCtx = useOptionalUsageContext();
+  const isPro = Boolean(usageCtx?.isPro);
   const [consent, setConsent] = useState<Consent>(null);
   const [isProdHost, setIsProdHost] = useState(false);
 
@@ -154,7 +157,7 @@ export default function ConsentAnalytics() {
 
   return (
     <>
-      {isProdHost && (
+      {isProdHost && !isPro && (
         <Script
           id="google-adsense"
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1328083083403070"

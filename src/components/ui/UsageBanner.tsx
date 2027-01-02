@@ -45,14 +45,24 @@ export default function UsageBanner({ type = "both", compact = false, toolSlug }
         }
 
         if (!stats.isAuthenticated) {
+            const guestRemaining = typeof stats.remaining === "number" ? stats.remaining : 0;
+            const exhausted = guestRemaining <= 0;
             if (compact) {
                 return (
                     <Link
                         href={signInHref}
-                        className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-purple-100 text-purple-800 font-bold hover:bg-purple-200 transition-colors"
+                        className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-bold transition-colors ${
+                            exhausted
+                                ? "bg-purple-100 text-purple-800 hover:bg-purple-200"
+                                : "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
+                        }`}
                     >
-                        <FaLock className="w-3 h-3" aria-hidden="true" />
-                        <span>Sign In (2 AI Credits / 24h)</span>
+                        <FaBolt className="w-3 h-3" aria-hidden="true" />
+                        <span>
+                            {exhausted
+                                ? "Free trials used · Sign in for 5/day"
+                                : `${guestRemaining}/${stats.limit} free guest trials left`}
+                        </span>
                     </Link>
                 );
             }
@@ -61,15 +71,17 @@ export default function UsageBanner({ type = "both", compact = false, toolSlug }
                 <div className="relative rounded-xl p-4 mb-6 bg-gradient-to-r from-purple-50 via-white to-indigo-50 border border-purple-200">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                            <div className="p-2.5 rounded-xl bg-purple-100 text-purple-700 shrink-0">
-                                <FaLock className="w-4 h-4" aria-hidden="true" />
+                            <div className={`p-2.5 rounded-xl shrink-0 ${exhausted ? "bg-purple-100 text-purple-700" : "bg-emerald-100 text-emerald-700"}`}>
+                                {exhausted ? <FaLock className="w-4 h-4" aria-hidden="true" /> : <FaBolt className="w-4 h-4" aria-hidden="true" />}
                             </div>
                             <div>
                                 <p className="text-sm font-bold text-slate-900">
-                                    Sign In Required for AI Tools
+                                    {exhausted
+                                        ? "Guest AI Trials Used — Sign In Free for 5 Daily Credits"
+                                        : `Instant Browser Trial: ${guestRemaining} of ${stats.limit} Free AI Runs Ready (No Signup)`}
                                 </p>
                                 <p className="text-xs text-slate-600">
-                                    Free signed-in members get 2 shared AI prompt credits every 24 hours across all AI tools.
+                                    Try immediately without an account. Sign in free anytime for 5 daily credits + Cloud Vault, or go Pro for unlimited ad-free access.
                                 </p>
                             </div>
                         </div>
@@ -79,7 +91,7 @@ export default function UsageBanner({ type = "both", compact = false, toolSlug }
                                 className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-purple-700 text-white text-xs sm:text-sm font-bold rounded-xl transition-colors shadow-xs"
                             >
                                 <FaUser className="w-3 h-3" aria-hidden="true" />
-                                Sign In Free
+                                Sign In (+5/day)
                             </Link>
                             <Link
                                 href="/pricing"

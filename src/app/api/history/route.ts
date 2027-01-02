@@ -53,14 +53,16 @@ export async function GET() {
         }
 
         const email = session.user.email;
+        const isProServer = await hasActiveSubscription(email);
+        const itemLimit = isProServer ? 200 : 50;
 
-        // Fetch valid items for this user
+        // Fetch valid items for this user (Pro items never expire)
         const { rows } = await db.sql`
             SELECT * FROM history_items 
             WHERE user_email = ${email} 
             AND (expires_at IS NULL OR expires_at > NOW()) 
             ORDER BY created_at DESC 
-            LIMIT 50
+            LIMIT ${itemLimit}
         `;
 
         // Map to frontend format. A single malformed row must not 500 the
@@ -156,12 +158,13 @@ export async function POST(request: Request) {
             );
         }
 
-        // Determine retention server-side from DB — never trust client-supplied isPro
+        // Determine retention server-side from DB — Pro Cloud Vault never expires
         const isProServer = await hasActiveSubscription(email);
-        const retentionDays = isProServer ? 30 : 5;
-
-        const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + retentionDays);
+        let expiresAt: Date | null = null;
+        if (!isProServer) {
+            expiresAt = new Date();
+            expiresAt.setDate(expiresAt.getDate() + 14);
+        }
 
         const id = crypto.randomUUID();
 

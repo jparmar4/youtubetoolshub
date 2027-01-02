@@ -7972,7 +7972,7 @@ Two habits worth building:
 1. **Always read the graph against your own channel's history**, not against an abstract "good" number you saw in a thread. A 45-second tutorial and a 20-minute essay produce completely different curves.
 2. **Open the graph with the script or edit notes next to you.** Knowing *what was on screen* at 1:42 turns "people dropped here" into "people dropped when I finished the demo and switched to a talking-head tangent."
 
-For the full map of what else the Engagement tab is telling you, work through the [beginner's guide to YouTube analytics](/blog/youtube-analytics-guide-beginners-2026) first — retention makes much more sense once you know how it sits alongside CTR and watch time.
+For the full map of what else the Engagement tab is telling you, work through the [beginner's guide to YouTube analytics](/blog/youtube-analytics-guide-beginners-2026) first — retention makes much more sense once you know how it sits alongside CTR, watch time, and the four recommendation feeds covered in our [2027 YouTube Algorithm Explained breakdown](/blog/youtube-algorithm-explained-2027).
 
 ---
 
