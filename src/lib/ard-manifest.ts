@@ -18,14 +18,16 @@ export function buildArdAndCatalogManifest() {
         type: "application/mcp-server-card+json",
         url: `${baseUrl}/.well-known/mcp/server-card.json`,
         description:
-          `Model Context Protocol server card exposing YouTube earnings modeling across ${countryCPMData.length} countries, sponsorship rates, US state creator tax estimates, channel valuation multiples, and title/tag optimization.`,
+          `Model Context Protocol server card exposing YouTube earnings modeling across ${countryCPMData.length} countries, sponsorship rates, US creator tax deductions, channel valuation multiples, Shorts payouts, and 4K thumbnail URL resolution.`,
         capabilities: [
+          "list_youtube_tools",
           "estimate_youtube_earnings",
           "get_country_cpm_rates",
-          "calculate_sponsorship_rate",
-          "calculate_creator_tax",
+          "get_youtube_thumbnail_urls",
+          "estimate_sponsorship_rate",
           "estimate_channel_valuation",
-          "optimize_title_and_tags",
+          "estimate_shorts_earnings",
+          "calculate_youtube_tax_deductions",
         ],
         representativeQueries: [
           "How much does YouTube pay for 100,000 views in the USA?",

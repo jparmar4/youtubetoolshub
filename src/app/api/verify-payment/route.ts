@@ -31,6 +31,7 @@ type RazorpayPaymentRecord = {
   status?: string;
   currency?: string;
   amount?: number | string;
+  created_at?: number;
 };
 
 function verifyHmacSignature(payload: string, receivedSig: string, secret: string): boolean {
@@ -139,8 +140,32 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, error: "Order payment is not completed in USD" }, { status: 400 });
       }
 
-      const startDate = new Date();
+      // Prevent payment_id replay from granting infinite Pro renewals.
+      const { rows: existingRedemption } = await db.sql<{ payment_id: string }>`
+        SELECT payment_id FROM redeemed_payments WHERE payment_id = ${razorpay_payment_id} LIMIT 1
+      `;
+      if (existingRedemption.length > 0) {
+        return NextResponse.json({
+          success: true,
+          alreadyVerified: true,
+          message: "Payment already verified",
+          paymentId: razorpay_payment_id,
+          orderId: razorpay_order_id,
+        });
+      }
+
+      // Anchor subscription start strictly to Razorpay's immutable payment timestamp
+      const createdAtSec = Number(payment.created_at);
+      const startDate =
+        Number.isFinite(createdAtSec) && createdAtSec > 0
+          ? new Date(createdAtSec * 1000)
+          : new Date();
       const endDate = new Date(startDate.getTime() + usdPlan.durationDays * 24 * 60 * 60 * 1000);
+
+      await db.sql`
+        INSERT IGNORE INTO redeemed_payments (payment_id, provider, user_email, plan)
+        VALUES (${razorpay_payment_id}, 'razorpay', ${userEmail}, ${usdPlan.canonicalPlan})
+      `;
 
       await db.sql`
         INSERT INTO subscriptions (user_email, plan, status, start_date, end_date, payment_id)
@@ -151,6 +176,15 @@ export async function POST(request: Request) {
           start_date = VALUES(start_date),
           end_date = VALUES(end_date),
           payment_id = VALUES(payment_id)
+      `;
+
+      await db.sql`
+        INSERT INTO billing_profiles (user_email, provider, plan_tier, customer_id, subscription_id)
+        VALUES (${userEmail}, 'razorpay', 'pro', NULL, ${razorpay_order_id})
+        ON DUPLICATE KEY UPDATE
+          provider = 'razorpay',
+          plan_tier = 'pro',
+          subscription_id = VALUES(subscription_id)
       `;
 
       return NextResponse.json({
@@ -208,6 +242,15 @@ export async function POST(request: Request) {
         start_date = VALUES(start_date),
         end_date = VALUES(end_date),
         payment_id = VALUES(payment_id)
+    `;
+
+    await db.sql`
+      INSERT INTO billing_profiles (user_email, provider, plan_tier, customer_id, subscription_id)
+      VALUES (${userEmail}, 'razorpay', 'pro', NULL, ${razorpay_subscription_id})
+      ON DUPLICATE KEY UPDATE
+        provider = 'razorpay',
+        plan_tier = 'pro',
+        subscription_id = VALUES(subscription_id)
     `;
 
     return NextResponse.json({

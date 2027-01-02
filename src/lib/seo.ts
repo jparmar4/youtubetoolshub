@@ -575,6 +575,7 @@ export function getUsOnlyAlternates(path: string) {
 }
 
 const TIER1_ENGLISH_EARNINGS_HREFLANG: Record<string, string> = {
+  en: "/tools/youtube-earnings-calculator",
   "en-US": "/tools/youtube-earnings-calculator/usa",
   "en-GB": "/tools/youtube-earnings-calculator/uk",
   "en-CA": "/tools/youtube-earnings-calculator/canada",
@@ -609,14 +610,36 @@ const ENGLISH_EARNINGS_HREFLANG: Record<string, string> = {
     : {}),
 };
 
+const WAVE_EARNINGS_HREFLANG: Record<string, string> = {
+  es: "/es/tools/youtube-earnings-calculator",
+  pt: "/pt/tools/youtube-earnings-calculator",
+  de: "/de/tools/youtube-earnings-calculator",
+  fr: "/fr/tools/youtube-earnings-calculator",
+  hi: "/hi/tools/youtube-earnings-calculator",
+};
+
+const FULL_EARNINGS_HREFLANG: Record<string, string> = {
+  ...ENGLISH_EARNINGS_HREFLANG,
+  ...WAVE_EARNINGS_HREFLANG,
+};
+
+export function getEarningsClusterHreflangMap(): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(FULL_EARNINGS_HREFLANG).map(([lang, path]) => [
+      lang,
+      absoluteUrl(path),
+    ]),
+  );
+}
+
 const ENGLISH_EARNINGS_SLUGS = new Set(
   Object.entries(ENGLISH_EARNINGS_HREFLANG)
-    .filter(([lang]) => lang !== "x-default")
+    .filter(([lang]) => lang !== "x-default" && lang !== "en")
     .map(([, path]) => path.split("/").pop()!),
 );
 
 /**
- * Reciprocal multi-region English hreflang for localized earnings calculators.
+ * Reciprocal multi-region English + localized hreflang for earnings calculators.
  * Non-English market pages self-canonicalize cleanly without false locale claims.
  */
 export function getCountryEarningsAlternates(countrySlug?: string) {
@@ -628,12 +651,7 @@ export function getCountryEarningsAlternates(countrySlug?: string) {
   if (!countrySlug || ENGLISH_EARNINGS_SLUGS.has(countrySlug)) {
     return {
       canonical,
-      languages: Object.fromEntries(
-        Object.entries(ENGLISH_EARNINGS_HREFLANG).map(([lang, path]) => [
-          lang,
-          absoluteUrl(path),
-        ]),
-      ),
+      languages: getEarningsClusterHreflangMap(),
     };
   }
 

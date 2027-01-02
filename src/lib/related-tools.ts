@@ -3,9 +3,16 @@ import { tools, type Tool } from "@/config/tools";
 /** High-intent tool slugs to push for monetization + rankings */
 export const PRIORITY_TOOL_SLUGS = [
   "youtube-thumbnail-downloader",
+  "youtube-keyword-difficulty-checker",
   "youtube-title-generator",
   "youtube-tag-generator",
   "youtube-earnings-calculator",
+  "youtube-monetization-checker",
+  "youtube-repurposer",
+  "youtube-niche-outlier-explorer",
+  "youtube-loudness-checker",
+  "youtube-thumbnail-comparator",
+  "youtube-script-pacing-analyzer",
   "youtube-ads-cost-calculator",
   "youtube-video-summary-generator",
   "youtube-subscribe-link-generator",
@@ -25,18 +32,19 @@ export const PRIORITY_TOOL_SLUGS = [
 
 const CATEGORY_TOOL_MAP: Record<string, string[]> = {
   "YouTube SEO": [
+    "youtube-keyword-difficulty-checker",
     "youtube-title-generator",
     "youtube-tag-generator",
     "youtube-tag-extractor",
     "youtube-description-generator",
+    "youtube-script-pacing-analyzer",
+    "youtube-repurposer",
     "youtube-channel-audit",
     "youtube-embed-code-generator",
-    "youtube-llc-vs-s-corp-tax-savings-calculator",
-    "patreon-vs-youtube-memberships-vs-fourthwall-fee-calculator",
-    "youtube-shorts-music-royalty-split-calculator",
   ],
   Monetization: [
     "youtube-earnings-calculator",
+    "youtube-monetization-checker",
     "youtube-ads-cost-calculator",
     "youtube-adsense-fee-calculator",
     "youtube-sponsorship-calculator",
@@ -44,22 +52,26 @@ const CATEGORY_TOOL_MAP: Record<string, string[]> = {
     "youtube-tax-deduction-calculator",
     "youtube-llc-vs-s-corp-tax-savings-calculator",
     "youtube-engagement-rate-calculator",
-    "youtube-channel-audit",
   ],
   Thumbnails: [
     "youtube-thumbnail-downloader",
+    "youtube-thumbnail-comparator",
     "youtube-thumbnail-generator",
     "youtube-ai-thumbnail-generator",
     "youtube-ai-thumbnail-prompt",
     "youtube-thumbnail-feed-previewer",
+    "thumbnail-critique",
   ],
   Shorts: [
     "youtube-shorts-script-planner",
+    "shorts-series-planner",
     "youtube-hashtag-generator",
     "youtube-title-generator",
     "youtube-video-ideas-generator",
   ],
   Growth: [
+    "youtube-niche-outlier-explorer",
+    "channel-outlier-scanner",
     "youtube-subscribe-link-generator",
     "youtube-outlier-calculator",
     "youtube-video-ideas-generator",
@@ -68,11 +80,14 @@ const CATEGORY_TOOL_MAP: Record<string, string[]> = {
     "youtube-trend-helper",
   ],
   Equipment: [
+    "youtube-loudness-checker",
+    "youtube-script-pacing-analyzer",
     "youtube-banner-logo-maker",
     "youtube-channel-name-generator",
     "youtube-intro-script-generator",
   ],
   AI: [
+    "youtube-repurposer",
     "youtube-video-summary-generator",
     "youtube-ai-thumbnail-generator",
     "youtube-ai-thumbnail-prompt",
@@ -500,13 +515,8 @@ const CURATED_TOOL_GUIDES: Record<
   ],
   "youtube-shorts-music-royalty-split-calculator": [
     {
-      slug: "youtube-shorts-monetization-feb-2027-rule-master-guide",
-      anchorText: "YouTube Shorts Monetization 2027: Feb 1 Rolling 10M Rule & Revenue Split",
-      description: "Full breakdown of the 3-minute limit, Creator Pool, and music licensing splits.",
-    },
-    {
       slug: "youtube-shorts-monetization-2026",
-      anchorText: "YouTube Shorts Monetization & Music Royalty Split Guide (2026–2027)",
+      anchorText: "YouTube Shorts Monetization & Music Royalty Split Guide (2027)",
       description: "How 0, 1, and 2 licensed music tracks divide your Shorts Creator Pool payout.",
     },
     {
@@ -519,13 +529,13 @@ const CURATED_TOOL_GUIDES: Record<
       anchorText: "YouTube Music Copyright & Content ID Licensing Guide",
       description: "Avoid revenue claims and protect Shorts and long-form monetization.",
     },
+    {
+      slug: "shorts-vs-reels-vs-tiktok-pay",
+      anchorText: "YouTube Shorts vs. Reels vs. TikTok Pay Rates Comparison",
+      description: "Benchmark short-form platform payouts and Creator Pool math.",
+    },
   ],
   "youtube-shorts-vs-long-form-calculator": [
-    {
-      slug: "youtube-shorts-monetization-feb-2027-rule-master-guide",
-      anchorText: "YouTube Shorts Monetization 2027: Feb 1 Rolling 10M Rule & 3-Min Limit",
-      description: "Decide whether Shorts or 8+ min mid-roll videos deliver better ROI in 2027.",
-    },
     {
       slug: "youtube-monetization-2027-changes-rpm-guide",
       anchorText: "YouTube Monetization Changes Entering 2027: RPM & Format Strategy",
@@ -540,6 +550,11 @@ const CURATED_TOOL_GUIDES: Record<
       slug: "shorts-vs-reels-vs-tiktok-pay",
       anchorText: "YouTube Shorts vs. Reels vs. TikTok Pay Rates Comparison",
       description: "Benchmark short-form platform RPMs before allocating editing hours.",
+    },
+    {
+      slug: "how-much-youtube-pays-per-1000-views-2026",
+      anchorText: "How Much YouTube Pays Per 1,000 Views (Long-Form vs. Shorts)",
+      description: "Real creator payout comparisons across regions and niches.",
     },
   ],
   "youtube-adsense-fee-calculator": [

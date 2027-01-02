@@ -907,9 +907,9 @@ export function buildStateCreatorTaxMetadata(state: UsStateCreatorTax): {
   title: string;
   description: string;
 } {
-  const full = `${state.stateName} YouTube Creator Tax & S-Corp Calculator (2026–27)`;
-  const medium = `${state.stateName} YouTube Tax & S-Corp Calculator (2026–27)`;
-  const compact = `${state.stateName} YouTube Tax Calculator (2026–27)`;
+  const full = `${state.stateName} YouTube Creator Tax & S-Corp Calculator (${IRS_2027_CONSTANTS.taxYear})`;
+  const medium = `${state.stateName} YouTube Tax & S-Corp Calculator (${IRS_2027_CONSTANTS.taxYear})`;
+  const compact = `${state.stateName} YouTube Tax Calculator (${IRS_2027_CONSTANTS.taxYear})`;
   const title =
     full.length <= 62
       ? full
@@ -920,6 +920,6 @@ export function buildStateCreatorTaxMetadata(state: UsStateCreatorTax): {
     state.topIncomeTaxRate === 0
       ? "0% state tax"
       : `${state.topIncomeTaxRate}% top tax`;
-  const description = `Model ${state.stateName} (${state.stateCode}) YouTube creator taxes (2026–27): ${taxTag}, 15.3% SE tax ($184,500 cap), $${state.llcFilingFee} LLC fee & S-Corp savings.`;
+  const description = `Model ${state.stateName} (${state.stateCode}) YouTube creator taxes (${IRS_2027_CONSTANTS.taxYear}): ${taxTag}, 15.3% SE tax ($${IRS_2027_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} cap), $${state.llcFilingFee} LLC fee & S-Corp savings.`;
   return { title, description };
 }

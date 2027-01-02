@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { enforceRateLimit, getRequestIp } from "@/lib/rate-limit";
 import { verifyOrigin } from "@/lib/verifyOrigin";
-import { fetchChannelRssFeed } from "@/lib/youtubeApiClient";
+import { fetchChannelRssFeed, fetchYouTubeApiWithRotation } from "@/lib/youtubeApiClient";
 
 export interface NicheOutlierVideo {
   videoId: string;
@@ -12,6 +12,7 @@ export interface NicheOutlierVideo {
   thumbnail: string;
   views: number;
   channelMedianViews: number;
+  channelSubscribers?: number | null;
   outlierRatio: number;
   publishedAt: string;
   url: string;
@@ -123,9 +124,156 @@ export async function GET(request: Request) {
     const nicheParam = (searchParams.get("niche") || "ai-tech").trim().toLowerCase();
     const minRatio = Math.max(1.0, Math.min(10, Number(searchParams.get("minRatio") || 1.3)));
     const excludeShorts = searchParams.get("excludeShorts") !== "false";
+    const searchQuery = (searchParams.get("q") || "").trim().slice(0, 100);
+    const maxSubs = Math.max(0, Number(searchParams.get("maxSubs") || 0));
+    const daysWindow = Math.max(0, Math.min(365, Number(searchParams.get("days") || 0)));
 
     const niche =
       NICHE_DIRECTORY.find((item) => item.id === nicheParam) || NICHE_DIRECTORY[0];
+
+    // Live Searchable Small-Channel Outlier Mode (when ?q= is provided)
+    if (searchQuery) {
+      const publishedAfter =
+        daysWindow > 0
+          ? new Date(Date.now() - daysWindow * 24 * 60 * 60 * 1000).toISOString()
+          : undefined;
+      const searchQs = new URLSearchParams({
+        part: "id",
+        type: "video",
+        q: searchQuery,
+        order: "viewCount",
+        maxResults: "18",
+      });
+      if (publishedAfter) searchQs.set("publishedAfter", publishedAfter);
+
+      const searchRes = await fetchYouTubeApiWithRotation<{
+        items?: Array<{ id?: { videoId?: string } }>;
+      }>(`search?${searchQs.toString()}`, { revalidate: 3600 });
+
+      const videoIds = (searchRes.ok ? searchRes.data.items || [] : [])
+        .map((it) => it.id?.videoId)
+        .filter((id): id is string => Boolean(id));
+
+      if (videoIds.length > 0) {
+        const videoQs = new URLSearchParams({
+          part: "snippet,statistics,contentDetails",
+          id: videoIds.join(","),
+        });
+        const videoRes = await fetchYouTubeApiWithRotation<{
+          items?: Array<{
+            id: string;
+            snippet?: {
+              title?: string;
+              channelId?: string;
+              channelTitle?: string;
+              publishedAt?: string;
+              thumbnails?: { high?: { url?: string }; medium?: { url?: string } };
+            };
+            statistics?: { viewCount?: string };
+            contentDetails?: { duration?: string };
+          }>;
+        }>(`videos?${videoQs.toString()}`, { revalidate: 3600 });
+
+        const videoItems = videoRes.ok ? videoRes.data.items || [] : [];
+        const uniqueChannelIds = Array.from(
+          new Set(
+            videoItems
+              .map((v) => v.snippet?.channelId)
+              .filter((id): id is string => Boolean(id)),
+          ),
+        );
+
+        const subsMap = new Map<string, number>();
+        if (uniqueChannelIds.length > 0) {
+          const chQs = new URLSearchParams({
+            part: "statistics",
+            id: uniqueChannelIds.join(","),
+          });
+          const chRes = await fetchYouTubeApiWithRotation<{
+            items?: Array<{ id: string; statistics?: { subscriberCount?: string } }>;
+          }>(`channels?${chQs.toString()}`, { revalidate: 21600 });
+          for (const ch of chRes.ok ? chRes.data.items || [] : []) {
+            const subCount = Number(ch.statistics?.subscriberCount || 0);
+            if (Number.isFinite(subCount) && subCount > 0) {
+              subsMap.set(ch.id, subCount);
+            }
+          }
+        }
+
+        const isShortDuration = (iso?: string) => {
+          if (!iso) return false;
+          const m = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+          if (!m) return false;
+          const totalSec =
+            Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0);
+          return totalSec > 0 && totalSec <= 61;
+        };
+
+        const searchOutliers: NicheOutlierVideo[] = [];
+        for (const v of videoItems) {
+          if (excludeShorts && isShortDuration(v.contentDetails?.duration)) continue;
+          const views = Number(v.statistics?.viewCount || 0);
+          const chId = v.snippet?.channelId || "";
+          const subs = subsMap.get(chId) ?? null;
+          if (maxSubs > 0 && subs !== null && subs > maxSubs) continue;
+          if (views <= 0) continue;
+          // Breakout ratio for topic search: Views / max(Subs, 500)
+          const baseline = subs && subs > 0 ? Math.max(subs, 500) : Math.max(1000, Math.round(views / 2));
+          const ratio = Number((views / baseline).toFixed(2));
+          if (ratio < minRatio) continue;
+          searchOutliers.push({
+            videoId: v.id,
+            title: v.snippet?.title || "Untitled Video",
+            channelTitle: v.snippet?.channelTitle || "YouTube Creator",
+            channelId: chId,
+            nicheId: "search",
+            thumbnail:
+              v.snippet?.thumbnails?.high?.url ||
+              v.snippet?.thumbnails?.medium?.url ||
+              `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
+            views,
+            channelMedianViews: baseline,
+            channelSubscribers: subs,
+            outlierRatio: ratio,
+            publishedAt: v.snippet?.publishedAt || new Date().toISOString(),
+            url: `https://www.youtube.com/watch?v=${v.id}`,
+          });
+        }
+
+        searchOutliers.sort((a, b) => b.outlierRatio - a.outlierRatio);
+
+        return NextResponse.json(
+          {
+            mode: "search",
+            query: searchQuery,
+            niche: {
+              id: "search",
+              label: `Search: "${searchQuery}"`,
+              description:
+                maxSubs > 0
+                  ? `Small-channel breakout videos (<${maxSubs.toLocaleString()} subs) outperforming subscriber size.`
+                  : `Live topic breakout videos ranked by Views-to-Subscribers multiplier.`,
+            },
+            niches: NICHE_DIRECTORY.map((n) => ({
+              id: n.id,
+              label: n.label,
+              description: n.description,
+              channelCount: n.channels.length,
+            })),
+            channelsScanned: uniqueChannelIds.length,
+            totalOutliers: searchOutliers.length,
+            videos: searchOutliers.slice(0, 36),
+          },
+          {
+            headers: {
+              "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=7200",
+            },
+          },
+        );
+      }
+    }
+
+    const cutoffMs = daysWindow > 0 ? Date.now() - daysWindow * 24 * 60 * 60 * 1000 : 0;
 
     const feeds = await Promise.all(
       niche.channels.map(async (ch) => {
@@ -149,6 +297,7 @@ export async function GET(request: Request) {
 
       for (const entry of effectivePool) {
         if (entry.views <= 0) continue;
+        if (cutoffMs > 0 && Date.parse(entry.publishedAt) < cutoffMs) continue;
         const ratio = Number((entry.views / med).toFixed(2));
         if (ratio >= minRatio) {
           outliers.push({

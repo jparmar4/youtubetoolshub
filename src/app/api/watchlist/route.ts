@@ -179,12 +179,27 @@ export async function POST(request: Request) {
       );
     }
 
+    const scanned = await scanPublicChannelSnapshot(query);
+    if (!scanned) {
+      return NextResponse.json(
+        { error: "Could not resolve that YouTube channel. Double-check the @handle or UC ID." },
+        { status: 404 },
+      );
+    }
+
     const isPro = await hasActiveSubscription(email);
     const limit = isPro ? PRO_WATCHLIST_LIMIT : FREE_WATCHLIST_LIMIT;
-    const { rows: existing } = await db.sql<{ cnt: number }>`
-      SELECT COUNT(*) as cnt FROM tracked_channels WHERE user_email = ${email}
-    `;
-    if (Number(existing[0]?.cnt || 0) >= limit) {
+    const [{ rows: existingCount }, { rows: alreadyTracked }] = await Promise.all([
+      db.sql<{ cnt: number }>`
+        SELECT COUNT(*) as cnt FROM tracked_channels WHERE user_email = ${email}
+      `,
+      db.sql<{ id: string }>`
+        SELECT id FROM tracked_channels WHERE user_email = ${email} AND channel_id = ${scanned.channelId} LIMIT 1
+      `,
+    ]);
+
+    const existingRowId = alreadyTracked[0]?.id || null;
+    if (!existingRowId && Number(existingCount[0]?.cnt || 0) >= limit) {
       return NextResponse.json(
         {
           error: isPro
@@ -195,15 +210,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const scanned = await scanPublicChannelSnapshot(query);
-    if (!scanned) {
-      return NextResponse.json(
-        { error: "Could not resolve that YouTube channel. Double-check the @handle or UC ID." },
-        { status: 404 },
-      );
-    }
-
-    const id = crypto.randomUUID();
+    const id = existingRowId || crypto.randomUUID();
     const initialAlert =
       scanned.topOutlierRatio >= 2.2
         ? `Breakout detected: ${scanned.topOutlierRatio}x outlier in recent uploads`
@@ -345,10 +352,19 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Missing id parameter" }, { status: 400 });
     }
 
-    await db.sql`
-      DELETE FROM tracked_channels
-      WHERE id = ${id} AND user_email = ${email}
+    // Verify ownership before removing channel and its snapshots
+    const { rows: owned } = await db.sql<{ id: string }>`
+      SELECT id FROM tracked_channels WHERE id = ${id} AND user_email = ${email} LIMIT 1
     `;
+    if (owned.length > 0) {
+      await db.sql`
+        DELETE FROM channel_snapshots WHERE tracked_channel_id = ${id}
+      `.catch(() => {});
+      await db.sql`
+        DELETE FROM tracked_channels
+        WHERE id = ${id} AND user_email = ${email}
+      `;
+    }
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Watchlist DELETE error:", error);

@@ -31,9 +31,9 @@ Request clean Markdown for any public tool, guide, country calculator, state tax
 Available MCP tools:
 - `list_youtube_tools`: Browse or keyword-search all registered tools.
 - `estimate_youtube_earnings`: Calculate directional monthly/yearly AdSense revenue across 52 countries.
-- `get_country_cpm_rates`: Inspect 2026 CPM and RPM planning ranges by country.
-- `calculate_sponsorship_rate`: Estimate creator sponsorship rates by views, niche, and placement.
-- `calculate_creator_tax`: Estimate Federal SE tax, state tax, and S-Corp breakeven savings across US states.
+- `get_country_cpm_rates`: Inspect 2027 CPM and RPM planning ranges by country.
+- `get_youtube_thumbnail_urls`: Resolve direct 4K/HD/SD thumbnail URLs for any YouTube video ID or URL.
+- `estimate_sponsorship_rate`: Estimate creator sponsorship rates by views, niche, and placement.
 - `estimate_channel_valuation`: Model channel acquisition multiples.
 - `estimate_shorts_earnings`: Estimate Shorts revenue pool ranges.
-- `optimize_title_and_tags`: Generate candidate YouTube titles and SEO tags.
+- `calculate_youtube_tax_deductions`: Estimate Federal SE tax, state tax, and creator deductions.

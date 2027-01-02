@@ -41,14 +41,14 @@ const WORKFLOWS_BY_CATEGORY: Record<ToolCategoryId, WorkflowStep[]> = {
     {
       slug: "youtube-ai-thumbnail-generator",
       step: "2",
-      label: "Generate Thumbnail Concepts",
+      label: "Generate + Canvas Overlay",
       href: "/tools/youtube-ai-thumbnail-generator",
     },
     {
-      slug: "youtube-thumbnail-feed-previewer",
+      slug: "youtube-thumbnail-comparator",
       step: "3",
-      label: "Preview Mobile & Dark Feed",
-      href: "/tools/youtube-thumbnail-feed-previewer",
+      label: "Blind A/B Feed Glance Test",
+      href: "/tools/youtube-thumbnail-comparator",
     },
     {
       slug: "thumbnail-critique",
@@ -59,10 +59,10 @@ const WORKFLOWS_BY_CATEGORY: Record<ToolCategoryId, WorkflowStep[]> = {
   ],
   "seo-metadata": [
     {
-      slug: "youtube-tag-extractor",
+      slug: "youtube-keyword-difficulty-checker",
       step: "1",
-      label: "Extract Top Competitor Tags",
-      href: "/tools/youtube-tag-extractor",
+      label: "Check Live SERP Difficulty",
+      href: "/tools/youtube-keyword-difficulty-checker",
     },
     {
       slug: "youtube-tag-generator",
@@ -77,36 +77,36 @@ const WORKFLOWS_BY_CATEGORY: Record<ToolCategoryId, WorkflowStep[]> = {
       href: "/tools/youtube-title-generator",
     },
     {
-      slug: "youtube-title-ab-tester",
+      slug: "youtube-script-pacing-analyzer",
       step: "4",
-      label: "Simulate A/B Title Winners",
-      href: "/tools/youtube-title-ab-tester",
+      label: "Audit Script Retention Pacing",
+      href: "/tools/youtube-script-pacing-analyzer",
     },
   ],
   "channel-growth": [
     {
-      slug: "channel-outlier-scanner",
+      slug: "youtube-niche-outlier-explorer",
       step: "1",
+      label: "Explore Niche Viral Outliers",
+      href: "/tools/youtube-niche-outlier-explorer",
+    },
+    {
+      slug: "channel-outlier-scanner",
+      step: "2",
       label: "Scan @Handle Viral Outliers",
       href: "/tools/channel-outlier-scanner",
     },
     {
       slug: "hook-auditor",
-      step: "2",
+      step: "3",
       label: "Audit 30s Opening Hook",
       href: "/tools/hook-auditor",
     },
     {
       slug: "shorts-series-planner",
-      step: "3",
+      step: "4",
       label: "Plan Shorts Watch Series",
       href: "/tools/shorts-series-planner",
-    },
-    {
-      slug: "youtube-channel-audit",
-      step: "4",
-      label: "Score Channel Workflow",
-      href: "/tools/youtube-channel-audit",
     },
   ],
   "analytics-earnings": [
@@ -117,16 +117,16 @@ const WORKFLOWS_BY_CATEGORY: Record<ToolCategoryId, WorkflowStep[]> = {
       href: "/tools/youtube-earnings-calculator",
     },
     {
-      slug: "youtube-llc-vs-s-corp-tax-savings-calculator",
+      slug: "youtube-monetization-checker",
       step: "2",
-      label: "Compare LLC vs. S-Corp Tax",
-      href: "/tools/youtube-llc-vs-s-corp-tax-savings-calculator",
+      label: "Check YPP Monetization Signals",
+      href: "/tools/youtube-monetization-checker",
     },
     {
-      slug: "youtube-tax-deduction-calculator",
+      slug: "youtube-llc-vs-s-corp-tax-savings-calculator",
       step: "3",
-      label: "Plan Studio Write-Offs",
-      href: "/tools/youtube-tax-deduction-calculator",
+      label: "Compare LLC vs. S-Corp Tax",
+      href: "/tools/youtube-llc-vs-s-corp-tax-savings-calculator",
     },
     {
       slug: "youtube-sponsorship-calculator",
@@ -143,22 +143,22 @@ const WORKFLOWS_BY_CATEGORY: Record<ToolCategoryId, WorkflowStep[]> = {
       href: "/tools/youtube-transcript-downloader",
     },
     {
-      slug: "youtube-video-summary-generator",
+      slug: "youtube-repurposer",
       step: "2",
-      label: "Summarize Into Notes & Shorts",
-      href: "/tools/youtube-video-summary-generator",
-    },
-    {
-      slug: "youtube-timestamp-generator",
-      step: "3",
-      label: "Build Google Key Chapters",
-      href: "/tools/youtube-timestamp-generator",
+      label: "Repurpose Across 5 Platforms",
+      href: "/tools/youtube-repurposer",
     },
     {
       slug: "youtube-loudness-checker",
-      step: "4",
-      label: "Verify -14 LUFS Audio",
+      step: "3",
+      label: "Master to -14 LUFS WAV",
       href: "/tools/youtube-loudness-checker",
+    },
+    {
+      slug: "youtube-timestamp-generator",
+      step: "4",
+      label: "Build Google Key Chapters",
+      href: "/tools/youtube-timestamp-generator",
     },
   ],
 };

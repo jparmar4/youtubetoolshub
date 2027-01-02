@@ -104,7 +104,10 @@ export default function ContactForm() {
                             <button
                                 key={i}
                                 type="button"
-                                onClick={() => setSelectedReason(reason.title)}
+                                onClick={() => {
+                                    setSelectedReason(reason.title);
+                                    setSubject(reason.title);
+                                }}
                                 className={`text-left p-6 rounded-2xl border-2 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 cursor-pointer ${selectedReason === reason.title
                                     ? "border-purple-500 bg-purple-50 shadow-purple-200"
                                     : "border-slate-200/80 bg-white hover:border-purple-200 hover:shadow-purple-100"
@@ -261,7 +264,7 @@ export default function ContactForm() {
                                             <Input
                                                 label="Subject"
                                                 placeholder={selectedReason || "How can we help?"}
-                                                value={subject || selectedReason}
+                                                value={subject}
                                                 onChange={(e) => setSubject(e.target.value)}
                                                 required
                                                 disabled={isLoading}

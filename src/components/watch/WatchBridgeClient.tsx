@@ -30,6 +30,7 @@ import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
 import YouTubeApiAttribution from "@/components/ui/YouTubeApiAttribution";
+import WatchBookmarkletCard from "@/components/watch/WatchBookmarkletCard";
 import type { VideoXRayResponse } from "@/app/api/video-xray/route";
 
 interface TranscriptLine {
@@ -587,6 +588,9 @@ export default function WatchBridgeClient({
         </div>
       </div>
 
+      {/* 1-Drag Zero-Extension Bookmarklet */}
+      <WatchBookmarkletCard />
+
       {/* Live X-Ray Workspace */}
       {activeVideoId && (
         <div className="space-y-6">
@@ -1058,14 +1062,55 @@ export default function WatchBridgeClient({
                         </p>
                       </div>
                       {xray.comments.questions.length > 0 && (
-                        <CopyButton
-                          variant="button"
-                          text={xray.comments.questions
-                            .map((q, i) => `${i + 1}. [${q.intent}] (${q.likes} likes) ${q.text}`)
-                            .join("\n")}
-                          label="Copy All Questions"
-                          className="px-3.5 py-2 text-xs font-bold !bg-purple-600 !border-purple-600 !text-white hover:!bg-purple-700"
-                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const topQs = xray.comments.questions.slice(0, 4);
+                              const themes = xray.comments.topThemes.slice(0, 4).map((t) => t.topic);
+                              const beatSheet = [
+                                `[0:00–0:20 CLICK-PROMISE HOOK]`,
+                                `Everyone who watched "${xray.video.title}" walked away with the exact same unanswered question: ${topQs[0]?.text || "how does this actually work in practice?"} [B-ROLL: Highlight top viewer comment on screen]`,
+                                ``,
+                                `[0:20–0:45 CURIOSITY STAKES]`,
+                                `Instead of repeating surface-level advice, we are breaking down the ${topQs.length} biggest gaps viewers kept asking about${themes.length ? ` (${themes.join(", ")})` : ""} — starting with the trap that costs creators the most time.`,
+                                ``,
+                                ...topQs.flatMap((q, i) => [
+                                  `[LOOP ${i + 1}: ANSWERING VIEWER QUESTION — ${q.intent.toUpperCase()}]`,
+                                  `Viewer asked: "${q.text.replace(/\s+/g, " ").trim()}" [GRAPHIC: Question Card]`,
+                                  `Direct answer: Show the concrete step-by-step demonstration, real numbers, and the exact before/after result before transitioning to the next mistake.`,
+                                  ``,
+                                ]),
+                                `[MID-ROLL RE-ENGAGEMENT & BRIDGE]`,
+                                `Now that solves the immediate setup — but what happens once you scale this up? Watch closely because this next step is where 80% of people get stuck. [CUT: Tight Punch-In]`,
+                                ``,
+                                `[FINAL PAYOFF & NEXT-VIDEO BRIDGE]`,
+                                `Recap the single highest-leverage takeaway in one crisp sentence, then point viewers straight to the next related tutorial so they keep watching your channel.`,
+                              ].join("\n");
+                              try {
+                                sessionStorage.setItem("yth_draft_script_handoff", beatSheet);
+                                sessionStorage.setItem(
+                                  "yth_draft_script_title",
+                                  `Script Beat Sheet — ${xray.video.title}`,
+                                );
+                              } catch {
+                                /* ignore */
+                              }
+                              router.push("/tools/youtube-script-pacing-analyzer?from=xray");
+                            }}
+                            className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors"
+                          >
+                            <FaMicrophone className="w-3 h-3" /> Draft Script Beat Sheet →
+                          </button>
+                          <CopyButton
+                            variant="button"
+                            text={xray.comments.questions
+                              .map((q, i) => `${i + 1}. [${q.intent}] (${q.likes} likes) ${q.text}`)
+                              .join("\n")}
+                            label="Copy All Questions"
+                            className="px-3.5 py-2 text-xs font-bold !bg-purple-600 !border-purple-600 !text-white hover:!bg-purple-700"
+                          />
+                        </div>
                       )}
                     </div>
 

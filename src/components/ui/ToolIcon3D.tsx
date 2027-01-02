@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
-import { renderToolIcon } from "@/components/ui/tool-icons";
 
 export type ToolIconSize = "sm" | "md" | "lg" | "xl";
 
@@ -12,24 +11,15 @@ interface ToolIcon3DProps {
   size?: ToolIconSize;
   badge?: string;
   alt?: string;
+  priority?: boolean;
   className?: string;
 }
 
-function formatToolAltLabel(slug: string): string {
+function DefaultSparkFallback() {
   return (
-    slug
-      .split("-")
-      .filter(Boolean)
-      .map((word) => {
-        if (word === "youtube") return "YouTube";
-        if (word === "ai") return "AI";
-        if (word === "seo") return "SEO";
-        if (word === "ab") return "A/B";
-        if (word === "id") return "ID";
-        if (word === "llc") return "LLC";
-        return word.charAt(0).toUpperCase() + word.slice(1);
-      })
-      .join(" ") + " 3D icon"
+    <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M12 3l2.6 5.4L20 11l-5.4 2.6L12 19l-2.6-5.4L4 11l5.4-2.6L12 3z" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -157,12 +147,11 @@ function resolveToolTheme(
 
 export default function ToolIcon3D({
   icon,
-  iconKey,
   slug,
   category,
   size = "md",
   badge,
-  alt,
+  priority = false,
   className = "",
 }: ToolIcon3DProps) {
   const cleanSlug = normalizeSlug(slug);
@@ -177,16 +166,17 @@ export default function ToolIcon3D({
         {has3DArtwork && cleanSlug ? (
           <Image
             src={`/images/tools/${cleanSlug}.webp`}
-            alt={alt || formatToolAltLabel(cleanSlug)}
+            alt=""
             width={px * 2}
             height={px * 2}
             unoptimized
-            loading="eager"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
             className="ti-img"
             aria-hidden="true"
           />
         ) : (
-          <div className="ti-ico">{icon ?? renderToolIcon(iconKey ?? cleanSlug)}</div>
+          <div className="ti-ico">{icon ?? <DefaultSparkFallback />}</div>
         )}
       </div>
       {finalBadge && size !== "sm" && <span className="ti-badge">{finalBadge}</span>}

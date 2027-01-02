@@ -90,7 +90,10 @@ function denyConsent() {
 export default function ConsentAnalytics() {
   const pathname = usePathname();
   const usageCtx = useOptionalUsageContext();
-  const isPro = Boolean(usageCtx?.isPro);
+  const hasProCookie =
+    typeof document !== "undefined" && document.cookie.includes("yt_is_pro=1");
+  const isPro = Boolean(usageCtx?.isPro) || hasProCookie;
+  const usageStillLoading = Boolean(usageCtx?.loading) && hasProCookie;
   const suppressAdsOnRoute = isAdFreeRoute(pathname);
   const [consent, setConsent] = useState<Consent>(null);
   const [isProdHost, setIsProdHost] = useState(false);
@@ -176,7 +179,7 @@ export default function ConsentAnalytics() {
 
   return (
     <>
-      {isProdHost && !isPro && !suppressAdsOnRoute && (
+      {isProdHost && !isPro && !usageStillLoading && !suppressAdsOnRoute && (
         <Script
           id="google-adsense"
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1328083083403070"

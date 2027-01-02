@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   // Repeating it here rendered "… | YouTube Tools Hub | YouTube Tools Hub".
   title: "Contact Support - 24/7 Creator Assistance",
   description:
-    "Need help? Contact the YouTube Tools Hub support team. We're here 24/7 to assist with tool usage, billing, partnerships, or feature requests. Email us at support@youtubetoolshub.com.",
+    "Contact YouTube Tools Hub for tool support, billing help, partnerships, or feature requests. Email support@youtubetoolshub.com anytime.",
   keywords: [
     "contact youtube tools hub",
     "youtube tools hub support",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import GoogleAd from "./GoogleAd";
 import { IN_FEED_LAYOUT_KEY } from "@/lib/adsense";
@@ -77,7 +78,9 @@ export default function AdSlot({
     const containerRef = useRef<HTMLDivElement>(null);
     const pathname = usePathname();
     const usageCtx = useOptionalUsageContext();
-    const isPro = Boolean(usageCtx?.isPro);
+    const hasProCookie =
+        typeof document !== "undefined" && document.cookie.includes("yt_is_pro=1");
+    const isPro = Boolean(usageCtx?.isPro) || hasProCookie;
     const isExcludedRoute = Boolean(
         pathname &&
             AD_FREE_ROUTES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)),
@@ -149,32 +152,43 @@ export default function AdSlot({
 
     if (isPro || isExcludedRoute || collapseBelowFold) return null;
 
+    // Never collapse above-the-fold slots to h-0 (prevents 100-280px upward CLS jump).
+    // When unfilled above the fold, keep reserved height with a compact house link.
     return (
         <div
             ref={containerRef}
-            className={
-                unfilled
-                    ? "h-0 min-h-0 my-0 py-0 px-0 border-0 shadow-none overflow-hidden opacity-0 pointer-events-none"
-                    : `${PRESET_CHROME[preset]} ${className}`
-            }
+            className={`${PRESET_CHROME[preset]} ${className}`}
             data-ad-slot-container={preset}
             data-unfilled={unfilled ? "true" : undefined}
-            aria-hidden={unfilled ? true : undefined}
         >
-            {!unfilled && label && preset !== "bare" && (
-                <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600 select-none">
-                    {label}
-                </p>
-            )}
-            {!unfilled && (
-                <GoogleAd
-                    slot={slot}
-                    format={format ?? defaults.format}
-                    layout={layout ?? defaults.layout}
-                    layoutKey={layoutKey ?? defaults.layoutKey}
-                    responsive={responsive}
-                    lazy={effectiveLazy}
-                />
+            {unfilled ? (
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-center px-3 py-2">
+                    <span className="text-xs font-semibold text-slate-600">
+                        Want an ad-free studio with unlimited AI tools &amp; 15 HD thumbnails/day?
+                    </span>
+                    <Link
+                        href="/pricing"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition-colors whitespace-nowrap"
+                    >
+                        Go Pro · $6/mo →
+                    </Link>
+                </div>
+            ) : (
+                <>
+                    {label && preset !== "bare" && (
+                        <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600 select-none">
+                            {label}
+                        </p>
+                    )}
+                    <GoogleAd
+                        slot={slot}
+                        format={format ?? defaults.format}
+                        layout={layout ?? defaults.layout}
+                        layoutKey={layoutKey ?? defaults.layoutKey}
+                        responsive={responsive}
+                        lazy={effectiveLazy}
+                    />
+                </>
             )}
         </div>
     );

@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { MoneyShareImage, OG_SIZE } from "@/lib/og-money";
 
 export const alt =
-  "YouTube Earnings Calculator 2026 — Free RPM & CPM estimator";
+  "YouTube Earnings Calculator 2027 — Free RPM & CPM estimator";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
@@ -12,7 +12,7 @@ export default function OpenGraphImage() {
       <MoneyShareImage
         format="og"
         accent="emerald"
-        eyebrow="Free tool · 2026"
+        eyebrow="Free tool · 2027"
         title="YouTube Earnings Calculator"
         subtitle="Estimate AdSense revenue from views & RPM. Country CPM context for 50+ markets."
         bullets={[

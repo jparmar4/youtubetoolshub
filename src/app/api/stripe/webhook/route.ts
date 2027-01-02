@@ -93,6 +93,10 @@ export async function POST(request: Request) {
     const obj = event.data?.object || {};
 
     if (event.type === "checkout.session.completed") {
+      const paymentStatus = String(obj.payment_status || "").toLowerCase();
+      if (paymentStatus !== "paid" && paymentStatus !== "no_payment_required") {
+        return NextResponse.json({ received: true, skipped: "unpaid_checkout_session" });
+      }
       const metadata = (obj.metadata as Record<string, string>) || {};
       const email =
         metadata.user_email ||
@@ -113,6 +117,47 @@ export async function POST(request: Request) {
           subscriptionId: typeof obj.subscription === "string" ? obj.subscription : null,
         });
       }
+    } else if (event.type === "invoice.paid") {
+      const customerId = typeof obj.customer === "string" ? obj.customer : null;
+      const lines = (obj.lines as { data?: Array<{ period?: { end?: number }; price?: { recurring?: { interval?: string } } }> } | undefined)?.data;
+      const periodEndSec = Number(lines?.[0]?.period?.end || 0);
+      const interval = lines?.[0]?.price?.recurring?.interval;
+      let email = typeof obj.customer_email === "string" ? obj.customer_email : "";
+      if (!email && customerId) {
+        const { rows } = await db.sql<{ user_email: string }>`
+          SELECT user_email FROM billing_profiles WHERE customer_id = ${customerId} LIMIT 1
+        `;
+        email = rows[0]?.user_email || "";
+      }
+      if (email && Number.isFinite(periodEndSec) && periodEndSec > 0) {
+        const plan = interval === "year" ? "pro-yearly" : "pro-monthly";
+        await upsertStripeSubscription({
+          email,
+          plan,
+          status: "active",
+          endDate: new Date(periodEndSec * 1000),
+          paymentId: String(obj.id || "stripe_invoice"),
+          customerId,
+          subscriptionId: typeof obj.subscription === "string" ? obj.subscription : null,
+        });
+      }
+    } else if (event.type === "charge.refunded") {
+      const amount = Number(obj.amount || 0);
+      const amountRefunded = Number(obj.amount_refunded || 0);
+      const customerId = typeof obj.customer === "string" ? obj.customer : null;
+      if (customerId && amount > 0 && amountRefunded >= amount) {
+        const { rows } = await db.sql<{ user_email: string }>`
+          SELECT user_email FROM billing_profiles WHERE customer_id = ${customerId} LIMIT 1
+        `;
+        const email = rows[0]?.user_email;
+        if (email) {
+          await db.sql`
+            UPDATE subscriptions
+            SET status = 'refunded', end_date = NOW()
+            WHERE user_email = ${email}
+          `;
+        }
+      }
     } else if (
       event.type === "customer.subscription.updated" ||
       event.type === "customer.subscription.deleted"
@@ -129,19 +174,42 @@ export async function POST(request: Request) {
       }
 
       if (email) {
-        const stripeStatus = String(obj.status || "active");
-        const mappedStatus =
-          event.type === "customer.subscription.deleted" || stripeStatus === "canceled"
+        const stripeStatus = String(obj.status || "").toLowerCase();
+        const isTerminated =
+          event.type === "customer.subscription.deleted" ||
+          stripeStatus === "unpaid" ||
+          stripeStatus === "incomplete_expired";
+        const mappedStatus = isTerminated
+          ? "expired"
+          : stripeStatus === "canceled"
             ? "cancelled"
             : stripeStatus === "active" || stripeStatus === "trialing"
               ? "active"
               : "halted";
-        const periodEndSec = Number(obj.current_period_end || 0);
-        const endDate =
-          Number.isFinite(periodEndSec) && periodEndSec > 0
-            ? new Date(periodEndSec * 1000)
-            : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-        const plan = metadata.plan === "pro-yearly" ? "pro-yearly" : "pro-monthly";
+
+        const itemsData = (obj.items as { data?: Array<{ current_period_end?: number; price?: { recurring?: { interval?: string } } }> } | undefined)?.data;
+        const itemPeriodEnd = Number(itemsData?.[0]?.current_period_end || 0);
+        const topPeriodEnd = Number(obj.current_period_end || 0);
+        const periodEndSec = itemPeriodEnd > 0 ? itemPeriodEnd : topPeriodEnd;
+        const endedAtSec = Number(obj.ended_at || 0);
+
+        let endDate: Date;
+        if (isTerminated) {
+          endDate =
+            Number.isFinite(endedAtSec) && endedAtSec > 0
+              ? new Date(endedAtSec * 1000)
+              : new Date();
+        } else if (Number.isFinite(periodEndSec) && periodEndSec > 0) {
+          endDate = new Date(periodEndSec * 1000);
+        } else {
+          endDate = new Date();
+        }
+
+        const interval = itemsData?.[0]?.price?.recurring?.interval;
+        const plan =
+          metadata.plan === "pro-yearly" || interval === "year"
+            ? "pro-yearly"
+            : "pro-monthly";
 
         await upsertStripeSubscription({
           email,

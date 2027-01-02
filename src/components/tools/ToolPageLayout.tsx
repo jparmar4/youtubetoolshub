@@ -46,7 +46,6 @@ export default function ToolPageLayout({
                             ? "animate-fade-in"
                             : "studio-console-3d rounded-3xl p-6 md:p-8 mb-8 animate-fade-in-up"
                     }
-                    aria-live="polite"
                 >
                     {children}
                 </div>

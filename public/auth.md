@@ -15,6 +15,7 @@ YouTube Tools Hub does **not** operate an OAuth 2.0 Authorization Server for ext
 | Method | Status | Audience | Credentials Required |
 | --- | --- | --- | --- |
 | **Anonymous (`anonymous`)** | **Supported (Primary)** | AI agents, MCP clients, crawlers, scripts | None — no signup, API key, or bearer token |
+| **Optional Pro Developer & MCP API Key** | **Supported (Optional)** | Pro subscribers automating MCP requests | `Authorization: Bearer yth_live_...` or `X-API-Key: yth_live_...` (created in `/dashboard/settings`) |
 | **Human Browser Session** | Optional (UI only) | Human creators using `/dashboard`, saved history, or Pro plans | NextAuth browser session cookie via `/sign-in` |
 | **Automated Agent Registration (`POST /agent/auth`)** | Not implemented | N/A | Do not probe or call |
 | **OAuth 2.0 / ID-JAG / Verified Email Token Exchange** | Not implemented | N/A | Not required for public endpoints |

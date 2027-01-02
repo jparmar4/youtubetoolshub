@@ -95,7 +95,7 @@ export const TOOL_LIMITS: Record<string, ToolLimit> = {
     'youtube-milestone-countdown-calculator': { free: Infinity, pro: Infinity },
     'youtube-thumbnail-ab-test-calculator': { free: Infinity, pro: Infinity },
 
-    // Shared AI Credit Tools (2 total credits / 24h for signed-in free members)
+    // Shared AI Credit Tools (5 total credits / 24h for signed-in free members)
     'youtube-thumbnail-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
     'youtube-ai-thumbnail-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
     'youtube-ai-thumbnail-prompt': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
@@ -112,8 +112,9 @@ export const TOOL_LIMITS: Record<string, ToolLimit> = {
     'youtube-intro-script-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
     'youtube-subscriber-count-checker': { free: Infinity, pro: Infinity },
     'youtube-video-download-options': { free: Infinity, pro: Infinity },
-    'youtube-timestamp-generator': { free: Infinity, pro: Infinity },
-    'youtube-shorts-script-planner': { free: Infinity, pro: Infinity },
+    'youtube-timestamp-generator': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'youtube-shorts-script-planner': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
+    'youtube-repurposer': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },
     'youtube-banner-logo-maker': { free: Infinity, pro: Infinity },
     'youtube-niche-finder-quiz': { free: Infinity, pro: Infinity },
     'thumbnail-critique': { free: AI_FREE_DAILY_CREDITS, pro: Infinity },

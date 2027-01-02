@@ -249,15 +249,49 @@ function analyzeScript(rawText: string, wpm: number) {
   };
 }
 
-function TopicParamSync({ onTopic }: { onTopic: (t: string) => void }) {
+function TopicParamSync({
+  onTopic,
+  onDraftScript,
+}: {
+  onTopic: (t: string) => void;
+  onDraftScript: (draft: string, title?: string) => void;
+}) {
   const sp = useSearchParams();
   const t = (sp.get("topic") || sp.get("v") || "").trim();
+  const directScript = (sp.get("script") || "").trim();
+  const fromSource = (sp.get("from") || "").trim();
   const seenRef = useRef("");
+  const seenDraftRef = useRef(false);
+
   useEffect(() => {
     if (!t || seenRef.current === t) return;
     seenRef.current = t;
     onTopic(t);
   }, [t, onTopic]);
+
+  useEffect(() => {
+    if (seenDraftRef.current) return;
+    if (directScript) {
+      seenDraftRef.current = true;
+      onDraftScript(directScript);
+      return;
+    }
+    if (fromSource === "xray" && typeof window !== "undefined") {
+      try {
+        const stored = sessionStorage.getItem("yth_draft_script_handoff");
+        const storedTitle = sessionStorage.getItem("yth_draft_script_title") || "";
+        if (stored && stored.trim()) {
+          seenDraftRef.current = true;
+          onDraftScript(stored.trim(), storedTitle);
+          sessionStorage.removeItem("yth_draft_script_handoff");
+          sessionStorage.removeItem("yth_draft_script_title");
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [directScript, fromSource, onDraftScript]);
+
   return null;
 }
 
@@ -309,6 +343,11 @@ export default function ScriptPacingAnalyzer() {
     }
   }, [ytUrl]);
 
+  const handleDraftScript = useCallback((draft: string, title?: string) => {
+    setScript(draft);
+    if (title) setLoadedVideoTitle(title);
+  }, []);
+
   const handleParamSync = useCallback(
     (param: string) => {
       if (extractVideoId(param)) {
@@ -358,7 +397,7 @@ export default function ScriptPacingAnalyzer() {
     >
       <div className="space-y-6">
         <Suspense fallback={null}>
-          <TopicParamSync onTopic={handleParamSync} />
+          <TopicParamSync onTopic={handleParamSync} onDraftScript={handleDraftScript} />
         </Suspense>
 
         {/* Input Studio */}

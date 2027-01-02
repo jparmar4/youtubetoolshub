@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { hasActiveSubscription } from "@/lib/subscription";
+import { verifyOrigin } from "@/lib/verifyOrigin";
 import {
     AI_FREE_DAILY_CREDITS,
     getTotalAiCreditsUsed,
@@ -121,6 +122,9 @@ export async function GET() {
 // Increment usage
 export async function POST(request: Request) {
     try {
+        const originCheck = verifyOrigin(request);
+        if (!originCheck.allowed) return originCheck.response;
+
         let session = null;
         try {
             session = await auth();

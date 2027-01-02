@@ -359,7 +359,7 @@ export function VideoPackProvider({ children }: { children: ReactNode }) {
     [status],
   );
 
-  // Pull cloud video packs once on sign-in if local pack is empty or older
+  // Pull and timestamp-merge cloud video packs once on sign-in so multi-device edits aren't overwritten
   useEffect(() => {
     if (status !== "authenticated" || loadedCloudRef.current) return;
     loadedCloudRef.current = true;
@@ -381,6 +381,31 @@ export function VideoPackProvider({ children }: { children: ReactNode }) {
         );
         if (remoteItems > 0 && localItems === 0) {
           writeStateToLocal(remote);
+        } else if (remoteItems > 0 && localItems > 0) {
+          const byId = new Map(local.projects.map((p) => [p.id, p]));
+          let changed = false;
+          for (const rp of remote.projects) {
+            const lp = byId.get(rp.id);
+            if (!lp) {
+              if (computeVideoPackItemCount(rp.pack) > 0) {
+                byId.set(rp.id, rp);
+                changed = true;
+              }
+            } else {
+              const rTime = Date.parse(rp.pack.updatedAt || "") || 0;
+              const lTime = Date.parse(lp.pack.updatedAt || "") || 0;
+              if (rTime > lTime) {
+                byId.set(rp.id, rp);
+                changed = true;
+              }
+            }
+          }
+          if (changed) {
+            writeStateToLocal({
+              activeId: byId.has(local.activeId) ? local.activeId : remote.activeId,
+              projects: Array.from(byId.values()).slice(0, 12),
+            });
+          }
         }
         setCloudSynced(true);
       })

@@ -243,6 +243,17 @@ export async function ensureTablesExist() {
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             `);
 
+            await currentPool.query(`
+                CREATE TABLE IF NOT EXISTS redeemed_payments (
+                    payment_id VARCHAR(128) PRIMARY KEY,
+                    provider VARCHAR(32) NOT NULL,
+                    user_email VARCHAR(255) NOT NULL,
+                    plan VARCHAR(64) NOT NULL,
+                    redeemed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_redeemed_user (user_email)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            `);
+
             tablesEnsured = true;
             console.log("[Database] MySQL tables verified and initialized.");
         } catch (error) {

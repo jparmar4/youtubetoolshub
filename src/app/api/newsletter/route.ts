@@ -6,25 +6,36 @@ import { siteConfig } from "@/config/site";
 
 async function sendWelcomeMatrixEmail(toEmail: string): Promise<boolean> {
   const host = process.env.SMTP_HOST?.trim();
-  const user = process.env.SMTP_USER?.trim();
-  const pass = process.env.SMTP_PASS?.trim();
-  if (!host || !user || !pass) return false;
+  const smtpUser = process.env.SMTP_USER?.trim();
+  const smtpPass = process.env.SMTP_PASS?.trim();
+  const gmailUser = process.env.EMAIL_USER?.trim();
+  const gmailPass = process.env.EMAIL_PASS?.trim();
+
+  const useSmtp = Boolean(host && smtpUser && smtpPass);
+  const useGmail = !useSmtp && Boolean(gmailUser && gmailPass);
+  if (!useSmtp && !useGmail) return false;
 
   try {
     const port = Number(process.env.SMTP_PORT || 587);
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      auth: { user, pass },
-    });
+    const transporter = useSmtp
+      ? nodemailer.createTransport({
+          host,
+          port,
+          secure: port === 465,
+          auth: { user: smtpUser!, pass: smtpPass! },
+        })
+      : nodemailer.createTransport({
+          service: "gmail",
+          auth: { user: gmailUser!, pass: gmailPass! },
+        });
+    const senderAddress = useSmtp ? smtpUser! : gmailUser!;
 
     const reportUrl = `${siteConfig.url}/research/youtube-cpm-rpm-report-2026`;
     const nicheUrl = `${siteConfig.url}/blog/youtube-niche-finder-b2b-profitability-guide`;
     const algoUrl = `${siteConfig.url}/blog/youtube-algorithm-explained-2027`;
 
     await transporter.sendMail({
-      from: process.env.SMTP_FROM || `"YouTube Tools Hub" <${user}>`,
+      from: process.env.SMTP_FROM || `"YouTube Tools Hub" <${senderAddress}>`,
       to: toEmail,
       subject: "Your 2027 YouTube SEO & High-CPM Niche Matrix",
       text: [

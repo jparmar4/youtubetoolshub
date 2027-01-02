@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { getHistory, deleteHistory, HistoryItem } from "@/lib/history";
+import { getToolMetaBySlug } from "@/config/tool-meta";
 import { FaHistory, FaSearch, FaFilter, FaTrash, FaImage, FaFileAlt, FaVideo, FaHashtag, FaCalendarAlt, FaExclamationCircle } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
 import Select from "@/components/ui/Select";
@@ -10,6 +13,7 @@ import CopyButton from "@/components/ui/CopyButton";
 import Image from "next/image";
 
 export default function HistoryPage() {
+    const { status: sessionStatus } = useSession();
     const [history, setHistory] = useState<HistoryItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -171,13 +175,36 @@ export default function HistoryPage() {
                             {searchTerm || toolFilter !== "all" ? <FaSearch size={32} /> : <FaHistory size={32} />}
                         </div>
                         <h3 className="text-2xl font-bold text-slate-900 mb-2 font-outfit">
-                            {searchTerm || toolFilter !== "all" ? "No matches found" : "Your vault is empty"}
+                            {sessionStatus === "unauthenticated"
+                                ? "Sign in to view your Cloud Vault"
+                                : searchTerm || toolFilter !== "all"
+                                  ? "No matches found"
+                                  : "Your vault is empty"}
                         </h3>
                         <p className="text-slate-600 max-w-md mx-auto mb-8">
-                            {searchTerm || toolFilter !== "all"
-                                ? "Try adjusting your search terms or filters to find what you're looking for."
-                                : "Start generating amazing content with our AI tools to save it here automatically."}
+                            {sessionStatus === "unauthenticated"
+                                ? "Sign in with Google to automatically save, search, and sync your AI titles, descriptions, hooks, and thumbnail concepts across devices."
+                                : searchTerm || toolFilter !== "all"
+                                  ? "Try adjusting your search terms or filters to find what you're looking for."
+                                  : "Start generating content with our free AI tools and your outputs will appear here automatically."}
                         </p>
+                        <div className="flex flex-wrap items-center justify-center gap-3">
+                            {sessionStatus === "unauthenticated" ? (
+                                <Link
+                                    href="/sign-in?callbackUrl=/history"
+                                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white font-bold text-sm shadow-md hover:opacity-95 transition-opacity"
+                                >
+                                    Sign In Free
+                                </Link>
+                            ) : (
+                                <Link
+                                    href="/tools"
+                                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white font-bold text-sm shadow-md hover:opacity-95 transition-opacity"
+                                >
+                                    Explore Creator Tools →
+                                </Link>
+                            )}
+                        </div>
                     </motion.div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -251,7 +278,10 @@ function HistoryCard({ item, index, onDelete }: { item: HistoryItem, index: numb
                 <div className="flex justify-between items-start mb-4">
                     <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-1 rounded-lg">
                         {getIcon()}
-                        <span>{item.tool_slug.split('-')[1]}</span>
+                        <span>
+                            {getToolMetaBySlug(item.tool_slug)?.name ||
+                                item.tool_slug.replace(/^youtube-/, "").replace(/-/g, " ")}
+                        </span>
                     </div>
                     <span className="text-xs text-slate-500 font-medium">
                         {formatDate(item.created_at)}

@@ -19,6 +19,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useVideoPack } from "@/context/VideoPackContext";
 import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
+import IdeaRoiPrioritizer from "@/components/tools/IdeaRoiPrioritizer";
 
 const levelOptions = [
     { value: "beginner", label: "Beginner Audience" },
@@ -136,6 +137,7 @@ function VideoIdeasSearchSync({
 }
 
 export default function VideoIdeasGenerator() {
+    const [workspaceMode, setWorkspaceMode] = useState<"ai" | "roi">("ai");
     const [niche, setNiche] = useState("");
     const handleSyncTopic = useCallback((nextTopic: string) => {
         setNiche(nextTopic);
@@ -295,6 +297,37 @@ export default function VideoIdeasGenerator() {
                 <Suspense fallback={null}>
                     <VideoIdeasSearchSync onSyncTopic={handleSyncTopic} />
                 </Suspense>
+
+                {/* Mode Switcher: AI Idea Generator vs Live SERP x RPM Dollar ROI Matrix */}
+                <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200 w-fit">
+                    <button
+                        type="button"
+                        onClick={() => setWorkspaceMode("ai")}
+                        className={`cursor-pointer px-4 py-2 rounded-xl text-xs font-extrabold transition-all ${
+                            workspaceMode === "ai"
+                                ? "bg-purple-600 text-white shadow-sm"
+                                : "text-slate-700 hover:text-slate-900"
+                        }`}
+                    >
+                        ✨ AI Idea Generator
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setWorkspaceMode("roi")}
+                        className={`cursor-pointer px-4 py-2 rounded-xl text-xs font-extrabold transition-all ${
+                            workspaceMode === "roi"
+                                ? "bg-emerald-600 text-white shadow-sm"
+                                : "text-slate-700 hover:text-slate-900"
+                        }`}
+                    >
+                        💰 What Should I Film Next? (SERP × RPM ROI)
+                    </button>
+                </div>
+
+                {workspaceMode === "roi" ? (
+                    <IdeaRoiPrioritizer />
+                ) : (
+                <>
                 <UsageBanner type="ai" toolSlug="youtube-video-ideas-generator" />
                 <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
@@ -504,6 +537,8 @@ export default function VideoIdeasGenerator() {
                         })}
                     </AnimatePresence>
                 </div>
+                </>
+                )}
             </div>
         </ToolPageLayout>
     );

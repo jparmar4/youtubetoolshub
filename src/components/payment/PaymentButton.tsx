@@ -92,6 +92,16 @@ export default function PaymentButton({ plan, className = "" }: PaymentButtonPro
           window.location.href = stripeData.url;
           return;
         }
+      } else if (stripeRes && stripeRes.status !== 503) {
+        const errData = (await stripeRes.json().catch(() => null)) as {
+          error?: string;
+          fallbackToRazorpay?: boolean;
+        } | null;
+        if (!errData?.fallbackToRazorpay) {
+          toast.error(errData?.error || "Unable to start Stripe checkout. Please try again.");
+          setLoading(false);
+          return;
+        }
       }
 
       // 2. Seamless fallback to Razorpay USD international checkout

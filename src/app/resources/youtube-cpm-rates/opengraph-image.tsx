@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { MoneyShareImage, OG_SIZE } from "@/lib/og-money";
 
-export const alt = "YouTube CPM Rates by Country 2026 — Full data table";
+export const alt = "YouTube CPM Rates by Country 2027 — Full data table";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
@@ -11,7 +11,7 @@ export default function OpenGraphImage() {
       <MoneyShareImage
         format="og"
         accent="purple"
-        eyebrow="Data · Updated 2026"
+        eyebrow="Data · Updated 2027"
         title="YouTube CPM Rates by Country"
         subtitle="50+ markets. US avg CPM ~$14.50. Finance niches up to $50. Free to cite."
         bullets={[

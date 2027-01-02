@@ -117,16 +117,18 @@ const CATEGORIES: CategoryDef[] = [
 ];
 
 const FLAGSHIP_SLUGS = [
+  "youtube-keyword-difficulty-checker",
+  "youtube-niche-outlier-explorer",
+  "youtube-loudness-checker",
+  "youtube-repurposer",
+  "youtube-thumbnail-comparator",
+  "youtube-monetization-checker",
   "thumbnail-critique",
   "ab-packaging-studio",
   "channel-outlier-scanner",
   "hook-auditor",
   "youtube-earnings-calculator",
   "youtube-thumbnail-downloader",
-  "youtube-title-generator",
-  "youtube-tag-generator",
-  "youtube-sponsorship-calculator",
-  "youtube-watch-hours-calculator",
 ];
 
 const TIER1_QUICK_MARKETS = [

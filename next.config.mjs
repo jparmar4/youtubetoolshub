@@ -87,10 +87,6 @@ const nextConfig = {
           key: "Cloudflare-CDN-Cache-Control",
           value: `public, max-age=${cdnEdgeSeconds}, stale-while-revalidate=${swrSeconds}, stale-if-error=${sieSeconds}`,
         },
-        {
-          key: "Vary",
-          value: "Accept",
-        },
       ];
     };
     const noStoreHeaders = [
@@ -214,6 +210,17 @@ const nextConfig = {
       },
 
 
+      // ─── Non-embed routes: prevent clickjacking via X-Frame-Options ───
+      {
+        source: "/((?!embed/).*)",
+        headers: [
+          {
+            key: "X-Frame-Options",
+            value: "SAMEORIGIN",
+          },
+        ],
+      },
+
       // ─── Global security + SEO headers (all routes) ───
       {
         source: "/:path*",
@@ -227,11 +234,6 @@ const nextConfig = {
           {
             key: "X-Content-Type-Options",
             value: "nosniff",
-          },
-          // Prevent clickjacking (allow only same-origin framing)
-          {
-            key: "X-Frame-Options",
-            value: "SAMEORIGIN",
           },
           // HSTS: Force HTTPS for 1 year (critical for SEO trust signal)
           {
@@ -283,16 +285,13 @@ const nextConfig = {
       },
 
       // ─── Embeddable Widgets: allow framing from external creator & webmaster sites ───
+      // Governed cleanly by CSP frame-ancestors * (omitting non-standard X-Frame-Options: ALLOWALL)
       {
         source: "/embed/:path*",
         headers: [
           {
             key: "Access-Control-Allow-Origin",
             value: "*",
-          },
-          {
-            key: "X-Frame-Options",
-            value: "ALLOWALL",
           },
           {
             key: "Content-Security-Policy",

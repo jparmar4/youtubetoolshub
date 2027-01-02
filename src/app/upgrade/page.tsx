@@ -33,7 +33,8 @@ function UpgradeContent() {
         "15 HD AI thumbnail renders / 24h (up to 450/mo)",
         `All ${toolMeta.length} YouTube tools + Cloud Vault (never expires)`,
         "100% Ad-free workspace (no AdSense or Grow ads)",
-        "Cloud-synced Video Packs & Channel Watchlist",
+        "Cloud-synced Video Packs & 25-Channel Competitor Watchlist",
+        "Up to 5 Developer & MCP API keys for automations",
         "Printable / White-label PDF client audit reports",
         "Cancel anytime · 7-day money-back guarantee",
     ];
@@ -119,11 +120,11 @@ function UpgradeContent() {
                         <div className="flex items-center justify-center gap-4 mt-6 text-gray-500 text-sm">
                             <div className="flex items-center gap-1">
                                 <FaShieldAlt className="w-4 h-4" />
-                                <span>Secure Payment</span>
+                                <span>256-Bit Encrypted Checkout</span>
                             </div>
                             <div className="flex items-center gap-1">
                                 <FaCreditCard className="w-4 h-4" />
-                                <span>Powered by Razorpay</span>
+                                <span>Stripe &amp; Razorpay USD</span>
                             </div>
                         </div>
                     </div>
@@ -132,14 +133,14 @@ function UpgradeContent() {
                 {/* Payment Methods */}
                 <div className="mt-6 text-center">
                     <p className="text-gray-500 text-sm mb-3">
-                        International USD cards &amp; global wallets accepted
+                        Global cards, Apple Pay, Google Pay &amp; international wallets accepted
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-4 text-gray-500 font-medium">
                         <span className="text-xs">Visa</span>
                         <span className="text-xs">Mastercard</span>
                         <span className="text-xs">Amex</span>
+                        <span className="text-xs">Apple Pay</span>
                         <span className="text-xs">Google Pay</span>
-                        <span className="text-xs">International Cards</span>
                     </div>
                 </div>
 

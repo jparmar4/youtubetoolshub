@@ -1,5 +1,27 @@
 import { countryCPMData } from "@/lib/cpm-data";
+import { tools } from "@/config/tools";
 import type { LocalizedCpmPageConfig, LocalizedHubConfig } from "./types";
+
+function fmtCpm(code: string, comma = false): { cpm: string; rpm: string } {
+  const row = countryCPMData.find((c) => c.code === code);
+  const cpm = row ? row.cpmRange.avg.toFixed(2) : "0.00";
+  const rpm = row ? row.rpmRange.avg.toFixed(2) : "0.00";
+  return {
+    cpm: comma ? `$${cpm.replace(".", ",")}` : `$${cpm}`,
+    rpm: comma ? `$${rpm.replace(".", ",")}` : `$${rpm}`,
+  };
+}
+
+const US = fmtCpm("US");
+const NO = fmtCpm("NO");
+const AU = fmtCpm("AU");
+const ES = fmtCpm("ES");
+const MX = fmtCpm("MX");
+const US_PT = fmtCpm("US", true);
+const NO_PT = fmtCpm("NO", true);
+const AU_PT = fmtCpm("AU", true);
+const PT_DATA = fmtCpm("PT", true);
+const BR_DATA = fmtCpm("BR", true);
 
 export const WAVE1_HUB_CONFIG: Record<"es" | "pt", LocalizedHubConfig> = {
   es: {
@@ -32,7 +54,7 @@ export const WAVE1_HUB_CONFIG: Record<"es" | "pt", LocalizedHubConfig> = {
     cpmBannerCta: "Ver tabla CPM 2027",
     useToolCta: "Abrir herramienta",
     englishNotice:
-      "Nota: la interfaz interactiva de cada calculadora funciona al instante en tu navegador con guías y análisis completamente en español. También puedes consultar las 52 herramientas en inglés cuando lo necesites.",
+      `Nota: la interfaz interactiva de cada calculadora funciona al instante en tu navegador con guías y análisis completamente en español. También puedes consultar las ${tools.length} herramientas en inglés cuando lo necesites.`,
     breadcrumbsHome: "Inicio",
     breadcrumbsTools: "Herramientas en Español",
     faqs: [
@@ -95,7 +117,7 @@ export const WAVE1_HUB_CONFIG: Record<"es" | "pt", LocalizedHubConfig> = {
     cpmBannerCta: "Ver tabela CPM 2027",
     useToolCta: "Abrir ferramenta",
     englishNotice:
-      "Observação: os controles numéricos das calculadoras operam instantaneamente no navegador com suporte total e explicações em português. Acesse também o catálogo completo de 52 utilitários em inglês.",
+      `Observação: os controles numéricos das calculadoras operam instantaneamente no navegador com suporte total e explicações em português. Acesse também o catálogo completo de ${tools.length} utilitários em inglês.`,
     breadcrumbsHome: "Início",
     breadcrumbsTools: "Ferramentas em Português",
     faqs: [
@@ -143,7 +165,7 @@ export const WAVE1_CPM_CONFIG: Record<"es" | "pt", LocalizedCpmPageConfig> = {
       `Compara ingresos reales por cada 1,000 vistas en ${countryCPMData.length} mercados globales — desde EE. UU., Suiza y España hasta México, Colombia, Argentina y Brasil.`,
     quickAnswerQuestion: "¿Qué países pagan mejor el CPM y RPM en YouTube en 2027?",
     quickAnswerParagraph:
-      "Estados Unidos ($14.50 CPM promedio / ~$7.25 RPM), Noruega ($14.00 CPM), Australia ($13.50 CPM) y Suiza lideran los ingresos globales. En el ámbito hispanohablante destacan España (~$4.80 CPM / ~$2.40 RPM) y México (~$2.20 CPM / ~$1.10 RPM), duplicándose si captas público hispano residente en EE. UU.",
+      `Estados Unidos (${US.cpm} CPM promedio / ~${US.rpm} RPM), Noruega (${NO.cpm} CPM), Australia (${AU.cpm} CPM) y Suiza lideran los ingresos globales. En el ámbito hispanohablante destacan España (~${ES.cpm} CPM / ~${ES.rpm} RPM) y México (~${MX.cpm} CPM / ~${MX.rpm} RPM), duplicándose si captas público hispano residente en EE. UU.`,
     quickAnswerBullets: [
       "Tier 1 (EE. UU., UK, Canadá, Australia, Suiza): pagan entre 4x y 10x más por mil vistas.",
       "Tratado fiscal EE. UU. (W-8BEN): España (0–10 % según ingreso) y México (10 %) reducen la retención frente al 30 % estándar.",
@@ -213,7 +235,7 @@ export const WAVE1_CPM_CONFIG: Record<"es" | "pt", LocalizedCpmPageConfig> = {
       `Consulte os valores médios por 1.000 visualizações em ${countryCPMData.length} países — comparando Brasil, Portugal, EUA, Suíça e mercados globais.`,
     quickAnswerQuestion: "Quanto o YouTube paga por 1.000 views por país em 2027?",
     quickAnswerParagraph:
-      "Estados Unidos ($14,50 CPM / ~$7,25 RPM), Noruega ($14,00 CPM) e Austrália ($13,50 CPM) lideram o ranking global. No mercado lusófono, Portugal registra cerca de $4,20 de CPM (~$2,10 RPM), enquanto o Brasil apresenta média geral de $1,40 CPM (~$0,70–$1,20 RPM em geral e $3–$6+ em finanças/B2B).",
+      `Estados Unidos (${US_PT.cpm} CPM / ~${US_PT.rpm} RPM), Noruega (${NO_PT.cpm} CPM) e Austrália (${AU_PT.cpm} CPM) lideram o ranking global. No mercado lusófono, Portugal registra cerca de ${PT_DATA.cpm} de CPM (~${PT_DATA.rpm} RPM), enquanto o Brasil apresenta média geral de ${BR_DATA.cpm} CPM (~${BR_DATA.rpm} RPM em geral e $3–$6+ em finanças/B2B).`,
     quickAnswerBullets: [
       "Canais no Brasil que atraem público nos EUA, Suíça ou Portugal multiplicam o RPM em 3x a 8x.",
       "Preencher o formulário W-8BEN evita retenção de 24 % sobre sua receita mundial.",

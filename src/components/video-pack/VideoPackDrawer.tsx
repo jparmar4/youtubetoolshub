@@ -5,9 +5,12 @@ import Link from "next/link";
 import {
   FaBoxOpen,
   FaCheck,
+  FaCheckCircle,
   FaCloud,
   FaCopy,
+  FaExclamationTriangle,
   FaFileDownload,
+  FaLink,
   FaPlus,
   FaTimes,
   FaTrashAlt,
@@ -16,6 +19,7 @@ import { useVideoPack } from "@/context/VideoPackContext";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { useExport } from "@/hooks/useExport";
 import { toast } from "@/components/ui/Toast";
+import { computePackReadiness, encodeVideoPackBrief } from "@/components/video-pack/SharedBriefClient";
 
 function SectionCopyButton({ text, label }: { text: string; label: string }) {
   const { copyText } = useExport();
@@ -264,6 +268,58 @@ export default function VideoPackDrawer() {
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
+          {/* Publish Readiness Score (0-100) */}
+          {(() => {
+            const readiness = computePackReadiness(pack);
+            return (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">
+                    Publish Readiness Score
+                  </span>
+                  <span
+                    className={`text-xs font-black px-2 py-0.5 rounded-full ${
+                      readiness.score >= 80
+                        ? "bg-emerald-100 text-emerald-800"
+                        : readiness.score >= 60
+                          ? "bg-amber-100 text-amber-800"
+                          : "bg-slate-200 text-slate-700"
+                    }`}
+                  >
+                    {readiness.score} / 100
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      readiness.score >= 80
+                        ? "bg-emerald-500"
+                        : readiness.score >= 60
+                          ? "bg-amber-500"
+                          : "bg-purple-500"
+                    }`}
+                    style={{ width: `${Math.max(4, readiness.score)}%` }}
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-1">
+                  {readiness.checks.map((c) => (
+                    <div key={c.label} className="flex items-center justify-between text-[11px] gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium truncate">
+                        {c.ok ? (
+                          <FaCheckCircle className="w-3 h-3 text-emerald-600 shrink-0" />
+                        ) : (
+                          <FaExclamationTriangle className="w-3 h-3 text-amber-500 shrink-0" />
+                        )}
+                        <span className="truncate">{c.label}</span>
+                      </span>
+                      <span className="text-slate-500 shrink-0">{c.hint}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Quick Tool Links */}
           <div className="rounded-2xl bg-purple-50/60 border border-purple-200/70 p-3.5">
             <p className="text-[11px] font-extrabold uppercase tracking-wider text-purple-800 mb-2">
@@ -535,22 +591,42 @@ export default function VideoPackDrawer() {
         </div>
 
         {/* Footer Actions */}
-        <div className="px-5 py-4 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row gap-2.5">
+        <div className="px-5 py-4 border-t border-slate-200 bg-slate-50 space-y-2">
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              type="button"
+              onClick={handleExportMarkdown}
+              className="btn-3d-primary cursor-pointer flex-1 py-2.5 px-4 rounded-xl font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2"
+            >
+              <FaFileDownload className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+              <span>Export Brief (.md)</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyFullBrief}
+              className="btn-3d-glass cursor-pointer py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2"
+            >
+              <FaCopy className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Copy</span>
+            </button>
+          </div>
           <button
             type="button"
-            onClick={handleExportMarkdown}
-            className="btn-3d-primary cursor-pointer flex-1 py-3 px-4 rounded-xl font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2"
+            onClick={async () => {
+              const activeProj = projects.find((p) => p.id === activeProjectId);
+              const encoded = encodeVideoPackBrief(activeProj?.name || pack.selectedTitle || "Video Brief", pack);
+              const shareUrl = `${window.location.origin}/brief#pack=${encoded}`;
+              try {
+                await navigator.clipboard.writeText(shareUrl);
+                toast.success("Copied Shareable Editor/Designer Brief Link!");
+              } catch {
+                window.open(shareUrl, "_blank", "noopener,noreferrer");
+              }
+            }}
+            className="w-full cursor-pointer py-2 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
           >
-            <FaFileDownload className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
-            <span>Export Complete Video Brief (.md)</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleCopyFullBrief}
-            className="btn-3d-glass cursor-pointer py-3 px-4 rounded-xl font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2"
-          >
-            <FaCopy className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Copy Brief</span>
+            <FaLink className="w-3 h-3" aria-hidden="true" />
+            <span>Copy Shareable Editor / Designer Brief Link</span>
           </button>
         </div>
       </div>

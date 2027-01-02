@@ -27,18 +27,18 @@ const SOCIAL_LINK_META: Record<string, { Icon: typeof FaTelegram; hoverClass: st
 };
 
 const popularTools = [
+  { name: "Video X-Ray & Comment Miner", href: "/watch" },
+  { name: "Keyword Difficulty & Live SERP", href: "/tools/youtube-keyword-difficulty-checker" },
   { name: "Thumbnail Downloader (HD & 4K)", href: "/tools/youtube-thumbnail-downloader" },
+  { name: "YouTube -14 LUFS Loudness Checker", href: "/tools/youtube-loudness-checker" },
   { name: "YouTube Earnings Calculator", href: "/tools/youtube-earnings-calculator" },
-  { name: "4,000 Watch Hours Countdown", href: "/tools/youtube-watch-hours-calculator" },
-  { name: "Shorts vs. Long-Form Equivalence", href: "/tools/youtube-shorts-vs-long-form-calculator" },
-  { name: "Milestone Countdown Calculator", href: "/tools/youtube-milestone-countdown-calculator" },
+  { name: "YouTube Monetization Checker", href: "/tools/youtube-monetization-checker" },
+  { name: "Multi-Channel Niche Outlier Explorer", href: "/tools/youtube-niche-outlier-explorer" },
+  { name: "5-Platform Content Repurposer", href: "/tools/youtube-repurposer" },
   { name: "Sponsorship Rate Calculator", href: "/tools/youtube-sponsorship-calculator" },
-  { name: "US Tax Deduction Estimator", href: "/tools/youtube-tax-deduction-calculator" },
   { name: "LLC vs S-Corp Tax Savings", href: "/tools/youtube-llc-vs-s-corp-tax-savings-calculator" },
   { name: "Channel Valuation Calculator", href: "/tools/youtube-channel-valuation-calculator" },
   { name: "YouTube CPM Rates 2027", href: "/resources/youtube-cpm-rates" },
-  { name: "Title Generator", href: "/tools/youtube-title-generator" },
-  { name: "Tag Generator", href: "/tools/youtube-tag-generator" },
 ];
 
 export default function Footer() {

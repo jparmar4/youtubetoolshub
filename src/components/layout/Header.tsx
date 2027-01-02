@@ -11,12 +11,16 @@ import HeaderUtilityMenu from "@/components/layout/HeaderUtilityMenu";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import UserMenu from "@/components/auth/UserMenu";
 import AnnouncementBar from "@/components/layout/AnnouncementBar";
-import HeaderMegaMenu from "@/components/layout/HeaderMegaMenu";
-import MobileDrawer from "@/components/layout/MobileDrawer";
 import { NavLink } from "@/components/layout/NavLinks";
 import { useScrolled } from "@/hooks/useScrolled";
 
 const CommandPalette = dynamic(() => import("@/components/layout/CommandPalette"), {
+  ssr: false,
+});
+const HeaderMegaMenu = dynamic(() => import("@/components/layout/HeaderMegaMenu"), {
+  ssr: false,
+});
+const MobileDrawer = dynamic(() => import("@/components/layout/MobileDrawer"), {
   ssr: false,
 });
 
@@ -241,6 +245,7 @@ function Header() {
                         }`}
                         aria-expanded={isMegaMenuOpen}
                         aria-haspopup="true"
+                        aria-controls="header-tools-megamenu"
                       >
                         <span>Tools</span>
                         <span className="tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-purple-700 text-white leading-none">
@@ -295,7 +300,8 @@ function Header() {
                     <button
                       type="button"
                       onClick={() => setIsCommandOpen(true)}
-                      className="w-8 h-8 sm:w-36 sm:h-9 xl:w-44 inline-flex items-center justify-center sm:justify-start gap-2 sm:px-3 rounded-full bg-slate-50 hover:bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-medium transition-colors cursor-pointer shadow-2xs group shrink-0"
+                      aria-label="Search tools"
+                      className="w-10 h-10 sm:w-36 sm:h-9 xl:w-44 inline-flex items-center justify-center sm:justify-start gap-2 sm:px-3 rounded-full bg-slate-50 hover:bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-medium transition-colors cursor-pointer shadow-2xs group shrink-0"
                     >
                       <FaSearch aria-hidden="true" className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-slate-600 group-hover:text-purple-700 transition-colors shrink-0" />
                       <span className="sr-only sm:not-sr-only sm:inline truncate text-slate-600 text-left flex-1">
@@ -306,7 +312,9 @@ function Header() {
                       </kbd>
                     </button>
 
-                    <ThemeToggle compact />
+                    <div className="hidden sm:inline-flex">
+                      <ThemeToggle compact />
+                    </div>
 
                     <HeaderUtilityMenu />
 
@@ -315,7 +323,7 @@ function Header() {
                     <button
                       type="button"
                       onClick={toggleMenu}
-                      className="lg:hidden w-8 h-8 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-full bg-white text-slate-700 hover:bg-slate-100 transition-colors border border-slate-200 shadow-2xs shrink-0 cursor-pointer"
+                      className="lg:hidden w-10 h-10 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-full bg-white text-slate-700 hover:bg-slate-100 transition-colors border border-slate-200 shadow-2xs shrink-0 cursor-pointer"
                       aria-label="Toggle menu"
                       aria-expanded={isMenuOpen}
                       aria-controls="mobile-nav-drawer"
@@ -330,6 +338,7 @@ function Header() {
 
           {/* Mega menu — CSS transition-opacity & transition-transform */}
           <div
+            id="header-tools-megamenu"
             ref={megaPanelRef}
             aria-hidden={!isMegaMenuOpen}
             className={`absolute inset-x-0 top-full z-40 transition-[opacity,transform] duration-200 ease-out origin-top ${
@@ -349,8 +358,8 @@ function Header() {
         </header>
       </div>
 
-      {/* Mobile slide-over drawer */}
-      <MobileDrawer open={isMenuOpen} onClose={closeMenu} />
+      {/* Mobile slide-over drawer — lazy-loaded on first open */}
+      {isMenuOpen && <MobileDrawer open={isMenuOpen} onClose={closeMenu} />}
 
       {isCommandOpen && (
         <CommandPalette

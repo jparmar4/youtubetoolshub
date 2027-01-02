@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { hasActiveSubscription } from "@/lib/subscription";
+import { verifyOrigin } from "@/lib/verifyOrigin";
 
 function isDbConfigured(): boolean {
     const connectionUrl = process.env.MYSQL_URL || process.env.DATABASE_URL;
@@ -103,6 +104,9 @@ export async function GET() {
 // Save item
 export async function POST(request: Request) {
     try {
+        const originCheck = verifyOrigin(request);
+        if (!originCheck.allowed) return originCheck.response;
+
         let session = null;
         try {
             session = await auth();
@@ -189,6 +193,9 @@ export async function POST(request: Request) {
 // Delete item
 export async function DELETE(request: Request) {
     try {
+        const originCheck = verifyOrigin(request);
+        if (!originCheck.allowed) return originCheck.response;
+
         let session = null;
         try {
             session = await auth();

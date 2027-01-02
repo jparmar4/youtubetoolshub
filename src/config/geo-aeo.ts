@@ -244,12 +244,12 @@ export const GEO_AEO_PRESETS = {
         dateModified: string = DATA_LAST_REVIEWED,
     ) => ({
         title: `YouTube Earnings Calculator ${countryName} (${currency})`,
-        description: `Calculate YouTube earnings in ${countryName} with updated 2026 RPM rates. Average RPM for ${countryName} is approximately $${avgRPM}.`,
+        description: `Calculate YouTube earnings in ${countryName} with updated 2027 RPM rates. Average RPM for ${countryName} is approximately $${avgRPM}.`,
         entityType: "Service" as const,
         primaryTopic: `YouTube Monetization in ${countryName}`,
-        conciseAnswer: `YouTube creators in ${countryName} can expect an average RPM of $${avgRPM} in 2026. This calculator uses real-time data to estimate earnings for ${countryName}-based channels.`,
+        conciseAnswer: `YouTube creators in ${countryName} can expect an average RPM of $${avgRPM} in 2027. This calculator uses real-time data to estimate earnings for ${countryName}-based channels.`,
         keyFacts: [
-            `Real 2026 ${countryName} CPM data`,
+            `Updated 2027 ${countryName} CPM data`,
             `Supports localized currency: ${currency}`,
             `Average RPM: $${avgRPM}`,
         ],

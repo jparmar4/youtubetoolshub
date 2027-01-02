@@ -23,10 +23,10 @@ import {
 type CockpitTab = "revenue" | "thumbnail" | "serp";
 
 const MARKET_PRESETS = [
-  { code: "US", name: "United States", rpm: 14.8, peakCpm: 32.5, slug: "united-states" },
+  { code: "US", name: "United States", rpm: 14.8, peakCpm: 32.5, slug: "usa" },
   { code: "CH", name: "Switzerland", rpm: 23.1, peakCpm: 38.4, slug: "switzerland" },
   { code: "AU", name: "Australia", rpm: 16.4, peakCpm: 31.2, slug: "australia" },
-  { code: "UK", name: "United Kingdom", rpm: 13.2, peakCpm: 25.6, slug: "united-kingdom" },
+  { code: "UK", name: "United Kingdom", rpm: 13.2, peakCpm: 25.6, slug: "uk" },
   { code: "IN", name: "India", rpm: 1.65, peakCpm: 4.2, slug: "india" },
 ] as const;
 
@@ -331,7 +331,7 @@ export default function Hero3DShowcase() {
                     {market.name} · Peak ${market.peakCpm.toFixed(2)} CPM
                   </span>
                   <Link
-                    href={`/tools/youtube-earnings-calculator?country=${market.slug}`}
+                    href={`/tools/youtube-earnings-calculator/${market.slug}?views=${monthlyViews}`}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-xs font-bold text-emerald-300 hover:text-white transition-all whitespace-nowrap"
                   >
                     <FaBolt className="w-3 h-3" />

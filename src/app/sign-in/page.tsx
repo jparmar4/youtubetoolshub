@@ -6,6 +6,7 @@ import Link from "next/link";
 import { FaCrown, FaArrowLeft } from "react-icons/fa";
 import SignInButton from "@/components/auth/SignInButton";
 import { toolMeta } from "@/config/tool-meta";
+import { AI_FREE_DAILY_CREDITS } from "@/lib/usage";
 
 function SignInContent() {
     const searchParams = useSearchParams();
@@ -73,7 +74,7 @@ function SignInContent() {
                         </li>
                         <li className="flex items-center gap-2">
                             <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
-                            2 shared AI prompt credits every 24 hours across all AI tools
+                            {AI_FREE_DAILY_CREDITS} shared AI prompt credits every 24 hours across all AI tools
                         </li>
                         <li className="flex items-center gap-2">
                             <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />

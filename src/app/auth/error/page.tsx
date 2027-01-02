@@ -71,16 +71,10 @@ function AuthErrorContent() {
                     </p>
 
                     {error === "Configuration" && (
-                        <div className="bg-yellow-50 rounded-xl p-4 mb-6 text-left">
-                            <p className="text-sm text-yellow-700 font-medium mb-2">
-                                Check these environment variables:
+                        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6 text-left">
+                            <p className="text-sm text-amber-800 font-medium">
+                                Sign-in is temporarily unavailable while authentication settings are being refreshed. Please try again in a few minutes or contact support.
                             </p>
-                            <ul className="text-xs text-yellow-600 space-y-1">
-                                <li>• GOOGLE_CLIENT_ID</li>
-                                <li>• GOOGLE_CLIENT_SECRET</li>
-                                <li>• NEXTAUTH_SECRET</li>
-                                <li>• AUTH_SECRET (same as NEXTAUTH_SECRET)</li>
-                            </ul>
                         </div>
                     )}
 

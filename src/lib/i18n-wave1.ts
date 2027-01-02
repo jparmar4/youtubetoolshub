@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
+import { getEarningsClusterHreflangMap } from "@/lib/seo";
 import { ES_TOOLS } from "./i18n/tools-es";
 import { PT_TOOLS } from "./i18n/tools-pt";
 import { DE_TOOLS } from "./i18n/tools-de";
@@ -114,6 +115,12 @@ export function getWave1Alternates(
   basePath: string,
 ): NonNullable<Metadata["alternates"]> {
   const clean = basePath === "" ? "/" : basePath;
+  if (clean === "/tools/youtube-earnings-calculator") {
+    return {
+      canonical: buildLocaleUrl(locale, clean),
+      languages: getEarningsClusterHreflangMap(),
+    };
+  }
   const enUrl = clean === "/" ? siteConfig.url : `${siteConfig.url}${clean}`;
   const languages: Record<string, string> = {
     en: enUrl,

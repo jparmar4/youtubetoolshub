@@ -110,7 +110,14 @@ YouTube payout data.
 - 3-Way Test & Compare Packaging Studio: ${baseUrl}/tools/ab-packaging-studio
 - Channel @Handle Outlier & Viral Multiplier Scanner: ${baseUrl}/tools/channel-outlier-scanner
 - First 30s Hook & Promise Auditor: ${baseUrl}/tools/hook-auditor
-- YouTube -14 LUFS Audio Loudness Checker: ${baseUrl}/tools/youtube-loudness-checker
+- Video X-Ray Audit & Comment Question Miner: ${baseUrl}/watch
+- YouTube Keyword Difficulty & Live SERP Analyzer: ${baseUrl}/tools/youtube-keyword-difficulty-checker
+- YouTube Monetization Checker: ${baseUrl}/tools/youtube-monetization-checker
+- Multi-Channel Niche Outlier Explorer: ${baseUrl}/tools/youtube-niche-outlier-explorer
+- YouTube-to-Multi-Platform Content Repurposer: ${baseUrl}/tools/youtube-repurposer
+- Side-by-Side Thumbnail A/B Blind Test Studio: ${baseUrl}/tools/youtube-thumbnail-comparator
+- YouTube Script Pacing & Retention Drop-Off Analyzer: ${baseUrl}/tools/youtube-script-pacing-analyzer
+- YouTube -14 LUFS Audio Loudness & Mastering Checker: ${baseUrl}/tools/youtube-loudness-checker
 - Episodic Shorts Watch Series Binge Planner: ${baseUrl}/tools/shorts-series-planner
 - CPM data table (${countryCPMData.length} countries): ${baseUrl}/resources/youtube-cpm-rates
 - Monetization guide: ${baseUrl}/resources/youtube-monetization-guide
@@ -151,9 +158,9 @@ ${US_STATE_CREATOR_TAXES.filter((s) => isUsStateTaxIndexable(s.slug)).map((s) =>
 
 - Tools directory (${baseUrl}/tools): Full interactive creator tools catalog organized by primary category
 - Individual tools (${baseUrl}/tools/[slug]): Browser-based creator tool workspace with SoftwareApplication + FAQPage schema
-- US State Creator Tax Hub (${baseUrl}/tools/creator-tax-calculator): Federal + State creator tax directory across all 50 states + DC (2026 IRS $184,500 Social Security cap, 15.3% SE rate, $16,100 standard deduction, 20% QBI)
+- US State Creator Tax Hub (${baseUrl}/tools/creator-tax-calculator): Federal + State creator tax directory across all 50 states + DC (2027 IRS $192,300 Social Security cap, 15.3% SE rate, $16,600 standard deduction, 20% QBI)
 - Localized earnings (${baseUrl}/tools/youtube-earnings-calculator/[country]): Tier-1 country CPM/RPM earnings estimators (all ${countryCPMData.length} markets available in the interactive hub at ${baseUrl}/tools/youtube-earnings-calculator)
-- Annual research report (${baseUrl}/research/youtube-cpm-rpm-report-2026): 2026 YouTube CPM & RPM Benchmark Research Report
+- Annual research report (${baseUrl}/research/youtube-cpm-rpm-report-2026): 2027 YouTube CPM & RPM Benchmark Research Report
 - Competitor comparisons (${baseUrl}/alternatives/[slug]): Transparent feature/pricing comparisons (${COMPETITOR_ALTERNATIVES.map((alt) => alt.competitorName).join(", ")} free alternatives)
 - Video X-Ray Audit (${baseUrl}/watch?v=[videoId]): Diagnostic hub linking thumbnails, tags, transcripts, and outlier checks
 - Editorial guides (${baseUrl}/blog/[slug], ${baseUrl}/resources/*): Creator tax, monetization, SEO, and algorithm guides

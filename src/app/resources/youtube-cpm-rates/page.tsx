@@ -351,19 +351,19 @@ export default function YouTubeCPMRatesPage() {
                                 items={[
                                     { name: "Home", href: "/" },
                                     { name: "Resources", href: "/resources" },
-                                    { name: "YouTube CPM Rates 2026" },
+                                    { name: "YouTube CPM Rates 2027" },
                                 ]}
                                 className="mb-8 text-slate-300 [&_a]:text-slate-300 [&_a:hover]:text-white [&_span]:text-white [&_svg]:text-slate-400"
                             />
                         </AdSectionIgnore>
                         <div className="text-center">
                             <span className="inline-block px-4 py-1.5 rounded-full bg-purple-500/20 border border-purple-500/30 text-purple-200 text-xs font-bold uppercase tracking-widest mb-6">
-                                Updated for 2026 · {countryCPMData.length} Countries
+                                Updated for 2027 · {countryCPMData.length} Countries
                             </span>
                             <h1 className="text-3xl md:text-4xl font-black text-white mb-6 tracking-tight leading-tight">
                                 YouTube CPM Rates{" "}<br />
                                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
-                                    by Country 2026
+                                    by Country 2027
                                 </span>
                             </h1>
                             <p className="text-xl text-slate-300 max-w-3xl mx-auto leading-relaxed mb-8">
@@ -371,7 +371,7 @@ export default function YouTubeCPMRatesPage() {
                             </p>
                             <div className="max-w-2xl mx-auto text-left">
                                 <QuickAnswerCapsule
-                                    question="Quick Answer: What is the average YouTube CPM by country in 2026?"
+                                    question="Quick Answer: What is the average YouTube CPM by country in 2027?"
                                     answer={`Average YouTube CPM in the United States is $8–$25 per 1,000 ad impressions ($14.50 avg). The UK averages $6–$18, Canada $6.50–$20, Australia $7.50–$22, and India $0.50–$3.00. Finance and Business niches earn 3–5x more than Gaming in every market. (Reviewed ${DATA_LAST_REVIEWED}).`}
                                     keyPoints={[
                                         "United States: $8.00–$25.00 CPM ($14.50 average)",

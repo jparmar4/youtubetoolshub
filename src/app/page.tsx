@@ -237,8 +237,8 @@ export default function Home() {
           </AdSectionIgnore>
 
           {/* Display Ad between Hero Showcase & Telemetry Stat Pods */}
-          <div className="mt-10 max-w-4xl mx-auto min-h-[280px] md:min-h-[100px]">
-            <AdSlot slot="2275881649" preset="leaderboard" lazy={false} />
+          <div className="mt-10 max-w-4xl mx-auto">
+            <AdSlot slot={AD_SLOTS.HEADER} preset="leaderboard" lazy={false} />
           </div>
 
           {/* Telemetry Stat Pods */}

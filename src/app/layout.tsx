@@ -35,7 +35,10 @@ export const viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#7c3aed", // Brand electric violet (matches manifest.ts / --primary)
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#7c3aed" },
+    { media: "(prefers-color-scheme: dark)", color: "#070812" },
+  ],
 };
 
 export const metadata = {
@@ -150,16 +153,17 @@ export default function RootLayout({
   );
 
   return (
-    <html lang={lang} suppressHydrationWarning>
+    <html lang={lang} className={`${outfit.variable} ${jakarta.variable}`} suppressHydrationWarning>
       <head>
-        {/* Edge DNS Preconnects for Global Performance (<= 3 preconnects per CWV best practices; fonts are self-hosted via next/font) */}
+        {/* Edge DNS Preconnects for Global Performance (<= 2 active preconnects; lazy scripts use dns-prefetch) */}
         <link
           rel="preconnect"
           href="https://pagead2.googlesyndication.com"
           crossOrigin="anonymous"
         />
         <link rel="preconnect" href="https://googleads.g.doubleclick.net" />
-        <link rel="preconnect" href="https://www.googletagmanager.com" />
+        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
+        <link rel="dns-prefetch" href="https://faves.grow.me" />
         <link rel="dns-prefetch" href="https://tpc.googlesyndication.com" />
         <link rel="dns-prefetch" href="https://scripts.clarity.ms" />
         <link rel="dns-prefetch" href="https://ep1.adtrafficquality.google" />
@@ -339,7 +343,7 @@ export default function RootLayout({
         )}
       </head>
       <body
-        className={`${outfit.variable} ${jakarta.variable} antialiased min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)] overflow-x-clip`}
+        className="antialiased min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)] overflow-x-clip"
       >
         <ThemeProvider>
         <AuthProvider>

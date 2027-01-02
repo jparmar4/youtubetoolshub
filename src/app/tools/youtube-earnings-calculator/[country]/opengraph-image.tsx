@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { countryCPMData, estimateEarnings, getCountryBySlug, getCountryTier } from "@/lib/cpm-data";
 import { MoneyShareImage, OG_SIZE } from "@/lib/og-money";
 
-export const alt = "YouTube Earnings Calculator by Country (2026)";
+export const alt = "YouTube Earnings Calculator by Country (2027)";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 export const dynamicParams = false;
@@ -25,9 +25,9 @@ export default async function OpenGraphImage({
         <MoneyShareImage
           format="og"
           accent="emerald"
-          eyebrow="2026 AdSense Benchmarks"
+          eyebrow="2027 AdSense Benchmarks"
           title="YouTube Earnings Calculator"
-          subtitle="Compare 2026 CPM & RPM rates across 52 global creator markets."
+          subtitle="Compare 2027 CPM & RPM rates across 52 global creator markets."
         />
       ),
       { ...size },
@@ -42,7 +42,7 @@ export default async function OpenGraphImage({
       <MoneyShareImage
         format="og"
         accent="emerald"
-        eyebrow={`${country.code} · ${tier.label} · 2026`}
+        eyebrow={`${country.code} · ${tier.label} · 2027`}
         title={`YouTube Earnings in ${country.name}`}
         subtitle={`Model local ${country.currency} AdSense RPM, tax withholding & 1M view projections.`}
         bullets={[

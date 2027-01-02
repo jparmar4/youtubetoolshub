@@ -88,7 +88,7 @@ export default function UsageBanner({ type = "both", compact = false, toolSlug }
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
                             <Link
                                 href={signInHref}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-purple-700 text-white text-xs sm:text-sm font-bold rounded-xl transition-colors shadow-xs"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 dark:bg-slate-800 hover:bg-purple-700 border border-slate-700 dark:border-purple-400/40 text-white text-xs sm:text-sm font-bold rounded-xl transition-colors shadow-xs"
                             >
                                 <FaUser className="w-3 h-3" aria-hidden="true" />
                                 Sign In (+5/day)
@@ -134,7 +134,7 @@ export default function UsageBanner({ type = "both", compact = false, toolSlug }
                     type="button"
                     onClick={() => setDismissed(true)}
                     aria-label="Dismiss usage banner"
-                    className="absolute top-2 right-2 text-slate-500 hover:text-slate-700 p-1.5 rounded cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600"
+                    className="absolute top-1.5 right-1.5 min-w-9 min-h-9 inline-flex items-center justify-center text-slate-500 hover:text-slate-700 rounded-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600"
                 >
                     <FaTimes className="w-3 h-3" aria-hidden="true" />
                 </button>

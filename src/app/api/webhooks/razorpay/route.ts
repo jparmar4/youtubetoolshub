@@ -31,9 +31,11 @@ export async function POST(req: NextRequest) {
         .update(rawBody)
         .digest("hex");
 
+    const sigBuf = Buffer.from(signature, "utf8");
+    const expectedBuf = Buffer.from(expectedSignature, "utf8");
     const isMatch =
-        signature.length === expectedSignature.length &&
-        crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature));
+        sigBuf.length === expectedBuf.length &&
+        crypto.timingSafeEqual(sigBuf, expectedBuf);
 
     if (!isMatch) {
         console.warn("[Razorpay Webhook] Invalid webhook signature");
@@ -72,18 +74,29 @@ export async function POST(req: NextRequest) {
             }
 
             if (userEmail && currentEnd) {
-                const endDate = new Date(currentEnd * 1000).toISOString();
+                const normalizedEmail = String(userEmail).trim().toLowerCase();
+                const endDate = new Date(Number(currentEnd) * 1000);
 
                 await db.sql`
                     INSERT INTO subscriptions (user_email, plan, status, start_date, end_date, payment_id)
-                    VALUES (${userEmail.toLowerCase()}, ${planName}, 'active', CURRENT_TIMESTAMP, ${endDate}, ${paymentId || null})
+                    VALUES (${normalizedEmail}, ${planName}, 'active', CURRENT_TIMESTAMP, ${endDate}, ${paymentId || null})
                     ON DUPLICATE KEY UPDATE
+                        plan = VALUES(plan),
                         status = 'active',
                         end_date = VALUES(end_date),
                         payment_id = COALESCE(VALUES(payment_id), subscriptions.payment_id);
                 `;
 
-                console.log(`[Razorpay Webhook] Renewed subscription for ${userEmail} until ${endDate}`);
+                await db.sql`
+                    INSERT INTO billing_profiles (user_email, provider, plan_tier, subscription_id)
+                    VALUES (${normalizedEmail}, 'razorpay', 'pro', ${subscription?.id || null})
+                    ON DUPLICATE KEY UPDATE
+                        provider = 'razorpay',
+                        plan_tier = 'pro',
+                        subscription_id = COALESCE(VALUES(subscription_id), subscription_id);
+                `;
+
+                console.log(`[Razorpay Webhook] Renewed subscription for ${normalizedEmail} until ${endDate.toISOString()}`);
             }
         } else if (event === "payment.captured") {
             const payment = payload?.payment?.entity;
@@ -92,31 +105,66 @@ export async function POST(req: NextRequest) {
             const billingMode = payment?.notes?.billing_mode;
             const paymentCurrency = String(payment?.currency ?? "").toUpperCase();
             const paymentAmount = Number(payment?.amount);
+            const paymentId = typeof payment?.id === "string" ? payment.id : "";
 
             if (
                 billingMode === "usd_order" &&
                 userEmail &&
+                paymentId &&
                 planKey &&
                 Object.hasOwn(USD_PRO_PLANS, planKey)
             ) {
                 const usdPlan = USD_PRO_PLANS[planKey];
                 if (paymentCurrency === usdPlan.currency && paymentAmount === usdPlan.amountCents) {
-                    const startDate = new Date();
-                    const endDate = new Date(
-                        startDate.getTime() + usdPlan.durationDays * 24 * 60 * 60 * 1000,
-                    );
-                    await db.sql`
-                        INSERT INTO subscriptions (user_email, plan, status, start_date, end_date, payment_id)
-                        VALUES (${userEmail}, ${usdPlan.canonicalPlan}, 'active', ${startDate}, ${endDate}, ${payment?.id || null})
-                        ON DUPLICATE KEY UPDATE
-                            plan = VALUES(plan),
-                            status = 'active',
-                            start_date = VALUES(start_date),
-                            end_date = VALUES(end_date),
-                            payment_id = COALESCE(VALUES(payment_id), subscriptions.payment_id);
+                    const { rows: redeemed } = await db.sql<{ payment_id: string }>`
+                        SELECT payment_id FROM redeemed_payments WHERE payment_id = ${paymentId} LIMIT 1
                     `;
-                    console.log(`[Razorpay Webhook] Activated USD order Pro for ${userEmail}`);
+                    if (redeemed.length === 0) {
+                        const createdAtSec = Number(payment?.created_at);
+                        const startDate =
+                            Number.isFinite(createdAtSec) && createdAtSec > 0
+                                ? new Date(createdAtSec * 1000)
+                                : new Date();
+                        const endDate = new Date(
+                            startDate.getTime() + usdPlan.durationDays * 24 * 60 * 60 * 1000,
+                        );
+                        await db.sql`
+                            INSERT IGNORE INTO redeemed_payments (payment_id, provider, user_email, plan)
+                            VALUES (${paymentId}, 'razorpay', ${userEmail}, ${usdPlan.canonicalPlan});
+                        `;
+                        await db.sql`
+                            INSERT INTO subscriptions (user_email, plan, status, start_date, end_date, payment_id)
+                            VALUES (${userEmail}, ${usdPlan.canonicalPlan}, 'active', ${startDate}, ${endDate}, ${paymentId})
+                            ON DUPLICATE KEY UPDATE
+                                plan = VALUES(plan),
+                                status = 'active',
+                                start_date = VALUES(start_date),
+                                end_date = VALUES(end_date),
+                                payment_id = COALESCE(VALUES(payment_id), subscriptions.payment_id);
+                        `;
+                        await db.sql`
+                            INSERT INTO billing_profiles (user_email, provider, plan_tier, subscription_id)
+                            VALUES (${userEmail}, 'razorpay', 'pro', ${payment?.order_id || null})
+                            ON DUPLICATE KEY UPDATE
+                                provider = 'razorpay',
+                                plan_tier = 'pro',
+                                subscription_id = COALESCE(VALUES(subscription_id), subscription_id);
+                        `;
+                        console.log(`[Razorpay Webhook] Activated USD order Pro for ${userEmail}`);
+                    }
                 }
+            }
+        } else if (event === "payment.refunded" || event === "refund.processed") {
+            const refund = payload?.refund?.entity;
+            const payment = payload?.payment?.entity;
+            const paymentId = String(refund?.payment_id || payment?.id || "").trim();
+            if (paymentId) {
+                await db.sql`
+                    UPDATE subscriptions
+                    SET status = 'refunded', end_date = NOW()
+                    WHERE payment_id = ${paymentId};
+                `;
+                console.log(`[Razorpay Webhook] Revoked refunded payment ${paymentId}`);
             }
         } else if (event === "subscription.cancelled" || event === "subscription.halted") {
             const subscription = payload?.subscription?.entity;

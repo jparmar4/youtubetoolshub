@@ -9,8 +9,9 @@ import { useUsage } from "@/hooks/useUsage";
 
 function SuccessContent() {
     const searchParams = useSearchParams();
-    const paymentId = searchParams.get("payment_id");
-    const { refreshUsage } = useUsage();
+    const paymentId = searchParams.get("payment_id") || searchParams.get("session_id");
+    const isStripeReturn = searchParams.get("provider") === "stripe" || Boolean(searchParams.get("session_id"));
+    const { isPro, refreshUsage } = useUsage();
 
     useEffect(() => {
         void refreshUsage();
@@ -21,6 +22,18 @@ function SuccessContent() {
             colors: ["#7c3aed", "#c026d3", "#10b981"],
         });
     }, [refreshUsage]);
+
+    // Poll briefly when returning from Stripe Checkout in case the webhook arrives 500ms-4s later
+    useEffect(() => {
+        if (!isStripeReturn || isPro) return;
+        let attempts = 0;
+        const interval = setInterval(() => {
+            attempts += 1;
+            void refreshUsage();
+            if (attempts >= 6) clearInterval(interval);
+        }, 1500);
+        return () => clearInterval(interval);
+    }, [isStripeReturn, isPro, refreshUsage]);
 
     return (
         <div className="min-h-screen py-12 bg-slate-50 flex items-center justify-center">

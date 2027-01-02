@@ -1,5 +1,26 @@
 import { countryCPMData } from "@/lib/cpm-data";
+import { tools } from "@/config/tools";
 import type { LocalizedCpmPageConfig, LocalizedHubConfig } from "./types";
+
+function fmtCpm(code: string, comma = false): { cpm: string; rpm: string } {
+  const row = countryCPMData.find((c) => c.code === code);
+  const cpm = row ? row.cpmRange.avg.toFixed(2) : "0.00";
+  const rpm = row ? row.rpmRange.avg.toFixed(2) : "0.00";
+  return {
+    cpm: comma ? `$${cpm.replace(".", ",")}` : `$${cpm}`,
+    rpm: comma ? `$${rpm.replace(".", ",")}` : `$${rpm}`,
+  };
+}
+
+const US_EU = fmtCpm("US", true);
+const NO_EU = fmtCpm("NO", true);
+const AU_EU = fmtCpm("AU", true);
+const DE_EU = fmtCpm("DE", true);
+const FR_EU = fmtCpm("FR", true);
+const US_EN = fmtCpm("US");
+const NO_EN = fmtCpm("NO");
+const AU_EN = fmtCpm("AU");
+const IN_EN = fmtCpm("IN");
 
 export const WAVE2_HUB_CONFIG: Record<"de" | "fr" | "hi", LocalizedHubConfig> = {
   de: {
@@ -32,7 +53,7 @@ export const WAVE2_HUB_CONFIG: Record<"de" | "fr" | "hi", LocalizedHubConfig> = 
     cpmBannerCta: "CPM-Tabelle 2027 öffnen",
     useToolCta: "Tool starten",
     englishNotice:
-      "Hinweis: Die Bedienelemente im interaktiven Studio laufen sofort im Browser und werden von vollständigen deutschen Anleitungen begleitet. Alle 52 Tools stehen zudem auf Englisch bereit.",
+      `Hinweis: Die Bedienelemente im interaktiven Studio laufen sofort im Browser und werden von vollständigen deutschen Anleitungen begleitet. Alle ${tools.length} Tools stehen zudem auf Englisch bereit.`,
     breadcrumbsHome: "Startseite",
     breadcrumbsTools: "Tools auf Deutsch",
     faqs: [
@@ -95,7 +116,7 @@ export const WAVE2_HUB_CONFIG: Record<"de" | "fr" | "hi", LocalizedHubConfig> = 
     cpmBannerCta: "Voir le tableau CPM",
     useToolCta: "Ouvrir l’outil",
     englishNotice:
-      "Remarque : les contrôles numériques fonctionnent instantanément dans votre navigateur avec guides et FAQ intégralement en français. Les 52 outils complets restent accessibles en anglais.",
+      `Remarque : les contrôles numériques fonctionnent instantanément dans votre navigateur avec guides et FAQ intégralement en français. Les ${tools.length} outils complets restent accessibles en anglais.`,
     breadcrumbsHome: "Accueil",
     breadcrumbsTools: "Outils en Français",
     faqs: [
@@ -158,7 +179,7 @@ export const WAVE2_HUB_CONFIG: Record<"de" | "fr" | "hi", LocalizedHubConfig> = 
     cpmBannerCta: "CPM टेबल देखें",
     useToolCta: "टूल खोलें",
     englishNotice:
-      "नोट: सभी कैलकुलेटर और एक्सट्रैक्टर तुरंत ब्राउज़र में काम करते हैं और पूरी हिंदी गाइड के साथ आते हैं। सभी 52 टूल्स का पूरा इंग्लिश कैटलॉग भी उपलब्ध है।",
+      `नोट: सभी कैलकुलेटर और एक्सट्रैक्टर तुरंत ब्राउज़र में काम करते हैं और पूरी हिंदी गाइड के साथ आते हैं। सभी ${tools.length} टूल्स का पूरा इंग्लिश कैटलॉग भी उपलब्ध है।`,
     breadcrumbsHome: "होम",
     breadcrumbsTools: "हिंदी टूल्स",
     faqs: [
@@ -206,7 +227,7 @@ export const WAVE2_CPM_CONFIG: Record<"de" | "fr" | "hi", LocalizedCpmPageConfig
       `Vergleiche durchschnittliche Werbepreise pro 1.000 Aufrufe in ${countryCPMData.length} Ländern – inklusive Deutschland, Schweiz, Österreich, USA und Schwellenländern.`,
     quickAnswerQuestion: "Welche Länder zahlen auf YouTube den höchsten CPM und RPM (2027)?",
     quickAnswerParagraph:
-      "Die USA ($14,50 CPM / ~$7,25 RPM), Norwegen ($14,00 CPM), Australien ($13,50 CPM) und die Schweiz führen weltweit. Im DACH-Raum erzielt Deutschland durchschnittlich ~$7,50 CPM (~$3,75 RPM) und die Schweiz noch höhere Werte – in Finanz- und B2B-Nischen oft deutlich über $12–$20 RPM.",
+      `Die USA (${US_EU.cpm} CPM / ~${US_EU.rpm} RPM), Norwegen (${NO_EU.cpm} CPM), Australien (${AU_EU.cpm} CPM) und die Schweiz führen weltweit. Im DACH-Raum erzielt Deutschland durchschnittlich ~${DE_EU.cpm} CPM (~${DE_EU.rpm} RPM) und die Schweiz noch höhere Werte – in Finanz- und B2B-Nischen oft deutlich über $12–$20 RPM.`,
     quickAnswerBullets: [
       "Tier 1 (USA, UK, Schweiz, Norwegen, Australien) zahlt 5x–10x mehr pro 1.000 Views.",
       "Deutschland, Österreich und die Schweiz profitieren von 0 % US-Steuerabzug via W-8BEN.",
@@ -275,7 +296,7 @@ export const WAVE2_CPM_CONFIG: Record<"de" | "fr" | "hi", LocalizedCpmPageConfig
       `Consultez les moyennes publicitaires pour 1 000 vues sur ${countryCPMData.length} marchés – de la France, du Canada et de la Suisse aux États-Unis et à l’Afrique francophone.`,
     quickAnswerQuestion: "Quels pays offrent les meilleurs CPM et RPM sur YouTube en 2027 ?",
     quickAnswerParagraph:
-      "Les États-Unis (~$14,50 CPM / ~$7,25 RPM), la Norvège (~$14,00 CPM) et l’Australie (~$13,50 CPM) mènent le classement. En francophonie, la Suisse, le Canada (Québec) et la France (~$4,80–$7,00 CPM) offrent les meilleurs revenus publicitaires, notamment sur la finance, le B2B et la tech.",
+      `Les États-Unis (~${US_EU.cpm} CPM / ~${US_EU.rpm} RPM), la Norvège (~${NO_EU.cpm} CPM) et l’Australie (~${AU_EU.cpm} CPM) mènent le classement. En francophonie, la Suisse, le Canada (Québec) et la France (~${FR_EU.cpm} CPM / ~${FR_EU.rpm} RPM) offrent les meilleurs revenus publicitaires, notamment sur la finance, le B2B et la tech.`,
     quickAnswerBullets: [
       "Le trafic Tier 1 (US, CA, CH, UK, FR) paie 4x à 10x plus par 1 000 vues.",
       "La France, le Canada, la Belgique et la Suisse bénéficient de 0 % de retenue US via W-8BEN.",
@@ -343,7 +364,7 @@ export const WAVE2_CPM_CONFIG: Record<"de" | "fr" | "hi", LocalizedCpmPageConfig
       `तुलना करें कि ${countryCPMData.length} देशों में प्रति 1,000 views पर विज्ञापनदाता कितना पैसा देते हैं — भारत, USA, UK, कनाडा, UAE और सिंगापुर एक साथ।`,
     quickAnswerQuestion: "2027 में किस देश का YouTube CPM और RPM सबसे ज़्यादा है?",
     quickAnswerParagraph:
-      "विश्व में अमेरिका ($14.50 औसत CPM / ~$7.25 RPM), नॉर्वे ($14.00 CPM) और ऑस्ट्रेलिया ($13.50 CPM) सबसे आगे हैं। भारत में औसत CPM लगभग $0.80–$1.50 (~₹65–₹130) है, हालांकि Finance, Business और Tech चैनलों का RPM इससे काफी ऊपर रहता है।",
+      `विश्व में अमेरिका (${US_EN.cpm} औसत CPM / ~${US_EN.rpm} RPM), नॉर्वे (${NO_EN.cpm} CPM) और ऑस्ट्रेलिया (${AU_EN.cpm} CPM) सबसे आगे हैं। भारत में औसत CPM लगभग ${IN_EN.cpm} (~${IN_EN.rpm} RPM) है, हालांकि Finance, Business और Tech चैनलों का RPM इससे काफी ऊपर रहता है।`,
     quickAnswerBullets: [
       "Tier-1 दर्शक (USA, UK, Canada, Australia) भारतीय ट्रैफिक की तुलना में 5x–12x ज़्यादा कमाई देते हैं।",
       "India–US टैक्स संधि (W-8BEN) से भारतीय व्यूज़ पर 0% और अमेरिकी व्यूज़ पर सिर्फ 15% टैक्स कटता है।",

@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { FaEnvelope, FaCheck, FaSpinner } from "react-icons/fa";
+import Link from "next/link";
+import { FaEnvelope, FaCheck, FaSpinner, FaArrowRight } from "react-icons/fa";
 
 export default function NewsletterSignup() {
     const [email, setEmail] = useState("");
     const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
     const [message, setMessage] = useState("");
+    const [unlockedLinks, setUnlockedLinks] = useState<{ matrixUrl: string; reportUrl: string } | null>(null);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -27,6 +29,10 @@ export default function NewsletterSignup() {
             if (res.ok) {
                 setStatus("success");
                 setMessage(data.message || "Thanks for subscribing!");
+                setUnlockedLinks({
+                    matrixUrl: data.matrixUrl || "/blog/youtube-niche-finder-b2b-profitability-guide",
+                    reportUrl: data.reportUrl || "/resources/youtube-cpm-rates",
+                });
                 setEmail("");
             } else {
                 setStatus("error");
@@ -36,9 +42,6 @@ export default function NewsletterSignup() {
             setStatus("error");
             setMessage("Network error. Please try again.");
         }
-
-        // Reset after 5 seconds
-        setTimeout(() => setStatus("idle"), 5000);
     };
 
     return (
@@ -57,9 +60,27 @@ export default function NewsletterSignup() {
             </p>
 
             {status === "success" ? (
-                <div role="status" className="flex items-center justify-center gap-2 text-emerald-600 font-semibold py-2">
-                    <FaCheck className="w-5 h-5" />
-                    <span>{message || "Thanks for subscribing! Check your inbox for the matrix."}</span>
+                <div role="status" className="space-y-4 py-2">
+                    <div className="flex items-center justify-center gap-2 text-emerald-600 font-semibold">
+                        <FaCheck className="w-5 h-5 shrink-0" />
+                        <span>{message || "Thanks for subscribing! Your 2027 matrix is unlocked below."}</span>
+                    </div>
+                    {unlockedLinks && (
+                        <div className="flex flex-wrap items-center justify-center gap-3">
+                            <Link
+                                href={unlockedLinks.matrixUrl}
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-sm transition-colors"
+                            >
+                                Open 2027 High-CPM Niche Matrix <FaArrowRight className="w-3 h-3" />
+                            </Link>
+                            <Link
+                                href={unlockedLinks.reportUrl}
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-purple-300 text-slate-800 text-xs font-bold transition-colors"
+                            >
+                                View 52-Country CPM Report <FaArrowRight className="w-3 h-3" />
+                            </Link>
+                        </div>
+                    )}
                 </div>
             ) : status === "error" ? (
                 <div role="alert" className="space-y-3">

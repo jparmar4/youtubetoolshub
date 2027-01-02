@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { FaArrowRight, FaBalanceScale, FaBuilding, FaMapMarkedAlt } from "react-icons/fa";
 import {
-  IRS_2026_CONSTANTS,
+  IRS_2027_CONSTANTS,
   US_STATE_CREATOR_TAXES,
 } from "@/data/usStateCreatorTaxes";
 import { siteConfig } from "@/config/site";
@@ -21,15 +21,15 @@ import { AD_SLOTS } from "@/lib/adsense";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "US State YouTube Tax & S-Corp Calculator (2026–27)",
+    absolute: "US State YouTube Tax & S-Corp Calculator (2027)",
   },
   description:
-    "Compare 2026 state income tax rates, Secretary of State LLC filing fees, 15.3% Federal SE tax ($184,500 cap), and S-Corp savings across all 50 US states and Washington, D.C.",
+    `Compare ${IRS_2027_CONSTANTS.taxYear} state income taxes, LLC fees, 15.3% Federal SE tax ($${IRS_2027_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} cap), and S-Corp savings across all 50 US states and D.C.`,
   keywords: [
     "youtube creator tax calculator by state",
     "youtuber llc vs s corp by state",
     "best state for youtube llc taxes",
-    "creator income tax 2026 usa",
+    "creator income tax 2027 usa",
   ],
   alternates: getUsOnlyAlternates("/tools/creator-tax-calculator"),
 };
@@ -43,7 +43,7 @@ export default function CreatorTaxStateIndexPage() {
     getSoftwareApplicationSchema({
       name: "US State YouTube Creator Tax & LLC vs. S-Corp Directory",
       description:
-        "State-by-state 2026 calculator modeling 15.3% Federal Self-Employment tax ($184,500 SS cap), $16,100 standard deduction, 20% QBI, state income tax, LLC fees, and Form 2553 S-Corp savings across 50 US states and DC.",
+        `State-by-state ${IRS_2027_CONSTANTS.taxYear} calculator modeling 15.3% Federal Self-Employment tax ($${IRS_2027_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} SS cap), $${IRS_2027_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")} standard deduction, 20% QBI, state income tax, LLC fees, and Form 2553 S-Corp savings across 50 US states and DC.`,
       url: `${siteConfig.url}/tools/creator-tax-calculator`,
       category: "analytics-earnings",
       dateModified: DATA_LAST_REVIEWED,
@@ -78,13 +78,13 @@ export default function CreatorTaxStateIndexPage() {
             <header className="card-3d rounded-3xl p-6 sm:p-8 space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-xs font-extrabold uppercase tracking-wider">
                 <FaMapMarkedAlt className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>50 US States + D.C. · Verified 2026 IRS Rules</span>
+                <span>50 US States + D.C. · Verified {IRS_2027_CONSTANTS.taxYear} IRS Rules</span>
               </div>
               <h1 className="text-3xl sm:text-4xl font-black text-slate-900 font-outfit tracking-tight">
                 YouTube Creator Tax &amp; LLC vs. S-Corp Calculator by US State
               </h1>
               <p className="text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">
-                Select or search your US jurisdiction below to calculate 2026 Federal 15.3% Self-Employment tax (${IRS_2026_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} Social Security cap), Federal income tax (${IRS_2026_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")} single standard deduction + 20% QBI), state tax rates, LLC filing/annual fees, and IRS Form 2553 S-Corp savings.
+                Select or search your US jurisdiction below to calculate {IRS_2027_CONSTANTS.taxYear} Federal 15.3% Self-Employment tax (${IRS_2027_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} Social Security cap), Federal income tax (${IRS_2027_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")} single standard deduction + 20% QBI), state tax rates, LLC filing/annual fees, and IRS Form 2553 S-Corp savings.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link

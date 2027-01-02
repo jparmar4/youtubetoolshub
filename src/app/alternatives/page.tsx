@@ -14,7 +14,7 @@ import { AD_SLOTS } from "@/lib/adsense";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Free YouTube Tool Alternatives vs VidIQ & 1of10 (2026)",
+    absolute: "Free YouTube Tool Alternatives vs VidIQ & 1of10 (2027)",
   },
   description:
     "Compare free browser-based YouTube tools against paid $20–$99/mo subscriptions including 1of10, Pikzels, SocialBlade, VidIQ, and TubeBuddy.",
@@ -48,7 +48,7 @@ export default function AlternativesIndexPage() {
           <header className="card-3d rounded-3xl p-6 sm:p-8 space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-50 border border-purple-200 text-purple-800 text-xs font-extrabold uppercase tracking-wider">
               <FaBalanceScale className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Honest 2026 Competitor Comparisons</span>
+              <span>Honest 2027 Competitor Comparisons</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-black text-slate-900 font-outfit tracking-tight">
               Free Browser Alternatives to Paid YouTube SaaS Tools

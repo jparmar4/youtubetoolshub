@@ -1,15 +1,24 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { FaTimes, FaRocket, FaEnvelope, FaSpinner, FaCheck } from "react-icons/fa";
 import Link from "next/link";
+import { useOptionalUsageContext } from "@/context/UsageContext";
+
+const SUPPRESSED_ROUTE_RE = /^\/(embed|pricing|upgrade|dashboard|sign-in|history|auth)(\/|$)/;
 
 export default function ExitIntentPopup() {
   const pathname = usePathname();
-  const isEmbed = pathname?.startsWith("/embed");
+  const usageCtx = useOptionalUsageContext();
+  const isPro =
+    Boolean(usageCtx?.isPro) ||
+    (typeof document !== "undefined" && document.cookie.includes("yt_is_pro=1"));
+  const isSuppressed = isPro || Boolean(pathname && SUPPRESSED_ROUTE_RE.test(pathname));
 
     const [isVisible, setIsVisible] = useState(false);
+    const dialogRef = useRef<HTMLDivElement>(null);
+    const previousFocusRef = useRef<HTMLElement | null>(null);
     const [hasShown, setHasShown] = useState(() => {
         if (typeof window === "undefined") return false;
 
@@ -23,19 +32,20 @@ export default function ExitIntentPopup() {
     const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
 
     const handleMouseLeave = useCallback((e: MouseEvent) => {
-        // Desktop exit intent only (clientY near top). Skip on touch devices.
-        if (isEmbed || window.matchMedia("(pointer: coarse)").matches) return;
+        // Desktop exit intent only (clientY near top). Skip on touch devices & suppressed/Pro routes.
+        if (isSuppressed || window.matchMedia("(pointer: coarse)").matches) return;
         if (e.clientY <= 5 && !hasShown) {
+            previousFocusRef.current = document.activeElement as HTMLElement | null;
             setIsVisible(true);
             setHasShown(true);
             try {
                 sessionStorage.setItem("exitPopupShown", "true");
             } catch { /* ignore */ }
         }
-    }, [hasShown, isEmbed]);
+    }, [hasShown, isSuppressed]);
 
     useEffect(() => {
-        if (hasShown) return;
+        if (hasShown || isSuppressed) return;
 
         const timer = setTimeout(() => {
             document.addEventListener("mouseleave", handleMouseLeave);
@@ -45,7 +55,7 @@ export default function ExitIntentPopup() {
             clearTimeout(timer);
             document.removeEventListener("mouseleave", handleMouseLeave);
         };
-    }, [handleMouseLeave, hasShown]);
+    }, [handleMouseLeave, hasShown, isSuppressed]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -64,46 +74,67 @@ export default function ExitIntentPopup() {
         }
     };
 
+    const handleClose = useCallback(() => {
+        setIsVisible(false);
+        previousFocusRef.current?.focus?.();
+    }, []);
+
     useEffect(() => {
         if (!isVisible) return;
+        const container = dialogRef.current;
+        const focusables = container?.querySelectorAll<HTMLElement>(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        );
+        focusables?.[0]?.focus();
+
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") setIsVisible(false);
+            if (e.key === "Escape") {
+                handleClose();
+                return;
+            }
+            if (e.key === "Tab" && focusables && focusables.length > 0) {
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
         };
         document.addEventListener("keydown", onKey);
         return () => document.removeEventListener("keydown", onKey);
-    }, [isVisible]);
+    }, [isVisible, handleClose]);
 
-    const handleClose = () => {
-        setIsVisible(false);
-    };
-
-    if (isEmbed || !isVisible) return null;
+    if (isSuppressed || !isVisible) return null;
 
     return (
         <>
             {/* Backdrop */}
             <div
-                className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9998]"
+                className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9998] animate-fade-in"
                 onClick={handleClose}
-                style={{ animation: "fadeIn 0.3s ease" }}
             />
 
             {/* Modal */}
             <div
-                className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
-                style={{ animation: "fadeIn 0.3s ease" }}
+                className="fixed inset-0 z-[9999] flex items-center justify-center p-4 animate-fade-in"
                 role="dialog"
                 aria-modal="true"
                 aria-label="2027 YouTube SEO and High-CPM Niche Matrix signup"
             >
                 <div
+                    ref={dialogRef}
                     className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden"
                     onClick={(e) => e.stopPropagation()}
                 >
                     {/* Close button */}
                     <button
+                        type="button"
                         onClick={handleClose}
-                        className="absolute top-4 right-4 p-2.5 min-w-11 min-h-11 flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors z-10 rounded-lg"
+                        className="absolute top-4 right-4 p-2.5 min-w-11 min-h-11 flex items-center justify-center text-white/90 hover:text-white hover:bg-white/15 transition-colors z-10 rounded-xl cursor-pointer"
                         aria-label="Close popup"
                     >
                         <FaTimes className="w-5 h-5" />

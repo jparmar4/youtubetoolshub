@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { MoneyShareImage, OG_SIZE } from "@/lib/og-money";
 
-export const alt = "YouTube Monetization Guide 2026 — YPP Rules, RPM & Revenue Streams";
+export const alt = "YouTube Monetization Guide 2027 — YPP Rules, RPM & Revenue Streams";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
@@ -11,8 +11,8 @@ export default function OpenGraphImage() {
       <MoneyShareImage
         format="og"
         accent="emerald"
-        eyebrow="Monetization Playbook · 2026"
-        title="YouTube Monetization Guide 2026"
+        eyebrow="Monetization Playbook · 2027"
+        title="YouTube Monetization Guide 2027"
         subtitle="YPP 500 & 1,000 sub tiers, 8 creator revenue streams, CPM vs RPM & Q4 scaling."
         bullets={[
           "Full AdSense YPP: 1K subs + 4K hours or 10M Shorts",

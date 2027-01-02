@@ -30,25 +30,31 @@ export const metadata: Metadata = {
 const resources = [
   {
     href: "/resources/youtube-cpm-rates",
-    title: "YouTube CPM Rates by Country & Niche",
+    title: "YouTube CPM Rates by Country & Niche (2027)",
     description:
-      `2026 CPM and RPM benchmarks for ${countryCPMData.length} countries and high-paying niches so you can price sponsorships and forecast ad revenue.`,
+      `2027 CPM and RPM benchmarks for ${countryCPMData.length} countries and high-paying niches so you can price sponsorships and forecast ad revenue.`,
+  },
+  {
+    href: "/research/youtube-cpm-rpm-report-2026",
+    title: "2027 Creator Economy & CPM/RPM Benchmark Study",
+    description:
+      `Flagship data report comparing Tier-1 vs Tier-2/3 RPMs across ${countryCPMData.length} markets, Shorts vs Long-Form payout math, and 25 advertiser niches.`,
   },
   {
     href: "/resources/youtube-creator-statistics",
-    title: "YouTube Creator Statistics 2026",
+    title: "YouTube Creator Statistics 2027",
     description:
       "Channel counts, watch-time trends, Shorts vs long-form stats, and monetization benchmarks every creator should know.",
   },
   {
     href: "/resources/youtube-algorithm-guide",
-    title: "YouTube Algorithm Guide",
+    title: "YouTube Algorithm Guide (2027)",
     description:
-      "How the recommendation system ranks videos, and the packaging and retention signals you can actually control.",
+      "How the recommendation system ranks videos across Home, Suggested, Search, and Shorts, and the packaging and retention signals you can control.",
   },
   {
     href: "/resources/youtube-monetization-guide",
-    title: "YouTube Monetization Guide",
+    title: "YouTube Monetization Guide (2027)",
     description:
       "AdSense eligibility, RPM levers, memberships, Super Chats, and brand-deal math explained end to end.",
   },
@@ -60,7 +66,7 @@ const resources = [
   },
   {
     href: "/resources/link-to-us",
-    title: "Link to Us — Badges & Widgets",
+    title: "Link to Us — Badges & Embeddable Widgets",
     description:
       "Embeddable badges, calculator widgets, and attribution links for blogs and communities that reference our tools.",
   },

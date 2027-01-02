@@ -272,7 +272,8 @@ export default async function middleware(request: NextRequest) {
   //    search crawlers bypass rate limiting for HTML page GETs only —
   //    never for /api/* (their UA string is client-controlled).
   const isApiPath = pathname.startsWith("/api");
-  const isWebhookPath = pathname.startsWith("/api/webhooks/");
+  const isWebhookPath =
+    pathname.startsWith("/api/webhooks/") || pathname === "/api/stripe/webhook";
   const isStaticAssetPath = /\.(?:webp|png|jpe?g|gif|svg|ico|avif|woff2?|ttf|eot|css|js|map|xml|txt|json|webmanifest)$/i.test(pathname);
   const isGeneratedImagePath = /\/(?:opengraph-image|twitter-image|pinterest-image|icon|apple-icon)(?:\/.*)?$/i.test(pathname);
   const isMutation = !["GET", "HEAD", "OPTIONS"].includes(request.method);
@@ -453,7 +454,8 @@ export default async function middleware(request: NextRequest) {
     pathname !== "/AGENTS.md" &&
     pathname !== "/agents.md" &&
     pathname !== "/auth.md" &&
-    pathname !== "/AUTH.md"
+    pathname !== "/AUTH.md" &&
+    pathname !== "/pricing.md"
   ) {
     const cleanPath = pathname === "/index.md" ? "/" : pathname.slice(0, -3) || "/";
     const markdownTarget =
@@ -462,13 +464,13 @@ export default async function middleware(request: NextRequest) {
     const reqHeaders = new Headers(request.headers);
     reqHeaders.set("x-markdown-path", cleanPath);
     const res = NextResponse.rewrite(dest, { request: { headers: reqHeaders } });
-    res.headers.set("Vary", "Accept");
     return res;
   }
 
   if (
     wantsMarkdown &&
     (pathname === "/" ||
+      pathname === "/watch" ||
       pathname.startsWith("/tools") ||
       pathname.startsWith("/blog") ||
       pathname.startsWith("/resources") ||
@@ -485,7 +487,12 @@ export default async function middleware(request: NextRequest) {
     const dest = new URL(markdownTarget, request.url);
     const reqHeaders = new Headers(request.headers);
     reqHeaders.set("x-markdown-path", pathname);
+    reqHeaders.set("x-markdown-negotiated", "1");
     const res = NextResponse.rewrite(dest, { request: { headers: reqHeaders } });
+    // Prevent Cloudflare Free/Pro edge from caching text/markdown under the canonical HTML URL
+    res.headers.set("Cache-Control", "private, no-store");
+    res.headers.set("CDN-Cache-Control", "no-store");
+    res.headers.set("Cloudflare-CDN-Cache-Control", "no-store");
     res.headers.set("Vary", "Accept");
     return res;
   }
@@ -523,11 +530,9 @@ export default async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match everything except Next internals so the apex→www 301 also covers
-     * sitemaps, feeds, ads.txt, .well-known files, images — AND /api routes,
-     * which are now rate-limited and abusive-UA-filtered by the bot-mitigation
-     * layer above (they previously had zero protection).
+     * Match pages and API routes while skipping Next internals and static image/font
+     * files under /images/ so Hostinger Node middleware isn't invoked on every tool icon.
      */
-    "/((?!_next/static|_next/image|_next/data|favicon\\.ico).*)",
+    "/((?!_next/static|_next/image|_next/data|images/|favicon\\.ico).*)",
   ],
 };

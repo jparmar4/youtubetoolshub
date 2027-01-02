@@ -61,28 +61,28 @@ ${post.pinterestImage ? `    <image:image>
     const resourcePillars = [
         {
             path: "/research/youtube-cpm-rpm-report-2026",
-            title: "2026 YouTube Creator Economy & CPM/RPM Benchmark Report",
-            caption: `Tier-1 vs Tier-2/3 CPM/RPM dataset across ${countryCPMData.length} countries and Top 12 niches.`,
+            title: "2027 YouTube Creator Economy & CPM/RPM Benchmark Report",
+            caption: `Tier-1 vs Tier-2/3 CPM/RPM dataset across ${countryCPMData.length} countries and Top 25 niches.`,
         },
         {
             path: "/resources/youtube-cpm-rates",
-            title: "YouTube CPM & RPM Rates by Country (2026)",
-            caption: `Complete 2026 CPM and RPM planning table across ${countryCPMData.length} global creator markets.`,
+            title: "YouTube CPM & RPM Rates by Country (2027)",
+            caption: `Complete 2027 CPM and RPM planning table across ${countryCPMData.length} global creator markets.`,
         },
         {
             path: "/resources/youtube-monetization-guide",
-            title: "YouTube Monetization Guide 2026",
+            title: "YouTube Monetization Guide 2027",
             caption: "YPP requirements, 8 revenue streams, and CPM vs RPM strategies.",
         },
         {
             path: "/resources/youtube-algorithm-guide",
-            title: "YouTube Algorithm Guide 2026",
-            caption: "How the YouTube algorithm ranks and recommends videos across Home, Search, and Suggested.",
+            title: "YouTube Algorithm Guide 2027",
+            caption: "How the YouTube algorithm ranks and recommends videos across Home, Search, Suggested, and Shorts.",
         },
         {
             path: "/resources/youtube-creator-statistics",
-            title: "YouTube Creator Statistics 2026",
-            caption: "Niche RPM benchmarks and creator milestone data for 2026.",
+            title: "YouTube Creator Statistics 2027",
+            caption: "Niche RPM benchmarks and creator milestone data for 2027.",
         },
     ];
     for (const pillar of resourcePillars) {
@@ -120,7 +120,7 @@ ${post.pinterestImage ? `    <image:image>
                 `${baseUrl}/tools/youtube-earnings-calculator/${country.slug}`,
                 `${baseUrl}/tools/youtube-earnings-calculator/${country.slug}/opengraph-image`,
                 `YouTube Earnings Calculator ${country.name} (${country.code})`,
-                `2026 YouTube CPM & RPM rates for ${country.name} (${country.currency}).`,
+                `2027 YouTube CPM & RPM rates for ${country.name} (${country.currency}).`,
             ),
         );
     }
@@ -133,7 +133,7 @@ ${post.pinterestImage ? `    <image:image>
                 `${baseUrl}/tools/creator-tax-calculator/${state.slug}`,
                 `${baseUrl}/tools/creator-tax-calculator/${state.slug}/opengraph-image`,
                 `${state.stateName} YouTube Creator Tax & S-Corp Calculator`,
-                `2026 Federal SE tax, ${state.stateName} income tax, LLC fees & S-Corp savings.`,
+                `2027 Federal SE tax, ${state.stateName} income tax, LLC fees & S-Corp savings.`,
             ),
         );
     }
@@ -144,7 +144,7 @@ ${post.pinterestImage ? `    <image:image>
             buildImageUrlEntry(
                 `${baseUrl}/alternatives/${alt.slug}`,
                 `${baseUrl}/alternatives/${alt.slug}/opengraph-image`,
-                `Best Free ${alt.competitorName} Alternative (2026)`,
+                `Best Free ${alt.competitorName} Alternative (2027)`,
                 alt.metaDescription,
             ),
         );

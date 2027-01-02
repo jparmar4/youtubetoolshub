@@ -8,11 +8,12 @@ import { getAuthorPageUrl, resolveAuthor } from "@/config/blog/authors";
 import { getCategoryBySlug, getPostsForCategory } from "@/config/blog/categories";
 import { glossaryTerms } from "@/config/glossary";
 import {
-  IRS_2026_CONSTANTS,
+  IRS_2027_CONSTANTS,
   US_STATE_CREATOR_TAXES,
   getStateTaxBySlug,
   calculateCreatorStateTaxSummary,
 } from "@/data/usStateCreatorTaxes";
+import { buildCanonicalPricingMarkdown } from "@/lib/pricing-markdown";
 import {
   COMPETITOR_ALTERNATIVES,
   getCompetitorAlternativeBySlug,
@@ -719,25 +720,33 @@ content_signal: "search=yes, ai-input=yes, ai-train=yes"
 `;
 }
 
-function buildPricingMarkdown(): string {
+function buildWatchMarkdown(): string {
   const baseUrl = siteConfig.url;
   return `---
-title: "Pricing — Free vs Pro Plans | YouTube Tools Hub"
-url: "${baseUrl}/pricing"
-description: "Compare Free vs Pro plans on YouTube Tools Hub. All ${tools.length} core tools are free with no signup or credit card required."
+title: "YouTube Video X-Ray Audit & Comment Question Miner | YouTube Tools Hub"
+url: "${baseUrl}/watch"
+description: "Inspect any public YouTube video's packaging SEO score, viral outlier ratio, hidden backend tags, timed captions, RPM range, and viewer questions mined from comments — free in browser."
 content_signal: "search=yes, ai-input=yes, ai-train=yes"
 ---
 
-# Pricing — Free & Pro Plans
+# YouTube Video X-Ray Audit & Comment Question Miner
 
-> Core YouTube Tools Hub calculators, downloaders, and metadata generators (${tools.length} tools total) are free to use with no credit card or signup required.
+> Paste any YouTube watch URL, Shorts URL, or 11-character video ID into [${baseUrl}/watch](${baseUrl}/watch) to run a full zero-login packaging & growth audit.
 
-- **Free Plan ($0/month)**: Unlimited core access to browser calculators, thumbnail downloads, metadata builders, and transcript exports.
-- **Pro Plan**: Higher daily AI generation limits and priority processing for high-volume channels and teams.
+## Key Capabilities
+- **Viral Outlier Ratio:** Compares video views against the channel's recent median views with zero extension installs.
+- **Packaging & SEO Score (0–100):** Evaluates title length, description depth, chapters, hashtags, HD/caption signals, and sponsor disclosures.
+- **Comment Question Miner:** Extracts unanswered viewer questions from top comments to seed follow-up videos.
+- **Live Transcript & Spoken Keyword Cloud:** Extracts clean transcripts with 1-click export and bridges into the 5-Platform Content Repurposer and Script Pacing Analyzer.
+- **Shorts & Long-Form RPM Estimator:** Estimates ad revenue range using Shorts vs. category RPM baselines.
 
-- [View Live Pricing Page](${baseUrl}/pricing)
-- [Explore All ${tools.length} Free Tools](${baseUrl}/tools)
+- [Open Live Video X-Ray Tool](${baseUrl}/watch)
+- [Browse All ${tools.length} Free YouTube Tools](${baseUrl}/tools)
 `;
+}
+
+function buildPricingMarkdown(): string {
+  return buildCanonicalPricingMarkdown();
 }
 
 function buildContactMarkdown(): string {
@@ -821,20 +830,20 @@ function buildStateTaxHubMarkdown(): string {
   }).join("\n");
 
   return `---
-title: "2026 US State YouTube Creator Tax & S-Corp Directory (50 States + DC)"
+title: "${IRS_2027_CONSTANTS.taxYear} US State YouTube Creator Tax & S-Corp Directory (50 States + DC)"
 url: "${url}"
 jurisdiction_count: ${US_STATE_CREATOR_TAXES.length}
 last_reviewed: "${DATA_LAST_REVIEWED}"
 content_signal: "search=yes, ai-input=yes, ai-train=yes"
 ---
 
-# 2026 US State YouTube Creator Tax & S-Corp Directory
+# ${IRS_2027_CONSTANTS.taxYear} US State YouTube Creator Tax & S-Corp Directory
 
-> Compare 2026 state income tax brackets, LLC Articles of Organization filing fees, annual franchise fees, and Form 2553 S-Corp tax savings across all ${US_STATE_CREATOR_TAXES.length} US states + Washington, D.C.
+> Compare ${IRS_2027_CONSTANTS.taxYear} state income tax brackets, LLC Articles of Organization filing fees, annual franchise fees, and Form 2553 S-Corp tax savings across all ${US_STATE_CREATOR_TAXES.length} US states + Washington, D.C.
 
-## 2026 IRS Federal Creator Baseline
-- **Self-Employment Tax Rate**: 15.3% (12.4% Social Security up to **$184,500** wage cap + 2.9% Medicare)
-- **Single Standard Deduction**: **$16,100**
+## ${IRS_2027_CONSTANTS.taxYear} IRS Federal Creator Baseline
+- **Self-Employment Tax Rate**: 15.3% (12.4% Social Security up to **$${IRS_2027_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")}** wage cap + 2.9% Medicare)
+- **Single Standard Deduction**: **$${IRS_2027_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")}**
 - **QBI Pass-Through Deduction**: **20%** of qualified business income
 
 ## State-by-State Tax & S-Corp Savings at $100,000 Net Profit
@@ -869,7 +878,7 @@ function buildStateTaxMarkdown(stateSlug: string): string | null {
     .join("\n");
 
   return `---
-title: "${state.stateName} (${state.stateCode}) YouTube Creator Tax & S-Corp Calculator (2026)"
+title: "${state.stateName} (${state.stateCode}) YouTube Creator Tax & S-Corp Calculator (${IRS_2027_CONSTANTS.taxYear})"
 url: "${url}"
 state: "${state.stateName}"
 state_code: "${state.stateCode}"
@@ -880,9 +889,9 @@ last_reviewed: "${DATA_LAST_REVIEWED}"
 content_signal: "search=yes, ai-input=yes, ai-train=yes"
 ---
 
-# ${state.stateName} (${state.stateCode}) YouTube Creator Tax & S-Corp Calculator (2026)
+# ${state.stateName} (${state.stateCode}) YouTube Creator Tax & S-Corp Calculator (${IRS_2027_CONSTANTS.taxYear})
 
-> Calculate 2026 Federal 15.3% Self-Employment tax ($184,500 wage cap), ${state.stateName} ${state.taxStructure} state income tax (up to ${state.topIncomeTaxRate}%), $${state.llcFilingFee} LLC filing fee, and Form 2553 S-Corp election savings.
+> Calculate ${IRS_2027_CONSTANTS.taxYear} Federal 15.3% Self-Employment tax ($${IRS_2027_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} wage cap), ${state.stateName} ${state.taxStructure} state income tax (up to ${state.topIncomeTaxRate}%), $${state.llcFilingFee} LLC filing fee, and Form 2553 S-Corp election savings.
 
 ## ${state.stateName} State & LLC Summary
 - **State Income Tax Structure**: ${state.taxStructure} (Top marginal rate: ${state.topIncomeTaxRate}%)
@@ -1013,9 +1022,9 @@ content_signal: "search=yes, ai-input=yes, ai-train=yes"
 - **Watch Page Long-Form Ads**: 55% Creator share / 45% YouTube share; RPM incorporates monetized playback rate (~40%–70% of views).
 - **YouTube Shorts Feed Ads**: Pooled into the Creator Pool; music publishing deducts 50% (1 track) or 66.7% (2+ tracks) before creators receive 45% of their allocated pool share.
 
-## 2. 2026 IRS & State Tax Constants
-- **Self-Employment Tax**: 15.3% (12.4% OASDI on 92.35% of net profit up to $${IRS_2026_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} wage cap + uncapped 2.9% Medicare)
-- **Single Standard Deduction**: $${IRS_2026_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")}
+## 2. ${IRS_2027_CONSTANTS.taxYear} IRS & State Tax Constants
+- **Self-Employment Tax**: 15.3% (12.4% OASDI on 92.35% of net profit up to $${IRS_2027_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} wage cap + uncapped 2.9% Medicare)
+- **Single Standard Deduction**: $${IRS_2027_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")}
 - **QBI Deduction**: 20% Section 199A pass-through deduction
 - **US State Coverage**: ${US_STATE_CREATOR_TAXES.length} jurisdictions (50 states + D.C.)
 
@@ -1126,6 +1135,8 @@ export async function GET(request: NextRequest) {
     markdown = buildAboutMarkdown();
   } else if (normalizedPath === "/methodology") {
     markdown = buildMethodologyMarkdown();
+  } else if (normalizedPath === "/watch") {
+    markdown = buildWatchMarkdown();
   } else if (normalizedPath === "/pricing") {
     markdown = buildPricingMarkdown();
   } else if (normalizedPath === "/contact") {
@@ -1151,6 +1162,22 @@ export async function GET(request: NextRequest) {
 
   const estimatedTokens = Math.ceil(markdown.length / 4);
 
+  const isNegotiated = request.headers.get("x-markdown-negotiated") === "1";
+  const cacheHeaders: Record<string, string> = isNegotiated
+    ? {
+        "Cache-Control": "private, no-store",
+        "CDN-Cache-Control": "no-store",
+        "Cloudflare-CDN-Cache-Control": "no-store",
+      }
+    : {
+        "Cache-Control":
+          "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
+        "CDN-Cache-Control":
+          "public, max-age=7200, stale-while-revalidate=43200, stale-if-error=86400",
+        "Cloudflare-CDN-Cache-Control":
+          "public, max-age=7200, stale-while-revalidate=43200, stale-if-error=86400",
+      };
+
   return new Response(markdown, {
     status: 200,
     headers: {
@@ -1164,12 +1191,7 @@ export async function GET(request: NextRequest) {
         `<${baseUrl}/.well-known/mcp/server-card.json>; rel="mcp-server-card"; type="application/json"`,
         `<${baseUrl}/api/ai-context>; rel="describedby"; type="application/json"`,
       ].join(", "),
-      "Cache-Control":
-        "public, max-age=3600, s-maxage=7200, stale-while-revalidate=43200",
-      "CDN-Cache-Control":
-        "public, max-age=7200, stale-while-revalidate=43200, stale-if-error=86400",
-      "Cloudflare-CDN-Cache-Control":
-        "public, max-age=7200, stale-while-revalidate=43200, stale-if-error=86400",
+      ...cacheHeaders,
       "X-Robots-Tag": "noindex, follow",
       "Access-Control-Allow-Origin": "*",
     },

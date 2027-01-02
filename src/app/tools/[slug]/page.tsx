@@ -207,6 +207,7 @@ export default async function ToolPage({
                     slug={tool.slug}
                     category={tool.category}
                     size="lg"
+                    priority={true}
                     className="mt-0.5"
                 />
             }

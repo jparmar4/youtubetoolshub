@@ -444,10 +444,34 @@ export async function POST(request: Request) {
             return globalLimit.response;
         }
 
+        const TOOL_TO_CREDIT_SLUG: Record<string, string> = {
+            "title-generator": "youtube-title-generator",
+            "description-generator": "youtube-description-generator",
+            "tag-generator": "youtube-tag-generator",
+            "video-ideas": "youtube-video-ideas-generator",
+            "trend-helper": "youtube-trend-helper",
+            "calendar-generator": "youtube-content-calendar-generator",
+            "thumbnail-text": "youtube-thumbnail-generator",
+            "channel-name": "youtube-channel-name-generator",
+            "hashtag-generator": "youtube-hashtag-generator",
+            "intro-script": "youtube-intro-script-generator",
+            "title-ab-tester": "youtube-title-ab-tester",
+            "thumbnail-prompt": "youtube-ai-thumbnail-prompt",
+            "sponsorship-estimator": "youtube-sponsorship-calculator",
+            "ab-packaging-studio": "ab-packaging-studio",
+            "hook-auditor": "hook-auditor",
+            "shorts-series-planner": "shorts-series-planner",
+            "video-summary": "youtube-video-summary-generator",
+            "chapters-from-transcript": "youtube-timestamp-generator",
+            "shorts-script": "youtube-shorts-script-planner",
+            "video-repurposer": "youtube-repurposer",
+        };
+        const canonicalCreditSlug = TOOL_TO_CREDIT_SLUG[tool] || tool;
+
         const result = await generateAIText(prompt, {
             tier: globalLimit.context.isPro ? "pro" : "free",
         });
-        await recordServerAiCredit(globalLimit.context, tool);
+        await recordServerAiCredit(globalLimit.context, canonicalCreditSlug);
 
         return NextResponse.json(
             { result, tier: globalLimit.context.isPro ? "pro" : "free" },

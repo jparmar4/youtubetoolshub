@@ -438,6 +438,9 @@ export default function CommandPalette({
     return (
       <div
         key={item.id}
+        id={`cmd-opt-${index}`}
+        role="option"
+        aria-selected={isSelected}
         data-index={index}
         onClick={() => executeItem(item)}
         onMouseEnter={() => setSelectedIndex(index)}
@@ -552,6 +555,11 @@ export default function CommandPalette({
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded={true}
+            aria-controls="command-palette-list"
+            aria-activedescendant={filteredItems.length > 0 ? `cmd-opt-${selectedIndex}` : undefined}
+            aria-label="Search tools or paste a YouTube URL"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -581,7 +589,7 @@ export default function CommandPalette({
         </div>
 
         {/* Filter Pills */}
-        <div className="flex items-center gap-1.5 px-4 sm:px-6 py-2.5 border-b border-slate-100 bg-white overflow-x-auto text-xs no-scrollbar">
+        <div role="group" aria-label="Filter command palette results" className="flex items-center gap-1.5 px-4 sm:px-6 py-2.5 border-b border-slate-100 bg-white overflow-x-auto text-xs no-scrollbar">
           {[
             { id: "all", label: "All Items" },
             { id: "commands", label: "Commands" },
@@ -594,6 +602,7 @@ export default function CommandPalette({
             <button
               key={tab.id}
               type="button"
+              aria-pressed={activeTab === tab.id}
               onClick={() => {
                 setActiveTab(tab.id);
                 setSelectedIndex(0);
@@ -611,6 +620,9 @@ export default function CommandPalette({
 
         {/* Results List */}
         <div
+          id="command-palette-list"
+          role="listbox"
+          aria-label="Matching tools and actions"
           ref={listRef}
           className={`max-h-[380px] sm:max-h-[440px] overflow-y-auto p-2 ${
             showGroupHeaders ? "" : "divide-y divide-slate-100"

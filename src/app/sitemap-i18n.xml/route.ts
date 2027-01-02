@@ -1,5 +1,6 @@
 import { siteConfig } from "@/config/site";
 import { DATA_LAST_REVIEWED } from "@/lib/seo-data";
+import { getEarningsClusterHreflangMap } from "@/lib/seo";
 import {
   SUPPORTED_WAVE_LOCALES,
   WAVE1_BASE_PATHS,
@@ -31,14 +32,22 @@ export async function GET() {
     for (const basePath of WAVE1_BASE_PATHS) {
       const locUrl = toAbsUrl(locale, basePath);
       const enUrl = toAbsUrl("en", basePath);
-      const altLinks = [
-        `    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(enUrl)}" />`,
-        ...SUPPORTED_WAVE_LOCALES.map(
-          (altLocale) =>
-            `    <xhtml:link rel="alternate" hreflang="${altLocale}" href="${escapeXml(toAbsUrl(altLocale, basePath))}" />`,
-        ),
-        `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(enUrl)}" />`,
-      ].join("\n");
+      const altLinks =
+        basePath === "/tools/youtube-earnings-calculator"
+          ? Object.entries(getEarningsClusterHreflangMap())
+              .map(
+                ([lang, href]) =>
+                  `    <xhtml:link rel="alternate" hreflang="${lang}" href="${escapeXml(href)}" />`,
+              )
+              .join("\n")
+          : [
+              `    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(enUrl)}" />`,
+              ...SUPPORTED_WAVE_LOCALES.map(
+                (altLocale) =>
+                  `    <xhtml:link rel="alternate" hreflang="${altLocale}" href="${escapeXml(toAbsUrl(altLocale, basePath))}" />`,
+              ),
+              `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(enUrl)}" />`,
+            ].join("\n");
 
       urlBlocks.push(`  <url>
     <loc>${escapeXml(locUrl)}</loc>

@@ -43,6 +43,81 @@ export const topicClusters: TopicCluster[] = [
         ],
       },
       {
+        path: "/tools/youtube-monetization-checker",
+        title: "YouTube Monetization Checker",
+        anchors: [
+          "youtube monetization checker",
+          "check if a youtube channel is monetized",
+          "is this youtube channel monetized",
+        ],
+      },
+      {
+        path: "/watch",
+        title: "YouTube Video X-Ray Inspector & Comment Miner",
+        anchors: [
+          "youtube video x-ray",
+          "video x-ray inspector",
+          "youtube video audit tool",
+          "comment question miner",
+        ],
+      },
+      {
+        path: "/tools/youtube-keyword-difficulty-checker",
+        title: "YouTube Keyword Difficulty & Live SERP Analyzer",
+        anchors: [
+          "youtube keyword difficulty checker",
+          "youtube serp analyzer",
+          "youtube keyword difficulty",
+          "youtube keyword competition",
+        ],
+      },
+      {
+        path: "/tools/youtube-loudness-checker",
+        title: "YouTube -14 LUFS Audio Loudness & Mastering Checker",
+        anchors: [
+          "youtube loudness checker",
+          "-14 lufs checker",
+          "youtube audio loudness",
+          "loudness penalty checker",
+        ],
+      },
+      {
+        path: "/tools/youtube-repurposer",
+        title: "YouTube-to-Multi-Platform Content Repurposer",
+        anchors: [
+          "youtube content repurposer",
+          "repurpose youtube video",
+          "youtube to blog and twitter thread",
+        ],
+      },
+      {
+        path: "/tools/youtube-niche-outlier-explorer",
+        title: "Multi-Channel YouTube Niche Outlier Explorer",
+        anchors: [
+          "youtube niche outlier explorer",
+          "youtube outlier finder",
+          "viral outlier explorer",
+        ],
+      },
+      {
+        path: "/tools/youtube-thumbnail-comparator",
+        title: "Side-by-Side Thumbnail A/B Blind Test Studio",
+        anchors: [
+          "youtube thumbnail comparator",
+          "thumbnail blind test",
+          "compare youtube thumbnails side by side",
+        ],
+      },
+      {
+        path: "/tools/youtube-script-pacing-analyzer",
+        title: "YouTube Script Pacing & Retention Drop-Off Analyzer",
+        anchors: [
+          "youtube script pacing analyzer",
+          "script retention analyzer",
+          "spoken runtime calculator",
+        ],
+      },
+      {
         path: "/tools/youtube-sponsorship-calculator",
         title: "YouTube Sponsorship Rate Calculator",
         anchors: [

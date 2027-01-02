@@ -67,10 +67,15 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Workspace payload too large." }, { status: 413 });
     }
 
-    const body = JSON.parse(raw) as {
-      workspace?: unknown;
-      videoPacks?: unknown;
-    };
+    let body: { workspace?: unknown; videoPacks?: unknown };
+    try {
+      body = JSON.parse(raw) as { workspace?: unknown; videoPacks?: unknown };
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Workspace payload must be a JSON object." }, { status: 400 });
+    }
 
     const workspaceJson =
       body.workspace !== undefined ? JSON.stringify(body.workspace) : null;

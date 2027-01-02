@@ -5,11 +5,12 @@ import { countryCPMData } from "@/lib/cpm-data";
 import { GET as getLlmsTxt } from "@/app/llms.txt/route";
 import { GET as getAiContext } from "@/app/api/ai-context/route";
 import { GET as getMarkdown } from "@/app/api/markdown/route";
+import { verifyDeveloperApiKey } from "@/lib/api-key-auth";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept, Mcp-Session-Id",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Mcp-Session-Id, Authorization, X-API-Key",
 };
 
 const MCP_TOOLS = [
@@ -215,6 +216,21 @@ export async function OPTIONS() {
 
 export async function POST(request: NextRequest) {
   const baseUrl = siteConfig.url;
+
+  const apiKeyAuth = await verifyDeveloperApiKey(request);
+  if (apiKeyAuth.provided && !apiKeyAuth.valid) {
+    return NextResponse.json(
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: {
+          code: -32001,
+          message: apiKeyAuth.error || "Invalid or unauthorized API key.",
+        },
+      },
+      { status: 401, headers: CORS_HEADERS },
+    );
+  }
   let body: {
     jsonrpc?: string;
     id?: string | number | null;
@@ -891,7 +907,7 @@ export async function POST(request: NextRequest) {
               role: "user",
               content: {
                 type: "text",
-                text: `Perform a YouTube packaging & SEO audit for "${topic}". Call optimize_title_and_tags to build high-CTR titles and keyword tags, check relevant country RPM rates with get_country_cpm_rates, and recommend relevant free browser tools from list_youtube_tools (https://www.youtubetoolshub.com/tools).`,
+                text: `Perform a YouTube packaging & SEO audit for "${topic}". Check relevant country RPM rates with get_country_cpm_rates, model revenue potential with estimate_youtube_earnings and estimate_sponsorship_rate, and recommend relevant free browser tools (Title Generator, Keyword SERP, Tag Generator, Thumbnail Critique) from list_youtube_tools (https://www.youtubetoolshub.com/tools).`,
               },
             },
           ],

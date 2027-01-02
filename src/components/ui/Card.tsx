@@ -62,7 +62,7 @@ export function ToolCard({ icon, title, description, href, isAI, category, class
   const slug = href.replace(/^\/tools\//, "").replace(/^\//, "");
 
   return (
-    <Link href={href} className="block h-full group" prefetch={false}>
+    <div className="block h-full group relative">
       <Card
         hover={false}
         spotlight={true}
@@ -71,28 +71,29 @@ export function ToolCard({ icon, title, description, href, isAI, category, class
         }`}
       >
         <div>
-          {/* Top Row: Tool Icon + Badges + Favorite Star */}
+          {/* Top Row: Tool Icon + Badges + Favorite Star (sibling to stretched link, zero nested-interactive) */}
           <div className="flex items-start justify-between gap-3 mb-4">
             <ToolIcon3D icon={icon} slug={slug} category={category} size="md" />
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 relative z-20">
               {isAI && (
                 <span className="px-2.5 py-0.5 text-[11px] font-bold tracking-wide bg-purple-50 text-purple-700 border border-purple-200/80 rounded-full">
                   AI Studio
                 </span>
               )}
-              <div
-                className="relative z-10"
-                onClick={(e) => e.preventDefault()}
-              >
-                <ToolFavoriteButton toolSlug={slug} toolName={title} compact={true} />
-              </div>
+              <ToolFavoriteButton toolSlug={slug} toolName={title} compact={true} />
             </div>
           </div>
 
-          {/* Readable Tool Title + Description */}
+          {/* Readable Tool Title (stretched card link) + Description */}
           <h3 className="font-bold text-base sm:text-lg text-slate-900 group-hover:text-purple-700 transition-colors tracking-tight leading-snug mb-2 line-clamp-2 font-outfit">
-            {title}
+            <Link
+              href={href}
+              prefetch={false}
+              className="after:absolute after:inset-0 after:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 rounded-md"
+            >
+              {title}
+            </Link>
           </h3>
           <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed">
             {description}
@@ -104,13 +105,13 @@ export function ToolCard({ icon, title, description, href, isAI, category, class
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             Free · Instant
           </span>
-          <span className="inline-flex items-center gap-1 text-purple-700 font-bold text-xs px-3 py-1 rounded-full bg-purple-50/80 border border-purple-200/70 group-hover:bg-purple-600 group-hover:text-white group-hover:border-purple-600 transition-all duration-200 whitespace-nowrap">
+          <span aria-hidden="true" className="inline-flex items-center gap-1 text-purple-700 font-bold text-xs px-3 py-1 rounded-full bg-purple-50/80 border border-purple-200/70 group-hover:bg-purple-600 group-hover:text-white group-hover:border-purple-600 transition-all duration-200 whitespace-nowrap">
             <span>Open Tool</span>
-            <span aria-hidden="true" className="group-hover:translate-x-0.5 transition-transform text-sm leading-none font-bold">→</span>
+            <span className="group-hover:translate-x-0.5 transition-transform text-sm leading-none font-bold">→</span>
           </span>
         </div>
       </Card>
-    </Link>
+    </div>
   );
 }
 

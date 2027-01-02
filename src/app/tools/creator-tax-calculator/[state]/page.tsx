@@ -10,7 +10,7 @@ import {
   FaMapMarkedAlt,
 } from "react-icons/fa";
 import {
-  IRS_2026_CONSTANTS,
+  IRS_2027_CONSTANTS,
   US_STATE_CREATOR_TAXES,
   buildStateCreatorTaxMetadata,
   calculateCreatorStateTaxSummary,
@@ -195,18 +195,18 @@ export default async function StateCreatorTaxPage({
 
   const stateFaqs = [
     {
-      question: `How are YouTube AdSense and sponsorship earnings taxed in ${state.stateName} in 2026?`,
+      question: `How are YouTube AdSense and sponsorship earnings taxed in ${state.stateName} in ${IRS_2027_CONSTANTS.taxYear}?`,
       answer: hasZeroStateTax
-        ? `${state.stateName} charges 0% personal state income tax on AdSense, brand deals, and affiliate earnings. Creators still pay 2026 Federal 15.3% Self-Employment tax (up to the $184,500 Social Security wage base) plus Federal income brackets after the $16,100 standard deduction and 20% QBI deduction.`
-        : `Creators in ${state.stateName} pay ${state.taxStructure} state income tax (up to ${state.topIncomeTaxRate}%, or roughly ${state.effectiveRateAt100k}% effective at $100K net profit) alongside 2026 Federal 15.3% Self-Employment tax and Federal income brackets.`,
+        ? `${state.stateName} charges 0% personal state income tax on AdSense, brand deals, and affiliate earnings. Creators still pay ${IRS_2027_CONSTANTS.taxYear} Federal 15.3% Self-Employment tax (up to the $${IRS_2027_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} Social Security wage base) plus Federal income brackets after the $${IRS_2027_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")} standard deduction and 20% QBI deduction.`
+        : `Creators in ${state.stateName} pay ${state.taxStructure} state income tax (up to ${state.topIncomeTaxRate}%, or roughly ${state.effectiveRateAt100k}% effective at $100K net profit) alongside ${IRS_2027_CONSTANTS.taxYear} Federal 15.3% Self-Employment tax and Federal income brackets.`,
     },
     {
-      question: `How much does an LLC cost in ${state.stateName} (${state.stateCode}) in 2026?`,
+      question: `How much does an LLC cost in ${state.stateName} (${state.stateCode}) in ${IRS_2027_CONSTANTS.taxYear}?`,
       answer: `Articles of Organization in ${state.stateName} cost $${state.llcFilingFee} to form initially, with an ongoing annual fee of $${state.llcAnnualFee} (${state.annualFeeSchedule}).`,
     },
     {
       question: `How much does an S-Corp save a ${state.stateName} YouTuber at $100,000 net profit?`,
-      answer: `On $100,000 net profit in ${state.stateName}, a sole-proprietor LLC pays ~$${bracket100k.federalSelfEmploymentTax.toLocaleString("en-US")} in 2026 Federal SE tax plus ~$${bracket100k.estimatedFederalIncomeTax.toLocaleString("en-US")} estimated Federal income tax and $${bracket100k.estimatedStateIncomeTax.toLocaleString("en-US")} state tax ($${bracket100k.totalSolePropTax.toLocaleString("en-US")} total). Modeling a 45% W-2 S-Corp salary nets roughly ~$${bracket100k.estimatedSCorpNetSavings.toLocaleString("en-US")}/year in illustrative savings after payroll and state fees. ${state.sCorpNotes}`,
+      answer: `On $100,000 net profit in ${state.stateName}, a sole-proprietor LLC pays ~$${bracket100k.federalSelfEmploymentTax.toLocaleString("en-US")} in ${IRS_2027_CONSTANTS.taxYear} Federal SE tax plus ~$${bracket100k.estimatedFederalIncomeTax.toLocaleString("en-US")} estimated Federal income tax and $${bracket100k.estimatedStateIncomeTax.toLocaleString("en-US")} state tax ($${bracket100k.totalSolePropTax.toLocaleString("en-US")} total). Modeling a 45% W-2 S-Corp salary nets roughly ~$${bracket100k.estimatedSCorpNetSavings.toLocaleString("en-US")}/year in illustrative savings after payroll and state fees. ${state.sCorpNotes}`,
     },
     {
       question: `Should a ${state.stateName} creator form an LLC in Wyoming or Delaware instead?`,
@@ -222,7 +222,7 @@ export default async function StateCreatorTaxPage({
   const combinedSchema = combineSchemasToGraph(
     getSoftwareApplicationSchema({
       name: `${state.stateName} YouTube Creator Tax & S-Corp Calculator`,
-      description: `2026 state-localized YouTube tax and LLC vs. S-Corp Form 2553 calculator for creators in ${state.stateName} (${state.stateCode}).`,
+      description: `${IRS_2027_CONSTANTS.taxYear} state-localized YouTube tax and LLC vs. S-Corp Form 2553 calculator for creators in ${state.stateName} (${state.stateCode}).`,
       url: pageUrl,
       category: "analytics-earnings",
       dateModified: DATA_LAST_REVIEWED,
@@ -242,7 +242,7 @@ export default async function StateCreatorTaxPage({
         <GeoAeoHead
           {...GEO_AEO_PRESETS.toolPage(
             `${state.stateName} YouTube Creator Tax & S-Corp Calculator`,
-            `Calculate 2026 ${state.stateName} state taxes, 15.3% Federal SE tax ($184,500 cap), $${state.llcFilingFee} LLC fee, and Form 2553 S-Corp savings.`,
+            `Calculate ${IRS_2027_CONSTANTS.taxYear} ${state.stateName} state taxes, 15.3% Federal SE tax ($${IRS_2027_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} cap), $${state.llcFilingFee} LLC fee, and Form 2553 S-Corp savings.`,
             "analytics-earnings",
           )}
           pathname={`/tools/creator-tax-calculator/${state.slug}`}
@@ -279,7 +279,7 @@ export default async function StateCreatorTaxPage({
         </>
       }
       title={`${state.stateName} YouTube Creator Tax & S-Corp Calculator`}
-      subtitle={`Estimate 2026 Federal 15.3% Self-Employment tax ($${IRS_2026_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} SS cap), Federal income tax ($${IRS_2026_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")} std deduction + 20% QBI), ${state.stateName} state taxes, LLC fees ($${state.llcFilingFee} filing / $${state.llcAnnualFee} annual), and S-Corp savings.`}
+      subtitle={`Estimate ${IRS_2027_CONSTANTS.taxYear} Federal 15.3% Self-Employment tax ($${IRS_2027_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} SS cap), Federal income tax ($${IRS_2027_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")} std deduction + 20% QBI), ${state.stateName} state taxes, LLC fees ($${state.llcFilingFee} filing / $${state.llcAnnualFee} annual), and S-Corp savings.`}
       directAnswer={
         <DirectAnswerBox
           eyebrow={`${state.stateName} Tax Summary · 2026–2027`}
@@ -384,31 +384,31 @@ export default async function StateCreatorTaxPage({
     >
       {/* Quick Answer Capsule */}
       <QuickAnswerCapsule
-        question={`How much does a ${state.stateName} YouTuber owe in taxes and save via S-Corp in 2026?`}
+        question={`How much does a ${state.stateName} YouTuber owe in taxes and save via S-Corp in ${IRS_2027_CONSTANTS.taxYear}?`}
         answer={`On $100,000 net profit in ${state.stateName}, a sole-proprietor LLC owes ~$${bracket100k.federalSelfEmploymentTax.toLocaleString("en-US")} in 15.3% Federal Self-Employment tax, ~$${bracket100k.estimatedFederalIncomeTax.toLocaleString("en-US")} estimated Federal income tax, and $${bracket100k.estimatedStateIncomeTax.toLocaleString("en-US")} ${state.stateCode} state tax ($${bracket100k.totalSolePropTax.toLocaleString("en-US")} total). An S-Corp election saves roughly ~$${bracket100k.estimatedSCorpNetSavings.toLocaleString("en-US")}/year net after $2,200 payroll/CPA overhead and ${state.stateCode} entity fees.`}
         keyPoints={[
-          `2026 IRS Caps: $184,500 SS wage base · $16,100 single std deduction · 20% QBI`,
+          `${IRS_2027_CONSTANTS.taxYear} IRS Caps: $${IRS_2027_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} SS wage base · $${IRS_2027_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")} single std deduction · 20% QBI`,
           `${state.stateCode} Income Tax: ${hasZeroStateTax ? "0% State Wage Tax" : `${state.effectiveRateAt100k}% effective at $100K (${state.topIncomeTaxRate}% top rate, ${state.taxStructure})`}`,
           `${state.stateName} LLC Costs: $${state.llcFilingFee} formation · $${state.llcAnnualFee}/yr (${state.annualFeeSchedule})`,
           `Est. Net S-Corp Savings at $250K Profit: +$${brackets[2].estimatedSCorpNetSavings.toLocaleString("en-US")}/year illustrative`,
         ]}
-        badgeText={`${state.stateCode} 2026 Summary`}
+        badgeText={`${state.stateCode} ${IRS_2027_CONSTANTS.taxYear} Summary`}
       />
 
       {/* State Tax & S-Corp Comparison Table ($60K, $100K, $250K) */}
       <section className="card-3d rounded-3xl p-6 sm:p-8 space-y-5">
         <div>
           <span className="text-xs font-extrabold uppercase tracking-wider text-blue-700">
-            2026 Comparative Projections
+            {IRS_2027_CONSTANTS.taxYear} Comparative Projections
           </span>
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 font-outfit mt-1">
             {state.stateName} Creator Tax Breakdown ($60K, $100K &amp; $250K Net Income)
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 mt-1">
-            Models 2026 Federal 15.3% Self-Employment tax ($
-            {IRS_2026_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} SSA cap),
+            Models {IRS_2027_CONSTANTS.taxYear} Federal 15.3% Self-Employment tax ($
+            {IRS_2027_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} SSA cap),
             Federal income tax ($
-            {IRS_2026_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")} std deduction +
+            {IRS_2027_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")} std deduction +
             20% QBI), {state.stateCode}{" "}
             {hasZeroStateTax
               ? "0% state income tax"
@@ -496,9 +496,9 @@ export default async function StateCreatorTaxPage({
         </div>
 
         <p className="text-[11px] text-slate-500">
-          Disclaimer: Illustrative 2026 educational model using single-filer IRS constants ($
-          {IRS_2026_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} Social Security wage
-          base, ${IRS_2026_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")} standard
+          Disclaimer: Illustrative {IRS_2027_CONSTANTS.taxYear} educational model using single-filer IRS constants ($
+          {IRS_2027_CONSTANTS.socialSecurityWageBase.toLocaleString("en-US")} Social Security wage
+          base, ${IRS_2027_CONSTANTS.standardDeductionSingle.toLocaleString("en-US")} standard
           deduction, 20% Section 199A QBI). Confirm local municipal taxes and exact brackets with a{" "}
           {state.stateName} CPA.
         </p>
