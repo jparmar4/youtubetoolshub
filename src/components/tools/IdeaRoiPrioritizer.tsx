@@ -79,18 +79,24 @@ export default function IdeaRoiPrioritizer() {
           let serpMedianViews = baseViews;
 
           try {
-            const resp = await fetch(`/api/keyword-serp?q=${encodeURIComponent(idea)}`);
+            const resp = await fetch("/api/keyword-serp", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ keyword: idea }),
+            });
             if (resp.ok) {
               const json = await resp.json();
               if (typeof json?.difficultyScore === "number") {
                 difficulty = Math.round(json.difficultyScore);
               }
-              if (typeof json?.verdict === "string") verdict = json.verdict;
-              if (typeof json?.smallChannelWinPct === "number") {
-                smallChannelWinPct = Math.round(json.smallChannelWinPct);
+              if (typeof json?.opportunityLabel === "string") {
+                verdict = json.opportunityLabel;
               }
-              if (typeof json?.medianViews === "number" && json.medianViews > 0) {
-                serpMedianViews = Math.round(json.medianViews);
+              if (typeof json?.smallChannelSharePct === "number") {
+                smallChannelWinPct = Math.round(json.smallChannelSharePct);
+              }
+              if (typeof json?.medianTopViews === "number" && json.medianTopViews > 0) {
+                serpMedianViews = Math.round(json.medianTopViews);
               }
             }
           } catch {
