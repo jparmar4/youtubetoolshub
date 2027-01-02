@@ -8,6 +8,7 @@ import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
+import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
 import { useExport } from "@/hooks/useExport";
 import { FaSearch, FaSpinner, FaTrophy, FaFilter, FaQuoteLeft, FaUser, FaDownload } from "react-icons/fa";
 import Image from "next/image";
@@ -67,13 +68,34 @@ function formatPublishedDate(dateStr?: string): string {
 function computeFilteredComments(
     comments: Comment[],
     duplicates: boolean,
-    text: string
+    text: string,
+    cutoffDate: string,
+    excludeAuthor: string,
 ): Comment[] {
     let result = [...comments];
 
     if (text) {
         const lowerFilter = text.toLowerCase();
         result = result.filter((c) => (c.text ?? "").toLowerCase().includes(lowerFilter));
+    }
+
+    if (cutoffDate) {
+        const cutoffMs = Date.parse(`${cutoffDate}T23:59:59Z`);
+        if (Number.isFinite(cutoffMs)) {
+            result = result.filter((c) => {
+                if (!c.publishedAt) return true;
+                const ts = Date.parse(c.publishedAt);
+                return !Number.isFinite(ts) || ts <= cutoffMs;
+            });
+        }
+    }
+
+    if (excludeAuthor.trim()) {
+        const lowerEx = excludeAuthor.trim().toLowerCase().replace(/^@/, "");
+        result = result.filter((c) => {
+            const name = (c.authorDisplayName || "").toLowerCase().replace(/^@/, "");
+            return !name.includes(lowerEx);
+        });
     }
 
     if (duplicates) {
@@ -109,13 +131,20 @@ export default function CommentPicker() {
     // Data
     const [originalComments, setOriginalComments] = useState<Comment[]>([]);
     const [filteredComments, setFilteredComments] = useState<Comment[]>([]);
-    const [winner, setWinner] = useState<Comment | null>(null);
+    const [hasMore, setHasMore] = useState(false);
+    const [winners, setWinners] = useState<Comment[]>([]);
+    const [rollingName, setRollingName] = useState<string>("");
 
     // Settings
     const [filterDuplicates, setFilterDuplicates] = useState(true);
     const [filterText, setFilterText] = useState("");
+    const [cutoffDate, setCutoffDate] = useState("");
+    const [excludeOwner, setExcludeOwner] = useState("");
+    const [winnerCount, setWinnerCount] = useState<number>(1);
     const pickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const rollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const { downloadCsv } = useExport();
+    const winner = winners[0] || null;
 
     const handleDownloadEntriesCsv = () => {
         if (filteredComments.length === 0) return;
@@ -134,9 +163,8 @@ export default function CommentPicker() {
 
     useEffect(() => {
         return () => {
-            if (pickTimerRef.current) {
-                clearTimeout(pickTimerRef.current);
-            }
+            if (pickTimerRef.current) clearTimeout(pickTimerRef.current);
+            if (rollIntervalRef.current) clearInterval(rollIntervalRef.current);
         };
     }, []);
 
@@ -146,9 +174,15 @@ export default function CommentPicker() {
             clearTimeout(pickTimerRef.current);
             pickTimerRef.current = null;
         }
+        if (rollIntervalRef.current) {
+            clearInterval(rollIntervalRef.current);
+            rollIntervalRef.current = null;
+        }
         setLoading(false);
         setError("");
-        setWinner(null);
+        setWinners([]);
+        setRollingName("");
+        setHasMore(false);
         setAvatarError(false);
         setHasFetched(false);
         setLoadedVideoId("");
@@ -197,9 +231,10 @@ export default function CommentPicker() {
             setLoadedVideoId(resolvedVideoId);
             setLoadedUrl(targetUrl);
             setHasFetched(true);
+            setHasMore(Boolean(data.hasMore));
             setOriginalComments(data.comments);
             setFilteredComments(
-                computeFilteredComments(data.comments, filterDuplicates, filterText)
+                computeFilteredComments(data.comments, filterDuplicates, filterText, cutoffDate, excludeOwner)
             );
         } catch (err) {
             console.error("Comment load error:", err);
@@ -210,43 +245,77 @@ export default function CommentPicker() {
     };
 
     // Re-apply filters when settings change
-    const handleSettingChange = (duplicates: boolean, text: string) => {
+    const handleSettingChange = (
+        duplicates: boolean,
+        text: string,
+        nextCutoff: string = cutoffDate,
+        nextExclude: string = excludeOwner,
+    ) => {
         setFilterDuplicates(duplicates);
         setFilterText(text);
-        setFilteredComments(computeFilteredComments(originalComments, duplicates, text));
-        setWinner(null);
+        setCutoffDate(nextCutoff);
+        setExcludeOwner(nextExclude);
+        setFilteredComments(
+            computeFilteredComments(originalComments, duplicates, text, nextCutoff, nextExclude)
+        );
+        setWinners([]);
     };
 
-    const pickWinner = () => {
-        if (filteredComments.length === 0) return;
+    const pickWinner = (appendBackup = false) => {
+        const existingKeys = new Set(
+            appendBackup ? winners.map((w) => w.authorChannelUrl || w.authorDisplayName || w.id) : [],
+        );
+        const pool = filteredComments.filter(
+            (c) => !existingKeys.has(c.authorChannelUrl || c.authorDisplayName || c.id),
+        );
+        if (pool.length === 0) return;
 
-        if (pickTimerRef.current) {
-            clearTimeout(pickTimerRef.current);
-        }
+        if (pickTimerRef.current) clearTimeout(pickTimerRef.current);
+        if (rollIntervalRef.current) clearInterval(rollIntervalRef.current);
 
         setAvatarError(false);
         setLoading(true);
-        // Simulate "rolling" effect
+        const drawTargetCount = appendBackup ? 1 : Math.min(winnerCount, pool.length);
+
+        // Slot-reel live candidate flash animation
+        rollIntervalRef.current = setInterval(() => {
+            const sample = pool[Math.floor(Math.random() * pool.length)];
+            if (sample) setRollingName(sample.authorDisplayName);
+        }, 75);
+
         pickTimerRef.current = setTimeout(async () => {
             pickTimerRef.current = null;
-            const randomIndex = getSecureRandomIndex(filteredComments.length);
-            const luckyWinner = filteredComments[randomIndex];
-            setWinner(luckyWinner);
-            setLoading(false);
+            if (rollIntervalRef.current) {
+                clearInterval(rollIntervalRef.current);
+                rollIntervalRef.current = null;
+            }
+            setRollingName("");
 
-            // Save to Cloud History
-            try {
-                await saveHistory('youtube-comment-picker', {
-                    url: loadedUrl || url,
-                    videoId: loadedVideoId,
-                    winnerName: luckyWinner.authorDisplayName,
-                    winnerComment: luckyWinner.text
-                });
-            } catch (error) {
-                console.error("Failed to save to cloud history:", error);
+            const working = [...pool];
+            const drawn: Comment[] = [];
+            for (let i = 0; i < drawTargetCount && working.length > 0; i++) {
+                const idx = getSecureRandomIndex(working.length);
+                drawn.push(working.splice(idx, 1)[0]);
             }
 
-            // Confetti without blob: Web Worker so strict CSP script-src stays clean
+            const nextWinners = appendBackup ? [...winners, ...drawn] : drawn;
+            setWinners(nextWinners);
+            setLoading(false);
+
+            const primary = drawn[0];
+            if (primary) {
+                try {
+                    await saveHistory('youtube-comment-picker', {
+                        url: loadedUrl || url,
+                        videoId: loadedVideoId,
+                        winnerName: primary.authorDisplayName,
+                        winnerComment: primary.text
+                    });
+                } catch (error) {
+                    console.error("Failed to save to cloud history:", error);
+                }
+            }
+
             try {
                 const fireConfetti = confetti.create(undefined, {
                     resize: true,
@@ -260,7 +329,7 @@ export default function CommentPicker() {
             } catch {
                 // Non-fatal in headless environments without canvas
             }
-        }, 800);
+        }, 1100);
     };
 
     return (
@@ -332,27 +401,61 @@ export default function CommentPicker() {
                             <FaFilter className="text-slate-500" /> Contest Rules
                         </h3>
 
-                        <div className="flex flex-col sm:flex-row gap-6">
-                            <label className="flex items-center gap-3 cursor-pointer">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+                            <label className="flex items-center gap-2.5 cursor-pointer text-sm font-semibold text-slate-700">
                                 <input
                                     type="checkbox"
                                     checked={filterDuplicates}
                                     onChange={(e) => handleSettingChange(e.target.checked, filterText)}
-                                    className="w-5 h-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                                    className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                                 />
-                                <span className="text-slate-700">Filter Duplicates</span>
+                                <span>Deduplicate Users</span>
                             </label>
 
-                            <div className="flex-1">
-                                <input
-                                    type="text"
-                                    aria-label="Filter comments containing text"
-                                    placeholder="Must contain text (e.g. #giveaway)"
-                                    value={filterText}
-                                    onChange={(e) => handleSettingChange(filterDuplicates, e.target.value)}
-                                    className="w-full px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 rounded-xl border border-slate-300 bg-white shadow-2xs focus:outline-none focus:border-purple-600 focus:ring-4 focus:ring-purple-500/10 transition-all"
-                                />
-                            </div>
+                            <input
+                                type="text"
+                                aria-label="Filter comments containing text"
+                                placeholder="Keyword (e.g. #giveaway)"
+                                value={filterText}
+                                onChange={(e) => handleSettingChange(filterDuplicates, e.target.value)}
+                                className="w-full px-3 py-2 text-xs text-slate-900 placeholder-slate-400 rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-purple-600"
+                            />
+
+                            <input
+                                type="date"
+                                aria-label="Entry deadline cutoff date"
+                                title="Only include comments posted on or before this date"
+                                value={cutoffDate}
+                                onChange={(e) => handleSettingChange(filterDuplicates, filterText, e.target.value, excludeOwner)}
+                                className="w-full px-3 py-2 text-xs text-slate-900 rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-purple-600"
+                            />
+
+                            <input
+                                type="text"
+                                aria-label="Exclude channel owner handle"
+                                placeholder="Exclude owner (@handle)"
+                                value={excludeOwner}
+                                onChange={(e) => handleSettingChange(filterDuplicates, filterText, cutoffDate, e.target.value)}
+                                className="w-full px-3 py-2 text-xs text-slate-900 placeholder-slate-400 rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-purple-600"
+                            />
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-1 text-xs font-bold text-slate-600">
+                            <span>Winners to draw:</span>
+                            {[1, 2, 3, 5].map((cnt) => (
+                                <button
+                                    key={cnt}
+                                    type="button"
+                                    onClick={() => setWinnerCount(cnt)}
+                                    className={`cursor-pointer px-2.5 py-1 rounded-lg border ${
+                                        winnerCount === cnt
+                                            ? "bg-purple-600 text-white border-purple-600"
+                                            : "bg-white text-slate-700 border-slate-200"
+                                    }`}
+                                >
+                                    {cnt} {cnt === 1 ? "Winner" : "Winners"}
+                                </button>
+                            ))}
                         </div>
                     </div>
                 </div>
@@ -391,13 +494,30 @@ export default function CommentPicker() {
                                     <FaDownload className="w-3.5 h-3.5" />
                                     Export Entries CSV
                                 </button>
-                                <Button onClick={pickWinner} isLoading={loading} disabled={loading || filteredComments.length === 0} variant="primary">
+                                <Button onClick={() => pickWinner(false)} isLoading={loading} disabled={loading || filteredComments.length === 0} variant="primary">
                                     <FaTrophy className="mr-2" />
-                                    Pick a Winner
+                                    {winnerCount > 1 ? `Pick ${winnerCount} Winners` : "Pick a Winner"}
                                 </Button>
                             </div>
                         </div>
-                        <p className="text-sm text-blue-700">The draw uses the currently loaded qualified entries. This tool loads up to 2,000 public top-level comments from the YouTube Data API and does not verify subscriptions.</p>
+                        {hasMore && (
+                            <p className="text-xs font-bold text-amber-800 bg-amber-100/80 border border-amber-200 rounded-lg px-3 py-1.5">
+                                Note: This video has more than 2,000 top-level comments. Showing the first 2,000 loaded from the YouTube Data API.
+                            </p>
+                        )}
+                        <p className="text-sm text-blue-700">The draw uses cryptographic `crypto.getRandomValues()` randomness across loaded qualified entries.</p>
+                    </div>
+                )}
+
+                {/* Slot-Reel Live Countdown */}
+                {loading && rollingName && (
+                    <div className="rounded-3xl bg-slate-950 text-white p-8 text-center border-2 border-purple-500 shadow-2xl space-y-2">
+                        <span className="text-xs font-extrabold uppercase tracking-widest text-amber-400">
+                            Drawing Cryptographic Winner...
+                        </span>
+                        <div className="text-3xl sm:text-4xl font-black font-outfit text-white animate-pulse truncate">
+                            {rollingName}
+                        </div>
                     </div>
                 )}
 
@@ -453,11 +573,32 @@ export default function CommentPicker() {
 
                             {loadedVideoId && (
                                 <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                                    <ShareResultCardButton
+                                        badgeText="Verified Giveaway Proof Certificate"
+                                        headline={`Winner: ${winner.authorDisplayName}`}
+                                        subtitle={`"${winner.text.slice(0, 88)}${winner.text.length > 88 ? "..." : ""}"`}
+                                        accent="amber"
+                                        filename={`giveaway-proof-${loadedVideoId}.png`}
+                                        buttonLabel="Download Proof Certificate (PNG)"
+                                        metrics={[
+                                            { label: "Qualified Entries", value: filteredComments.length.toLocaleString() },
+                                            { label: "Video ID", value: loadedVideoId },
+                                            { label: "Draw Method", value: "CSPRNG Fair" },
+                                        ]}
+                                    />
                                     <CopyButton
                                         text={`🎉 Giveaway Winner (${filteredComments.length} qualified entries):\n• Winner: ${winner.authorDisplayName}\n• Comment: "${winner.text}"\n• Proof Link: https://www.youtube.com/watch?v=${loadedVideoId}&lc=${winner.id}\nPicked fairly with YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-comment-picker`}
                                         variant="button"
                                         label="Copy Winner Proof"
                                     />
+                                    <button
+                                        type="button"
+                                        onClick={() => pickWinner(true)}
+                                        disabled={loading || winners.length >= filteredComments.length}
+                                        className="cursor-pointer inline-flex items-center justify-center font-bold rounded-xl border border-amber-400 bg-amber-100 hover:bg-amber-200 text-amber-950 px-4 py-2.5 text-sm disabled:opacity-50"
+                                    >
+                                        + Draw Backup Winner
+                                    </button>
                                     <a
                                         href={`https://www.youtube.com/watch?v=${encodeURIComponent(loadedVideoId)}&lc=${encodeURIComponent(winner.id)}`}
                                         target="_blank"
@@ -466,6 +607,33 @@ export default function CommentPicker() {
                                     >
                                         View Comment on YouTube
                                     </a>
+                                </div>
+                            )}
+
+                            {winners.length > 1 && (
+                                <div className="mt-8 pt-6 border-t border-yellow-200 text-left max-w-2xl mx-auto space-y-2.5">
+                                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
+                                        Additional Winners &amp; Backups ({winners.length - 1})
+                                    </h4>
+                                    {winners.slice(1).map((extra, idx) => (
+                                        <div key={extra.id} className="rounded-xl bg-white/90 border border-yellow-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <span className="text-xs font-black text-purple-700 mr-2">#{idx + 2}</span>
+                                                <strong className="text-sm text-slate-900">{extra.authorDisplayName}</strong>
+                                                <p className="text-xs text-slate-600 line-clamp-2 mt-0.5">&ldquo;{extra.text}&rdquo;</p>
+                                            </div>
+                                            {loadedVideoId && (
+                                                <a
+                                                    href={`https://www.youtube.com/watch?v=${encodeURIComponent(loadedVideoId)}&lc=${encodeURIComponent(extra.id)}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-xs font-bold text-purple-700 hover:underline shrink-0"
+                                                >
+                                                    Verify ↗
+                                                </a>
+                                            )}
+                                        </div>
+                                    ))}
                                 </div>
                             )}
                         </div>

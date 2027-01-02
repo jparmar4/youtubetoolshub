@@ -1,18 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
 import PresetPills from "@/components/ui/PresetPills";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
+import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
+import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
+import { useVideoPack } from "@/context/VideoPackContext";
 
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
-import { FaBalanceScale } from "react-icons/fa";
+import { FaBalanceScale, FaDesktop, FaMobileAlt } from "react-icons/fa";
 import { safeJSONParse } from "@/lib/utils";
 import { saveHistory } from "@/lib/history";
 
@@ -26,11 +30,38 @@ interface TitleMetrics {
 }
 
 interface TitleAnalysis {
-    winner: "A" | "B";
+    winner: "A" | "B" | "C";
     confidence: number;
     analysis: string;
     titleA: TitleMetrics;
     titleB: TitleMetrics;
+    titleC?: TitleMetrics;
+}
+
+function truncatePreview(text: string, limit: number): string {
+    const clean = text.trim();
+    if (clean.length <= limit) return clean;
+    return `${clean.slice(0, limit - 1).trimEnd()}…`;
+}
+
+function TitleABSearchSync({
+    onSyncTitleA,
+}: {
+    onSyncTitleA: (t: string) => void;
+}) {
+    const sp = useSearchParams();
+    const initial = sp.get("titleA") || sp.get("topic") || "";
+    useEffect(() => {
+        if (!initial) return;
+        let cancelled = false;
+        Promise.resolve().then(() => {
+            if (!cancelled) onSyncTitleA(initial);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [initial, onSyncTitleA]);
+    return null;
 }
 
 // Constants
@@ -96,16 +127,19 @@ function normalizeMetrics(raw: Record<string, unknown>, fallbackScore: number): 
 function normalizeTitleAnalysis(raw: unknown): TitleAnalysis | null {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const obj = raw as Record<string, unknown>;
-    if (obj.winner !== "A" && obj.winner !== "B") return null;
+    if (obj.winner !== "A" && obj.winner !== "B" && obj.winner !== "C") return null;
     if (!isValidMetricsInput(obj.titleA) || !isValidMetricsInput(obj.titleB)) return null;
 
     const parsedConfidence = parseFiniteNumber(obj.confidence);
+    const hasTitleC = isValidMetricsInput(obj.titleC);
+    const winner = obj.winner === "C" && !hasTitleC ? "A" : obj.winner;
     return {
-        winner: obj.winner,
+        winner,
         confidence: parsedConfidence !== null ? Math.max(50, Math.min(99, Math.round(parsedConfidence))) : 76,
         analysis: typeof obj.analysis === "string" && obj.analysis.trim() ? obj.analysis.trim() : "Comparison completed based on curiosity tension and click specificity.",
         titleA: normalizeMetrics(obj.titleA, 78),
         titleB: normalizeMetrics(obj.titleB, 74),
+        ...(hasTitleC ? { titleC: normalizeMetrics(obj.titleC as Record<string, unknown>, 76) } : {}),
     };
 }
 
@@ -170,17 +204,25 @@ function parseTitleAnalysisResponse(raw: unknown): TitleAnalysis | null {
 export default function TitleABTester() {
     const [titleA, setTitleA] = useState("");
     const [titleB, setTitleB] = useState("");
+    const [enableC, setEnableC] = useState(false);
+    const [titleC, setTitleC] = useState("");
     const [context, setContext] = useState("");
     const [result, setResult] = useState<TitleAnalysis | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [activePreset, setActivePreset] = useState<string | null>(null);
 
+    const handleSyncTitleA = useCallback((t: string) => setTitleA(t), []);
     const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
+    const { selectTitle, saveIdea, pack } = useVideoPack();
 
     const handleAnalyze = async () => {
         if (!titleA.trim() || !titleB.trim()) {
             setError("Enter both Title Option A and Title Option B to run the comparison.");
+            return;
+        }
+        if (enableC && !titleC.trim()) {
+            setError("Enter Title Option C or switch back to 2-way A/B comparison.");
             return;
         }
 
@@ -199,6 +241,7 @@ export default function TitleABTester() {
                     tool: "title-ab-tester",
                     titleA,
                     titleB,
+                    titleC: enableC ? titleC.trim() : undefined,
                     context: context || undefined,
                 }),
             });
@@ -246,6 +289,9 @@ export default function TitleABTester() {
             description="Predict the winner before you publish. Simulate 1,000 keyword impressions."
         >
             <div className="space-y-8">
+                <Suspense fallback={null}>
+                    <TitleABSearchSync onSyncTitleA={handleSyncTitleA} />
+                </Suspense>
                 <UsageBanner type="ai" toolSlug="youtube-title-ab-tester" />
                 <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
@@ -257,43 +303,85 @@ export default function TitleABTester() {
                     }}
                     className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6"
                 >
-                    <PresetPills
-                        label="Load sample A/B test pair"
-                        options={AB_TITLE_PRESETS.map((p, idx) => ({
-                            id: `preset-${idx}`,
-                            label: p.label.replace(/^\S+\s/, ""),
-                            icon: p.label.match(/^\S+/)?.[0],
-                        }))}
-                        activeId={activePreset}
-                        onSelect={(id) => {
-                            const preset = AB_TITLE_PRESETS[Number(id.replace("preset-", ""))];
-                            if (!preset) return;
-                            setActivePreset(id);
-                            setTitleA(preset.titleA);
-                            setTitleB(preset.titleB);
-                            setContext(preset.context);
-                            setError("");
-                        }}
-                    />
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <Input
-                            label="Title Option A"
-                            placeholder="e.g., I Quit Sugar for 30 Days"
-                            value={titleA}
-                            onChange={(e) => {
-                                setTitleA(e.target.value);
-                                setActivePreset(null);
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <PresetPills
+                            label="Load sample A/B test pair"
+                            options={AB_TITLE_PRESETS.map((p, idx) => ({
+                                id: `preset-${idx}`,
+                                label: p.label.replace(/^\S+\s/, ""),
+                                icon: p.label.match(/^\S+/)?.[0],
+                            }))}
+                            activeId={activePreset}
+                            onSelect={(id) => {
+                                const preset = AB_TITLE_PRESETS[Number(id.replace("preset-", ""))];
+                                if (!preset) return;
+                                setActivePreset(id);
+                                setTitleA(preset.titleA);
+                                setTitleB(preset.titleB);
+                                setContext(preset.context);
+                                setError("");
                             }}
                         />
-                        <Input
-                            label="Title Option B"
-                            placeholder="e.g., The Truth About Sugar (Withdrawal Symptoms)"
-                            value={titleB}
-                            onChange={(e) => {
-                                setTitleB(e.target.value);
-                                setActivePreset(null);
-                            }}
-                        />
+                        <button
+                            type="button"
+                            onClick={() => setEnableC((v) => !v)}
+                            className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold border transition-colors ${
+                                enableC
+                                    ? "bg-purple-600 text-white border-purple-600"
+                                    : "bg-slate-50 text-slate-700 border-slate-200 hover:border-purple-300"
+                            }`}
+                        >
+                            {enableC ? "3-Way A/B/C Active" : "+ Add Variant C (3-Way Test)"}
+                        </button>
+                    </div>
+                    <div className={`grid grid-cols-1 ${enableC ? "md:grid-cols-3" : "md:grid-cols-2"} gap-5`}>
+                        <div className="space-y-1.5">
+                            <Input
+                                label="Title Option A"
+                                placeholder="e.g., I Quit Sugar for 30 Days"
+                                value={titleA}
+                                onChange={(e) => {
+                                    setTitleA(e.target.value);
+                                    setActivePreset(null);
+                                }}
+                            />
+                            {titleA.trim() && (
+                                <p className={`text-[11px] font-bold ${titleA.length > 60 ? "text-amber-600" : "text-emerald-600"}`}>
+                                    {titleA.length} chars · Mobile: &ldquo;{truncatePreview(titleA, 55)}&rdquo;
+                                </p>
+                            )}
+                        </div>
+                        <div className="space-y-1.5">
+                            <Input
+                                label="Title Option B"
+                                placeholder="e.g., The Truth About Sugar (Withdrawal Symptoms)"
+                                value={titleB}
+                                onChange={(e) => {
+                                    setTitleB(e.target.value);
+                                    setActivePreset(null);
+                                }}
+                            />
+                            {titleB.trim() && (
+                                <p className={`text-[11px] font-bold ${titleB.length > 60 ? "text-amber-600" : "text-emerald-600"}`}>
+                                    {titleB.length} chars · Mobile: &ldquo;{truncatePreview(titleB, 55)}&rdquo;
+                                </p>
+                            )}
+                        </div>
+                        {enableC && (
+                            <div className="space-y-1.5">
+                                <Input
+                                    label="Title Option C"
+                                    placeholder="e.g., Stop Eating Sugar Before Watching This"
+                                    value={titleC}
+                                    onChange={(e) => setTitleC(e.target.value)}
+                                />
+                                {titleC.trim() && (
+                                    <p className={`text-[11px] font-bold ${titleC.length > 60 ? "text-amber-600" : "text-emerald-600"}`}>
+                                        {titleC.length} chars · Mobile: &ldquo;{truncatePreview(titleC, 55)}&rdquo;
+                                    </p>
+                                )}
+                            </div>
+                        )}
                     </div>
                     <div>
                         <Input
@@ -315,7 +403,21 @@ export default function TitleABTester() {
 
 
                 {/* Results Section */}
-                {result && (
+                {result && (() => {
+                    const winningTitle =
+                        result.winner === "C" && titleC.trim()
+                            ? titleC
+                            : result.winner === "B"
+                              ? titleB
+                              : titleA;
+                    const cards: Array<{ key: "A" | "B" | "C"; text: string; metrics: TitleMetrics }> = [
+                        { key: "A", text: titleA, metrics: result.titleA },
+                        { key: "B", text: titleB, metrics: result.titleB },
+                        ...(result.titleC && titleC.trim()
+                            ? [{ key: "C" as const, text: titleC, metrics: result.titleC }]
+                            : []),
+                    ];
+                    return (
                     <div className="space-y-8 animate-fade-in">
 
                         {/* Winner Banner */}
@@ -331,147 +433,140 @@ export default function TitleABTester() {
                                 <p className="text-blue-100 text-lg max-w-2xl mx-auto">
                                     {result.analysis}
                                 </p>
-                                <div className="mt-5 flex justify-center">
+                                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                                     <CopyButton
-                                        text={result.winner === "B" ? titleB : titleA}
+                                        text={winningTitle}
                                         variant="button"
                                         label="Copy Winning Title"
                                         className="bg-white text-indigo-700 hover:bg-blue-50 border-white/80"
+                                    />
+                                    <SaveToVideoPackButton
+                                        compact
+                                        label="Save Winner to Pack"
+                                        isAlreadySaved={pack.titleVariants.includes(winningTitle)}
+                                        toastMessage="Saved winning A/B title to Active Video Pack!"
+                                        onSave={() => {
+                                            saveIdea({ title: winningTitle, topic: winningTitle });
+                                            selectTitle(winningTitle);
+                                        }}
+                                    />
+                                    <ShareResultCardButton
+                                        badgeText="YouTube Title A/B Verdict"
+                                        headline={`Option ${result.winner} Wins (${result.confidence}% Conf.)`}
+                                        subtitle={winningTitle}
+                                        accent="purple"
+                                        filename="title-ab-verdict.png"
+                                        buttonLabel="Download PNG Card"
+                                        metrics={cards.map((c) => ({
+                                            label: `Option ${c.key}`,
+                                            value: `${c.metrics.score}/100`,
+                                        }))}
                                     />
                                 </div>
                             </div>
                         </div>
 
                         {/* Comparison Cards */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {/* Card A */}
-                            <div className={`rounded-2xl border-4 ${result.winner === 'A' ? 'border-emerald-500 shadow-emerald-200/70 shadow-lg bg-white' : 'border-slate-200 bg-slate-50'}`}>
-                                <div className="p-6">
-                                    <div className="flex justify-between items-start mb-4">
-                                        <span className={`text-sm font-bold px-3 py-1 rounded-full ${result.winner === 'A' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'}`}>
-                                            OPTION A
-                                        </span>
-                                        <span className="font-mono text-sm text-slate-600">
-                                            Impulse: <span className="font-bold text-slate-900">{result.titleA.impulse_rating}</span>
-                                        </span>
-                                    </div>
-                                    <h4 className="text-xl font-bold text-slate-900 mb-6 leading-relaxed">
-                                        {titleA}
-                                    </h4>
+                        <div className={`grid grid-cols-1 ${cards.length === 3 ? "lg:grid-cols-3" : "md:grid-cols-2"} gap-6`}>
+                            {cards.map((card) => {
+                                const isWinner = result.winner === card.key;
+                                return (
+                                    <div
+                                        key={card.key}
+                                        className={`rounded-2xl border-4 ${isWinner ? 'border-emerald-500 shadow-emerald-200/70 shadow-lg bg-white' : 'border-slate-200 bg-slate-50'}`}
+                                    >
+                                        <div className="p-6">
+                                            <div className="flex justify-between items-start mb-4">
+                                                <span className={`text-sm font-bold px-3 py-1 rounded-full ${isWinner ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'}`}>
+                                                    OPTION {card.key} {isWinner ? "★" : ""}
+                                                </span>
+                                                <span className="font-mono text-sm text-slate-600">
+                                                    Impulse: <span className="font-bold text-slate-900">{card.metrics.impulse_rating}</span>
+                                                </span>
+                                            </div>
+                                            <h4 className="text-lg font-bold text-slate-900 mb-4 leading-relaxed">
+                                                {card.text}
+                                            </h4>
 
-                                    {/* Stats Grid */}
-                                    <div className="grid grid-cols-2 gap-4 mb-6">
-                                        <div className="bg-white p-3 rounded-xl border border-slate-200">
-                                            <p className="text-xs text-slate-600 mb-1">Viral Score</p>
-                                            <p className="text-2xl font-bold text-blue-600">{result.titleA.score}</p>
-                                        </div>
-                                        <div className="bg-white p-3 rounded-xl border border-slate-200">
-                                            <p className="text-xs text-slate-600 mb-1">Proj. CTR</p>
-                                            <p className="text-2xl font-bold text-purple-600">{result.titleA.ctr_prediction}</p>
-                                        </div>
-                                    </div>
+                                            {/* Mobile vs Desktop Feed Truncation Preview */}
+                                            <div className="mb-5 rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-xs">
+                                                <div className="flex items-start gap-2 text-slate-700">
+                                                    <FaMobileAlt className="w-3.5 h-3.5 mt-0.5 text-purple-600 shrink-0" />
+                                                    <div>
+                                                        <span className="font-bold text-slate-500">Mobile (55ch): </span>
+                                                        <span className="font-semibold text-slate-900">{truncatePreview(card.text, 55)}</span>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-start gap-2 text-slate-700">
+                                                    <FaDesktop className="w-3.5 h-3.5 mt-0.5 text-indigo-600 shrink-0" />
+                                                    <div>
+                                                        <span className="font-bold text-slate-500">Desktop (70ch): </span>
+                                                        <span className="font-semibold text-slate-900">{truncatePreview(card.text, 70)}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
 
-                                    {/* Lists */}
-                                    <div className="space-y-4">
-                                        <div>
-                                            <p className="text-sm font-semibold text-emerald-700 mb-2 flex items-center">
-                                                <FaBalanceScale className="mr-2" /> Strengths
-                                            </p>
-                                            <ul className="text-sm space-y-1 text-slate-700">
-                                                {result.titleA.strengths.map((s, i) => (
-                                                    <li key={i} className="flex items-start">
-                                                        <span className="mr-2">•</span> {s}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                        <div>
-                                            <p className="text-sm font-semibold text-rose-600 mb-2">Weaknesses</p>
-                                            <ul className="text-sm space-y-1 text-slate-600">
-                                                {result.titleA.weaknesses.map((w, i) => (
-                                                    <li key={i} className="flex items-start">
-                                                        <span className="mr-2">•</span> {w}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                                            {/* Stats Grid */}
+                                            <div className="grid grid-cols-2 gap-4 mb-6">
+                                                <div className="bg-white p-3 rounded-xl border border-slate-200">
+                                                    <p className="text-xs text-slate-600 mb-1">Viral Score</p>
+                                                    <p className="text-2xl font-bold text-blue-600">{card.metrics.score}</p>
+                                                </div>
+                                                <div className="bg-white p-3 rounded-xl border border-slate-200">
+                                                    <p className="text-xs text-slate-600 mb-1">Proj. CTR</p>
+                                                    <p className="text-lg font-bold text-purple-600">{card.metrics.ctr_prediction}</p>
+                                                </div>
+                                            </div>
 
-                            {/* Card B */}
-                            <div className={`rounded-2xl border-4 ${result.winner === 'B' ? 'border-emerald-500 shadow-emerald-200/70 shadow-lg bg-white' : 'border-slate-200 bg-slate-50'}`}>
-                                <div className="p-6">
-                                    <div className="flex justify-between items-start mb-4">
-                                        <span className={`text-sm font-bold px-3 py-1 rounded-full ${result.winner === 'B' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'}`}>
-                                            OPTION B
-                                        </span>
-                                        <span className="font-mono text-sm text-slate-600">
-                                            Impulse: <span className="font-bold text-slate-900">{result.titleB.impulse_rating}</span>
-                                        </span>
-                                    </div>
-                                    <h4 className="text-xl font-bold text-slate-900 mb-6 leading-relaxed">
-                                        {titleB}
-                                    </h4>
-
-                                    {/* Stats Grid */}
-                                    <div className="grid grid-cols-2 gap-4 mb-6">
-                                        <div className="bg-white p-3 rounded-xl border border-slate-200">
-                                            <p className="text-xs text-slate-600 mb-1">Viral Score</p>
-                                            <p className="text-2xl font-bold text-blue-600">{result.titleB.score}</p>
-                                        </div>
-                                        <div className="bg-white p-3 rounded-xl border border-slate-200">
-                                            <p className="text-xs text-slate-600 mb-1">Proj. CTR</p>
-                                            <p className="text-2xl font-bold text-purple-600">{result.titleB.ctr_prediction}</p>
-                                        </div>
-                                    </div>
-
-                                    {/* Lists */}
-                                    <div className="space-y-4">
-                                        <div>
-                                            <p className="text-sm font-semibold text-emerald-700 mb-2 flex items-center">
-                                                <FaBalanceScale className="mr-2" /> Strengths
-                                            </p>
-                                            <ul className="text-sm space-y-1 text-slate-700">
-                                                {result.titleB.strengths.map((s, i) => (
-                                                    <li key={i} className="flex items-start">
-                                                        <span className="mr-2">•</span> {s}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                        <div>
-                                            <p className="text-sm font-semibold text-rose-600 mb-2">Weaknesses</p>
-                                            <ul className="text-sm space-y-1 text-slate-600">
-                                                {result.titleB.weaknesses.map((w, i) => (
-                                                    <li key={i} className="flex items-start">
-                                                        <span className="mr-2">•</span> {w}
-                                                    </li>
-                                                ))}
-                                            </ul>
+                                            {/* Lists */}
+                                            <div className="space-y-4">
+                                                <div>
+                                                    <p className="text-sm font-semibold text-emerald-700 mb-2 flex items-center">
+                                                        <FaBalanceScale className="mr-2" /> Strengths
+                                                    </p>
+                                                    <ul className="text-sm space-y-1 text-slate-700">
+                                                        {card.metrics.strengths.map((s, i) => (
+                                                            <li key={i} className="flex items-start">
+                                                                <span className="mr-2">•</span> {s}
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm font-semibold text-rose-600 mb-2">Weaknesses</p>
+                                                    <ul className="text-sm space-y-1 text-slate-600">
+                                                        {card.metrics.weaknesses.map((w, i) => (
+                                                            <li key={i} className="flex items-start">
+                                                                <span className="mr-2">•</span> {w}
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            </div>
+                                );
+                            })}
                         </div>
 
                         <WorkflowBridgeCard
                             subtitle="Pair your winning title with 3 matching thumbnail concepts for YouTube Studio Test & Compare."
                             actions={[
                                 {
-                                    href: `/tools/ab-packaging-studio?topic=${encodeURIComponent(result.winner === "B" ? titleB : titleA)}`,
+                                    href: `/tools/ab-packaging-studio?topic=${encodeURIComponent(winningTitle)}`,
                                     label: "Design Matching Thumbnail Pairs",
                                     description: "Generate 3 psychological thumbnail + text-overlay variants in A/B Packaging Studio.",
                                 },
                                 {
-                                    href: `/tools/hook-auditor?title=${encodeURIComponent(result.winner === "B" ? titleB : titleA)}`,
+                                    href: `/tools/hook-auditor?title=${encodeURIComponent(winningTitle)}`,
                                     label: "Audit Opening 30s Hook",
                                     description: "Check whether your intro script delivers immediately on this winning title.",
                                 },
                             ]}
                         />
                     </div>
-                )}
+                    );
+                })()}
             </div>
         </ToolPageLayout>
     );

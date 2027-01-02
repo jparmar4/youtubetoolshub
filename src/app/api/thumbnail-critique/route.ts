@@ -74,10 +74,17 @@ function normalizeStringList(value: unknown, fallback: string[]): string[] {
   return cleaned.length > 0 ? cleaned : fallback;
 }
 
-function parseCritiqueResponse(raw: string): ThumbnailCritiqueResult {
+function parseCritiqueResponse(raw: string): ThumbnailCritiqueResult | null {
   const objMatch = raw.match(/\{[\s\S]*\}/);
   const candidate = objMatch ? objMatch[0] : raw;
-  const parsed = safeJSONParse<Record<string, unknown>>(candidate, {});
+  const parsed = safeJSONParse<Record<string, unknown> | null>(candidate, null);
+  if (
+    !parsed ||
+    typeof parsed !== "object" ||
+    (parsed.overallScore === undefined && !Array.isArray(parsed.highImpactFixes))
+  ) {
+    return null;
+  }
 
   const detectedWordsRaw = Number(parsed.detectedTextWords);
   const detectedTextWords = Number.isFinite(detectedWordsRaw)
@@ -205,6 +212,12 @@ export async function POST(request: Request) {
     );
 
     const critique = parseCritiqueResponse(rawAiText);
+    if (!critique) {
+      return NextResponse.json(
+        { error: "Vision AI returned an incomplete critique. No credit was charged—please retry." },
+        { status: 502, headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
     await recordServerAiCredit(globalLimit.context, "thumbnail-critique");
 
     return NextResponse.json(

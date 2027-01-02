@@ -18,10 +18,25 @@ interface ChannelLookupResponse {
             description?: string;
             customUrl?: string;
             publishedAt?: string;
+            country?: string;
             thumbnails?: Record<string, unknown>;
             channelId?: string;
         };
         statistics?: Record<string, unknown>;
+        contentDetails?: {
+            relatedPlaylists?: {
+                uploads?: string;
+            };
+        };
+        brandingSettings?: {
+            channel?: {
+                keywords?: string;
+                country?: string;
+            };
+            image?: {
+                bannerExternalUrl?: string;
+            };
+        };
     }>;
 }
 
@@ -178,6 +193,8 @@ interface ExtractedPublicChannel {
     avatar: string;
     subscriberCount: string | null;
     videoCount: string | null;
+    viewCount: string | null;
+    country: string;
 }
 
 function extractChannelFromHtml(html: string, fallbackHandle = ""): ExtractedPublicChannel | null {
@@ -207,6 +224,13 @@ function extractChannelFromHtml(html: string, fallbackHandle = ""): ExtractedPub
         html.match(/"videosCountText"\s*:\s*\{\s*"simpleText"\s*:\s*"([^"]+)"/) ||
         html.match(/"content"\s*:\s*"(\d[\d.,KMB]*\s+videos?)"/i);
 
+    const viewTextMatch =
+        html.match(/"viewCountText"\s*:\s*"([\d,.\sKMB]+)\s*views?"/i) ||
+        html.match(/"viewCountText"\s*:\s*\{\s*"simpleText"\s*:\s*"([^"]+)"/) ||
+        html.match(/"content"\s*:\s*"(\d[\d.,KMB]*\s+views?)"/i);
+
+    const countryMatch = html.match(/"country"\s*:\s*"([A-Za-z\s]{2,40})"/);
+
     const rawTitle =
         ogTitleMatch?.[1] ||
         (titleTagMatch?.[1] ? titleTagMatch[1].replace(/\s*-\s*YouTube\s*$/i, "") : "");
@@ -219,6 +243,8 @@ function extractChannelFromHtml(html: string, fallbackHandle = ""): ExtractedPub
         avatar: imageMatch?.[1] || "",
         subscriberCount: parseCompactCount(subTextMatch?.[1]),
         videoCount: parseCompactCount(videoTextMatch?.[1]),
+        viewCount: parseCompactCount(viewTextMatch?.[1]),
+        country: countryMatch?.[1] ? decodeHtmlEntities(countryMatch[1].trim()) : "",
     };
 }
 
@@ -347,16 +373,25 @@ async function resolveChannelPublicFallback(target: ParsedChannelQuery): Promise
         }
     }
 
+    const uploadsPlaylistId = extracted.id.startsWith("UC")
+        ? `UU${extracted.id.slice(2)}`
+        : "";
+
     return NextResponse.json(
         {
             success: true,
             fallback: true,
             id: extracted.id,
             channelId: extracted.id,
+            uploadsPlaylistId,
+            rssFeedUrl: `https://www.youtube.com/feeds/videos.xml?channel_id=${extracted.id}`,
             title: finalTitle || extracted.id,
             description: extracted.description,
             customUrl: extracted.handle,
             handle: extracted.handle,
+            country: extracted.country,
+            keywords: "",
+            bannerUrl: "",
             publishedAt: "",
             thumbnails: extracted.avatar
                 ? {
@@ -366,7 +401,7 @@ async function resolveChannelPublicFallback(target: ParsedChannelQuery): Promise
                   }
                 : {},
             statistics: {
-                viewCount: null,
+                viewCount: extracted.viewCount,
                 subscriberCount: extracted.subscriberCount,
                 videoCount: extracted.videoCount,
                 hiddenSubscriberCount: false,
@@ -406,7 +441,7 @@ async function resolveChannelByQuery(rawQuery: unknown, headers: Headers) {
     }
 
     const searchPart = "snippet";
-    const channelPart = "snippet,statistics,contentDetails";
+    const channelPart = "snippet,statistics,contentDetails,brandingSettings";
     let usedSearch = false;
     let endpoint = "";
 
@@ -516,6 +551,15 @@ async function resolveChannelByQuery(rawQuery: unknown, headers: Headers) {
     const channelId = typeof channelDetails.id === "string" ? channelDetails.id : "";
     const customUrl = channelDetails.snippet?.customUrl || "";
     const handle = customUrl || (target.kind === "handle" ? target.value : "");
+    const uploadsPlaylistId =
+        channelDetails.contentDetails?.relatedPlaylists?.uploads ||
+        (channelId.startsWith("UC") ? `UU${channelId.slice(2)}` : "");
+    const country =
+        channelDetails.snippet?.country ||
+        channelDetails.brandingSettings?.channel?.country ||
+        "";
+    const keywords = channelDetails.brandingSettings?.channel?.keywords || "";
+    const bannerUrl = channelDetails.brandingSettings?.image?.bannerExternalUrl || "";
 
     return NextResponse.json(
         {
@@ -523,10 +567,17 @@ async function resolveChannelByQuery(rawQuery: unknown, headers: Headers) {
             fallback: false,
             id: channelId,
             channelId,
+            uploadsPlaylistId,
+            rssFeedUrl: channelId
+                ? `https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`
+                : "",
             title: channelDetails.snippet?.title || "",
             description: channelDetails.snippet?.description || "",
             customUrl,
             handle,
+            country,
+            keywords,
+            bannerUrl,
             publishedAt: channelDetails.snippet?.publishedAt || "",
             thumbnails: channelDetails.snippet?.thumbnails || {},
             statistics: {

@@ -14,7 +14,7 @@ import MethodologyLinkBar from "@/components/tools/MethodologyLinkBar";
 import Link from "next/link";
 import { 
     FaFileInvoiceDollar, 
-    FaCheckCircle, FaExclamationTriangle, FaExchangeAlt, FaRegLightbulb 
+    FaCheckCircle, FaDownload, FaExclamationTriangle, FaExchangeAlt, FaRegLightbulb 
 } from "react-icons/fa";
 
 type TaxRegion = "US" | "UK" | "CA" | "AU" | "EU" | "CH" | "SG";
@@ -437,7 +437,7 @@ export default function TaxDeductionCalculator(props: {
                     <div className="space-y-6 pt-4 border-t border-slate-200 animate-fade-in">
                         <div className="text-center">
                             <span className="inline-block text-xs font-black tracking-widest text-emerald-600 uppercase bg-emerald-100 px-3 py-1 rounded-full mb-2">
-                                2026 Tax Deduction Summary
+                                2027 Tax Deduction Summary
                             </span>
                             <h3 className="text-2xl font-black text-slate-900 font-outfit">
                                 Estimated Tax Savings Breakdown
@@ -487,6 +487,55 @@ export default function TaxDeductionCalculator(props: {
                                     Planning subtotal only; not a tax return figure.
                                 </p>
                             </div>
+                        </div>
+
+                        {/* Schedule C CSV Export + 2027 IRS Quarterly Deadlines */}
+                        <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div className="space-y-1">
+                                <h4 className="font-bold text-sm text-slate-900">
+                                    2027 Quarterly Estimated Tax Deadlines ({currentRegion.formName})
+                                </h4>
+                                <p className="text-xs text-slate-600">
+                                    {region === "US"
+                                        ? "IRS Form 1040-ES 2027 Due Dates: Q1 Apr 15 · Q2 Jun 15 · Q3 Sep 15 · Q4 Jan 18, 2028."
+                                        : `Export your itemized ${currentRegion.currency} expense worksheet for your ${currentRegion.taxAgency} bookkeeper or CPA.`}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (typeof window === "undefined") return;
+                                    const rows = [
+                                        ["Category", `Amount (${currentRegion.currency})`],
+                                        ["Gross Creator Revenue", String(calculations.gross)],
+                                        ["Cameras & Audio Gear", String(parseCalculatorInput(camerasGear) || 0)],
+                                        ["Computers & Storage", String(parseCalculatorInput(computersTech) || 0)],
+                                        ["Software & Subscriptions", String(parseCalculatorInput(softwareSubs) || 0)],
+                                        ["Contractors & Editors", String(parseCalculatorInput(contractors) || 0)],
+                                        ["Home Studio / Rent", String(parseCalculatorInput(homeStudio) || 0)],
+                                        ["Internet & Mobile", String(parseCalculatorInput(internetMobile) || 0)],
+                                        ["Props & Wardrobe", String(parseCalculatorInput(propsWardrobe) || 0)],
+                                        ["Conferences & Education", String(parseCalculatorInput(travelTraining) || 0)],
+                                        ["Total Itemized Deductions", String(calculations.totalDeductions)],
+                                        ["Estimated Net Taxable Subtotal", String(calculations.taxableNetIncome)],
+                                        [`Illustrative Tax Reduction (${calculations.marginalRatePercent}%)`, String(calculations.estimatedTaxSavings)],
+                                    ];
+                                    const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n");
+                                    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+                                    const url = URL.createObjectURL(blob);
+                                    const a = document.createElement("a");
+                                    a.href = url;
+                                    a.download = `creator-tax-writeoffs-2027-${region.toLowerCase()}.csv`;
+                                    document.body.appendChild(a);
+                                    a.click();
+                                    document.body.removeChild(a);
+                                    URL.revokeObjectURL(url);
+                                }}
+                                className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-purple-700 text-white text-xs font-extrabold transition-colors shrink-0"
+                            >
+                                <FaDownload className="w-3.5 h-3.5" />
+                                Export Bookkeeper CSV
+                            </button>
                         </div>
 
                         <MethodologyLinkBar context="US IRS, UK HMRC, Canada CRA, and Australia ATO creator business expense & deduction rules" />

@@ -15,7 +15,7 @@ import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
 import { saveHistory } from "@/lib/history";
-import { FaMagic, FaSpinner, FaStar, FaSearch, FaHashtag, FaFire, FaLightbulb, FaDownload, FaFileAlt } from "react-icons/fa";
+import { FaMagic, FaSpinner, FaStar, FaSearch, FaHashtag, FaFire, FaLightbulb, FaDownload, FaFileAlt, FaTimes, FaCut, FaPlus } from "react-icons/fa";
 import { useVideoPack } from "@/context/VideoPackContext";
 import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
@@ -42,13 +42,15 @@ function TagSection({
     icon,
     tags: sectionTags,
     color,
-    description
+    description,
+    onRemoveTag,
 }: {
     title: string;
     icon: React.ReactNode;
     tags: string[] | undefined;
     color: string;
     description: string;
+    onRemoveTag: (tag: string) => void;
 }) {
     if (!sectionTags || sectionTags.length === 0) return null;
 
@@ -72,11 +74,20 @@ function TagSection({
             <div className="flex flex-wrap gap-2">
                 {sectionTags.map((tag, i) => (
                     <span
-                        key={i}
-                        className={`inline-flex items-center gap-2 px-3 py-1.5 ${colorClasses[color]} rounded-full text-sm font-medium`}
+                        key={`${tag}-${i}`}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 ${colorClasses[color]} rounded-full text-sm font-medium`}
                     >
                         {tag}
                         <CopyButton text={tag} className="!p-0.5 opacity-60 hover:opacity-100" />
+                        <button
+                            type="button"
+                            onClick={() => onRemoveTag(tag)}
+                            aria-label={`Remove tag ${tag}`}
+                            className="cursor-pointer opacity-50 hover:opacity-100 p-0.5"
+                            title="Remove tag"
+                        >
+                            <FaTimes className="w-2.5 h-2.5" />
+                        </button>
                     </span>
                 ))}
             </div>
@@ -114,6 +125,7 @@ export default function TagGenerator() {
 
     const [niche, setNiche] = useState("");
     const [tags, setTags] = useState<TagResult>({});
+    const [liveSuggestions, setLiveSuggestions] = useState<string[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [activePreset, setActivePreset] = useState<string | null>(null);
@@ -135,22 +147,33 @@ export default function TagGenerator() {
         setError("");
         setLoading(true);
         setTags({});
+        setLiveSuggestions([]);
 
         let timeoutId: ReturnType<typeof setTimeout> | undefined;
         try {
             const controller = new AbortController();
             timeoutId = setTimeout(() => controller.abort(), 30000);
 
-            const response = await fetch("/api/generate", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    tool: "tag-generator",
-                    topic,
-                    niche: niche || undefined,
+            const [response, suggestResp] = await Promise.all([
+                fetch("/api/generate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        tool: "tag-generator",
+                        topic,
+                        niche: niche || undefined,
+                    }),
+                    signal: controller.signal,
                 }),
-                signal: controller.signal,
-            });
+                fetch(`/api/youtube-suggest?q=${encodeURIComponent(topic.trim())}`).catch(() => null),
+            ]);
+
+            if (suggestResp && suggestResp.ok) {
+                const sData = await suggestResp.json().catch(() => null);
+                if (Array.isArray(sData?.suggestions)) {
+                    setLiveSuggestions(sData.suggestions);
+                }
+            }
 
             const data = await response.json().catch(() => null);
 
@@ -193,13 +216,26 @@ export default function TagGenerator() {
             }
 
             const obj = rawObj as Record<string, unknown>;
+            const seen = new Set<string>();
+            const dedupeList = (val: unknown): string[] => {
+                const list = toStringList(val);
+                const out: string[] = [];
+                for (const item of list) {
+                    const key = item.toLowerCase();
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+                    out.push(item);
+                }
+                return out;
+            };
+
             const normalized: TagResult = {
-                primaryTags: toStringList(obj.primaryTags),
-                searchTags: toStringList(obj.searchTags),
-                broadTags: toStringList(obj.broadTags),
-                trendingTags: toStringList(obj.trendingTags),
-                longTailTags: toStringList(obj.longTailTags),
-                shortTags: toStringList(obj.shortTags),
+                primaryTags: dedupeList(obj.primaryTags),
+                searchTags: dedupeList(obj.searchTags),
+                broadTags: dedupeList(obj.broadTags),
+                trendingTags: dedupeList(obj.trendingTags),
+                longTailTags: dedupeList(obj.longTailTags),
+                shortTags: dedupeList(obj.shortTags),
             };
 
             const normalizedCount =
@@ -242,17 +278,67 @@ export default function TagGenerator() {
         }
     };
 
-    // Combine all tags for copy functionality
+    // Combine all unique tags for copy functionality
     const getAllTags = () => {
         const allTags: string[] = [];
-        if (Array.isArray(tags.primaryTags)) allTags.push(...tags.primaryTags);
-        if (Array.isArray(tags.searchTags)) allTags.push(...tags.searchTags);
-        if (Array.isArray(tags.broadTags)) allTags.push(...tags.broadTags);
-        if (Array.isArray(tags.trendingTags)) allTags.push(...tags.trendingTags);
-        if (Array.isArray(tags.longTailTags)) allTags.push(...tags.longTailTags);
-        // Legacy format
-        if (Array.isArray(tags.shortTags)) allTags.push(...tags.shortTags);
+        const seen = new Set<string>();
+        const pushUnique = (list?: string[]) => {
+            if (!Array.isArray(list)) return;
+            for (const item of list) {
+                const key = item.toLowerCase();
+                if (seen.has(key)) continue;
+                seen.add(key);
+                allTags.push(item);
+            }
+        };
+        pushUnique(tags.primaryTags);
+        pushUnique(tags.searchTags);
+        pushUnique(tags.broadTags);
+        pushUnique(tags.trendingTags);
+        pushUnique(tags.longTailTags);
+        pushUnique(tags.shortTags);
         return allTags;
+    };
+
+    const handleRemoveTag = (target: string) => {
+        const key = target.toLowerCase();
+        setTags((prev) => ({
+            primaryTags: prev.primaryTags?.filter((t) => t.toLowerCase() !== key),
+            searchTags: prev.searchTags?.filter((t) => t.toLowerCase() !== key),
+            broadTags: prev.broadTags?.filter((t) => t.toLowerCase() !== key),
+            trendingTags: prev.trendingTags?.filter((t) => t.toLowerCase() !== key),
+            longTailTags: prev.longTailTags?.filter((t) => t.toLowerCase() !== key),
+            shortTags: prev.shortTags?.filter((t) => t.toLowerCase() !== key),
+        }));
+    };
+
+    const handleAddSuggestedTag = (suggestion: string) => {
+        const key = suggestion.toLowerCase();
+        if (getAllTags().some((t) => t.toLowerCase() === key)) return;
+        setTags((prev) => ({
+            ...prev,
+            searchTags: [...(prev.searchTags || []), suggestion],
+        }));
+    };
+
+    const handleAutoTrimTo500 = () => {
+        let used = 0;
+        const keep = new Set<string>();
+        for (const tag of getAllTags()) {
+            const added = used === 0 ? tag.length : tag.length + 2;
+            if (used + added <= 500) {
+                used += added;
+                keep.add(tag.toLowerCase());
+            }
+        }
+        setTags((prev) => ({
+            primaryTags: prev.primaryTags?.filter((t) => keep.has(t.toLowerCase())),
+            searchTags: prev.searchTags?.filter((t) => keep.has(t.toLowerCase())),
+            broadTags: prev.broadTags?.filter((t) => keep.has(t.toLowerCase())),
+            trendingTags: prev.trendingTags?.filter((t) => keep.has(t.toLowerCase())),
+            longTailTags: prev.longTailTags?.filter((t) => keep.has(t.toLowerCase())),
+            shortTags: prev.shortTags?.filter((t) => keep.has(t.toLowerCase())),
+        }));
     };
 
     const allTags = getAllTags();
@@ -392,12 +478,21 @@ export default function TagGenerator() {
                                     Generated <strong className="text-purple-600">{totalCount} tags</strong>
                                 </p>
                                 <div className="flex items-center gap-2 mt-1">
-                                    <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${charCount <= charLimit ?'bg-green-100 text-green-700':'bg-amber-100 text-amber-700'}`}>
+                                    <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${charCount <= charLimit ?'bg-green-100 text-green-700':'bg-rose-100 text-rose-700'}`}>
                                         {charCount} / {charLimit} characters
                                     </span>
                                     <span className="text-[11px] text-slate-500">
                                         (YouTube Studio Limit: 500)
                                     </span>
+                                    {charCount > charLimit && (
+                                        <button
+                                            type="button"
+                                            onClick={handleAutoTrimTo500}
+                                            className="cursor-pointer inline-flex items-center gap-1 rounded-full bg-rose-600 text-white px-2.5 py-0.5 text-[11px] font-bold hover:bg-rose-700"
+                                        >
+                                            <FaCut className="w-2.5 h-2.5" /> Auto-Trim to &le;500
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -432,6 +527,38 @@ export default function TagGenerator() {
                             </div>
                         </div>
 
+                        {/* Live YouTube Autocomplete Suggestions Strip */}
+                        {liveSuggestions.length > 0 && (
+                            <div className="rounded-2xl border border-purple-200 bg-purple-50/50 p-4 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-extrabold uppercase tracking-wider text-purple-900">
+                                        Live YouTube Autocomplete Searches (Click + to Add)
+                                    </span>
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {liveSuggestions.map((s) => {
+                                        const already = allTags.some((t) => t.toLowerCase() === s.toLowerCase());
+                                        return (
+                                            <button
+                                                key={s}
+                                                type="button"
+                                                disabled={already}
+                                                onClick={() => handleAddSuggestedTag(s)}
+                                                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border transition-colors ${
+                                                    already
+                                                        ? "bg-emerald-50 border-emerald-200 text-emerald-700 cursor-default"
+                                                        : "bg-white border-purple-200 text-purple-800 hover:bg-purple-600 hover:text-white cursor-pointer"
+                                                }`}
+                                            >
+                                                {!already && <FaPlus className="w-2.5 h-2.5" />}
+                                                <span>{s}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+
                         {/* Tag Sections */}
                         <div className="space-y-6">
                             <TagSection
@@ -440,6 +567,7 @@ export default function TagGenerator() {
                                 tags={tags.primaryTags}
                                 color="red"
                                 description="Most important — put these first in YouTube"
+                                onRemoveTag={handleRemoveTag}
                             />
 
                             <TagSection
@@ -448,6 +576,7 @@ export default function TagGenerator() {
                                 tags={tags.searchTags}
                                 color="blue"
                                 description="How people search for this content"
+                                onRemoveTag={handleRemoveTag}
                             />
 
                             <TagSection
@@ -456,6 +585,7 @@ export default function TagGenerator() {
                                 tags={tags.broadTags?.length ? tags.broadTags : tags.shortTags}
                                 color="green"
                                 description="General niche & category keywords"
+                                onRemoveTag={handleRemoveTag}
                             />
 
                             <TagSection
@@ -464,6 +594,7 @@ export default function TagGenerator() {
                                 tags={tags.trendingTags}
                                 color="orange"
                                 description="Timely & trending variations"
+                                onRemoveTag={handleRemoveTag}
                             />
 
                             <TagSection
@@ -472,6 +603,7 @@ export default function TagGenerator() {
                                 tags={tags.longTailTags}
                                 color="purple"
                                 description="Specific phrases for targeted reach"
+                                onRemoveTag={handleRemoveTag}
                             />
                         </div>
 

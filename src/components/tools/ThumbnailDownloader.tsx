@@ -214,7 +214,7 @@ export default function ThumbnailDownloader() {
                                         className={`rounded-2xl border p-4 shadow-xs transition-all ${
                                             darkPreview
                                                 ? "border-neutral-800 bg-[#0f0f0f] text-white hover:border-neutral-700"
-                                                : "border-slate-200 bg-white hover:shadow-md"
+                                                : "keep-light border-slate-200 bg-white text-slate-900 hover:shadow-md"
                                         }`}
                                     >
                                         <div

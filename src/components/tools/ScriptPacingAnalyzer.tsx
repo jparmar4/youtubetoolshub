@@ -103,10 +103,19 @@ function analyzeScript(rawText: string, wpm: number) {
   const wordCount = words.length;
   const totalSeconds = Math.round((wordCount / wpm) * 60);
 
-  const sentences = clean
+  let sentences = clean
     .split(/(?<=[.!?])\s+|\n+/)
     .map((s) => s.trim())
     .filter((s) => s.length > 0);
+  // Auto-generated YouTube ASR captions often omit periods; segment long unpunctuated
+  // streams into realistic ~16-word spoken breath clauses so pacing metrics stay accurate.
+  if (wordCount >= 60 && sentences.length <= 2) {
+    const synthetic: string[] = [];
+    for (let i = 0; i < words.length; i += 16) {
+      synthetic.push(words.slice(i, i + 16).join(" "));
+    }
+    sentences = synthetic;
+  }
   const sentenceCount = Math.max(1, sentences.length);
   const avgSentenceLength = Number((wordCount / sentenceCount).toFixed(1));
 
@@ -152,10 +161,13 @@ function analyzeScript(rawText: string, wpm: number) {
   for (let i = 0; i < words.length; i += blockSize) {
     const sliceWords = words.slice(i, i + blockSize);
     const chunkText = sliceWords.join(" ");
-    const chunkSentences = chunkText
+    let chunkSentences = chunkText
       .split(/(?<=[.!?])\s+/)
       .map((s) => s.trim())
       .filter(Boolean);
+    if (sliceWords.length >= 45 && chunkSentences.length <= 1 && !/[.!?]/.test(chunkText)) {
+      chunkSentences = Array.from({ length: Math.ceil(sliceWords.length / 16) }, () => "clause");
+    }
     const chunkAvgSentence = Number(
       (sliceWords.length / Math.max(1, chunkSentences.length)).toFixed(1),
     );
@@ -277,11 +289,13 @@ export default function ScriptPacingAnalyzer() {
         return;
       }
       const plain =
-        typeof data.fullText === "string"
+        typeof data.fullText === "string" && data.fullText.trim()
           ? data.fullText
-          : Array.isArray(data.segments)
-            ? data.segments.map((s: { text?: string }) => s.text || "").join(" ")
-            : "";
+          : Array.isArray(data.lines)
+            ? data.lines.map((s: { text?: string }) => s.text || "").join(" ")
+            : Array.isArray(data.segments)
+              ? data.segments.map((s: { text?: string }) => s.text || "").join(" ")
+              : "";
       if (!plain.trim()) {
         setFetchError("This video has no public captions available. Paste your draft script below.");
         return;
@@ -325,6 +339,16 @@ export default function ScriptPacingAnalyzer() {
     ];
     return lines.join("\n");
   }, [analysis, wpm]);
+
+  const stripFillerPhrases = useCallback(() => {
+    let cleaned = script;
+    for (const phrase of FILLER_PHRASES) {
+      const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      cleaned = cleaned.replace(new RegExp(`\\b${escaped}\\b[,]?\\s*`, "gi"), "");
+    }
+    cleaned = cleaned.replace(/[ \t]{2,}/g, " ").replace(/\n[ \t]+/g, "\n").trim();
+    setScript(cleaned);
+  }, [script]);
 
   return (
     <ToolPageLayout
@@ -641,12 +665,23 @@ export default function ScriptPacingAnalyzer() {
                     Cutting weak verbal crutches tightens authority and saves ~{analysis.deadAirSeconds} seconds of dead air.
                   </p>
                 </div>
-                <Link
-                  href="/tools/hook-auditor"
-                  className="text-xs font-bold text-purple-700 hover:underline inline-flex items-center gap-1"
-                >
-                  Rewrite First 30s Hook with AI <FaArrowRight className="w-3 h-3" />
-                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  {analysis.fillerHits.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={stripFillerPhrases}
+                      className="cursor-pointer px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-colors"
+                    >
+                      Auto-Strip {analysis.fillerHits.reduce((s, h) => s + h.count, 0)} Fillers
+                    </button>
+                  )}
+                  <Link
+                    href="/tools/hook-auditor"
+                    className="text-xs font-bold text-purple-700 hover:underline inline-flex items-center gap-1"
+                  >
+                    Rewrite First 30s Hook with AI <FaArrowRight className="w-3 h-3" />
+                  </Link>
+                </div>
               </div>
 
               {analysis.fillerHits.length === 0 ? (

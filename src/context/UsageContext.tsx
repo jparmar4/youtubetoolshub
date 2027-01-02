@@ -7,7 +7,6 @@ import {
     AI_GUEST_DAILY_CREDITS,
     AI_PRO_DAILY_IMAGE_LIMIT,
     fetchUserUsage,
-    incrementUserUsage,
     fetchSubscriptionStatus,
     getLocalUsage,
     incrementLocalUsage,
@@ -179,17 +178,14 @@ export function UsageProvider({ children }: { children: React.ReactNode }) {
             return;
         }
 
-        // Optimistic update (server routes also record authoritatively)
+        // Optimistic update — authoritative DB increments for AI tools are
+        // performed once inside the server API routes (/api/generate,
+        // /api/generate-image, /api/thumbnail-critique) via recordServerAiCredit()
+        // so we must NOT fire a second POST /api/usage write that double-charges.
         setUsageMap(prev => ({
             ...prev,
             [slug]: (prev[slug] || 0) + 1
         }));
-
-        try {
-            await incrementUserUsage(slug);
-        } catch {
-            // Keep UI aligned on next server refresh
-        }
     }, [status]);
 
     const checkAndIncrement = useCallback(async (slug: string): Promise<boolean> => {

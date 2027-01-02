@@ -41,7 +41,7 @@ const toneOptions = [
 const descriptionPresets = [
     {
         label: "💻 Tutorial",
-        topic: "How to Build and Deploy Full-Stack Next.js 16 Apps in 2026",
+        topic: "How to Build and Deploy Full-Stack Next.js Apps in 2027",
         videoType: "tutorial",
         tone: "educational",
         keywords: "Next.js, React, Full Stack, Web Development",
@@ -302,10 +302,48 @@ export default function DescriptionGenerator() {
             {description && !loading && (
                 <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                            <FaAlignLeft className="text-blue-600" /> Result
-                        </h3>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                <FaAlignLeft className="text-blue-600" /> Result
+                            </h3>
+                            <span
+                                className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
+                                    description.length > 5000
+                                        ? "bg-rose-50 text-rose-700 border-rose-200"
+                                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                }`}
+                            >
+                                {description.length.toLocaleString()} / 5,000 chars
+                            </span>
+                        </div>
                         <div className="flex flex-wrap items-center gap-2">
+                            {(pack.chapters.length > 0 || pack.tags.length > 0) && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const extras: string[] = [];
+                                        if (pack.chapters.length > 0 && !description.includes(pack.chapters[0])) {
+                                            extras.push("CHAPTERS:\n" + pack.chapters.join("\n"));
+                                        }
+                                        if (pack.tags.length > 0) {
+                                            const hashtags = pack.tags
+                                                .slice(0, 5)
+                                                .map((t) => `#${t.replace(/[^a-zA-Z0-9]+/g, "")}`)
+                                                .filter((t) => t.length > 1)
+                                                .join(" ");
+                                            if (hashtags && !description.includes(hashtags)) {
+                                                extras.push(hashtags);
+                                            }
+                                        }
+                                        if (extras.length > 0) {
+                                            setDescription((prev) => `${prev.trim()}\n\n${extras.join("\n\n")}`);
+                                        }
+                                    }}
+                                    className="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors cursor-pointer"
+                                >
+                                    + Import Pack Chapters &amp; Tags
+                                </button>
+                            )}
                             <SaveToVideoPackButton
                                 compact
                                 toastMessage="Description saved to Active Video Pack!"
@@ -360,6 +398,20 @@ export default function DescriptionGenerator() {
                                             <div className="h-3 w-32 bg-slate-100 rounded"></div>
                                             <div className="h-3 w-20 bg-slate-100 rounded"></div>
                                         </div>
+                                    </div>
+
+                                    {/* First-150-Char Above-the-Fold YouTube "...more" Cutoff Preview */}
+                                    <div className="mb-4 rounded-xl bg-amber-50/70 border border-amber-200/80 p-3.5">
+                                        <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold uppercase tracking-wider text-amber-800 mb-1">
+                                            <span>Above-the-Fold Preview (First 150 Chars Before &ldquo;...more&rdquo;)</span>
+                                            <span>{Math.min(150, description.length)} / 150</span>
+                                        </div>
+                                        <p className="text-xs sm:text-sm text-slate-800 leading-relaxed">
+                                            {description.slice(0, 150)}
+                                            {description.length > 150 && (
+                                                <span className="font-bold text-slate-500"> ...more</span>
+                                            )}
+                                        </p>
                                     </div>
 
                                     <div className="bg-slate-50 border border-slate-200/80 p-4 rounded-xl text-sm leading-relaxed text-slate-800 whitespace-pre-wrap font-sans">

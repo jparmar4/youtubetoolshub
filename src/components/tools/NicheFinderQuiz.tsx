@@ -394,11 +394,17 @@ export default function NicheFinderQuiz() {
 
   const rankedNiches = useMemo(() => {
     if (!hasRun) return [];
-    return NICHES.filter((n) => (cameraPref === "faceless" ? n.facelessFriendly : true))
+    return NICHES.filter((n) => {
+      if (cameraPref === "faceless") return n.facelessFriendly;
+      if (cameraPref === "on-camera") return !n.facelessFriendly || n.strengths.includes("entertain") || n.strengths.includes("teach");
+      return true;
+    })
       .map((niche) => {
         const strengthHits = niche.strengths.filter((s) => selectedStrengths.includes(s)).length;
         const formatBonus = niche.formats.includes(format) ? 2 : 0;
-        const matchScore = strengthHits * 3 + formatBonus + (niche.competition === "Low" ? 1 : 0);
+        const cameraBonus =
+          cameraPref === "on-camera" && !niche.facelessFriendly ? 2 : 0;
+        const matchScore = strengthHits * 3 + formatBonus + cameraBonus + (niche.competition === "Low" ? 1 : 0);
         return { niche, matchScore };
       })
       .sort((a, b) =>
@@ -591,16 +597,16 @@ export default function NicheFinderQuiz() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 text-xs font-bold">
                     <Link
-                      href={`/tools/youtube-video-ideas-generator?niche=${encodeURIComponent(niche.name)}`}
+                      href={`/tools/youtube-video-ideas-generator?topic=${encodeURIComponent(niche.name)}`}
                       className="text-purple-700 hover:underline inline-flex items-center gap-1"
                     >
                       Generate 10 Video Ideas <FaArrowRight className="w-2.5 h-2.5" />
                     </Link>
                     <Link
-                      href="/tools/youtube-earnings-calculator"
+                      href={`/tools/youtube-earnings-calculator?rpm=${niche.estRpmMid}`}
                       className="text-emerald-700 hover:underline inline-flex items-center gap-1"
                     >
-                      <FaDollarSign className="w-2.5 h-2.5" /> Model RPM
+                      <FaDollarSign className="w-2.5 h-2.5" /> Model ${niche.estRpmMid.toFixed(1)} RPM
                     </Link>
                   </div>
                 </div>

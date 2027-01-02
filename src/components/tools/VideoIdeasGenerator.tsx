@@ -119,7 +119,7 @@ function VideoIdeasSearchSync({
     onSyncTopic: (topic: string) => void;
 }) {
     const searchParams = useSearchParams();
-    const urlTopic = searchParams.get("topic") || "";
+    const urlTopic = searchParams.get("topic") || searchParams.get("niche") || "";
 
     useEffect(() => {
         if (!urlTopic) return;

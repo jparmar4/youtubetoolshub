@@ -6,6 +6,7 @@ import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
 import { parseCalculatorInput } from "@/lib/calculator-input";
 import { formatMoneyRounded } from "@/lib/currency-data";
+import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
 import {
   FaUniversity,
   FaCheckCircle,
@@ -26,8 +27,8 @@ interface CountryFeeProfile {
 
 const COUNTRY_PROFILES: CountryFeeProfile[] = [
   { id: "uk", name: "United Kingdom (GBP)", currency: "£", currencyCode: "GBP", countrySlug: "uk", w8benRate: 0, avgWireFeeUsd: 20, bankFxMarkupPercent: 3.2, wiseFxMarkupPercent: 0.42 },
-  { id: "canada", name: "Canada (CAD)", currency: "CA$", currencyCode: "CAD", countrySlug: "canada", w8benRate: 10, avgWireFeeUsd: 15, bankFxMarkupPercent: 3.0, wiseFxMarkupPercent: 0.45 },
-  { id: "australia", name: "Australia (AUD)", currency: "AU$", currencyCode: "AUD", countrySlug: "australia", w8benRate: 0, avgWireFeeUsd: 20, bankFxMarkupPercent: 3.4, wiseFxMarkupPercent: 0.45 },
+  { id: "canada", name: "Canada (CAD) — 0% Other / 10% Motion Picture", currency: "CA$", currencyCode: "CAD", countrySlug: "canada", w8benRate: 10, avgWireFeeUsd: 15, bankFxMarkupPercent: 3.0, wiseFxMarkupPercent: 0.45 },
+  { id: "australia", name: "Australia (AUD) — 5% US Royalty Treaty", currency: "AU$", currencyCode: "AUD", countrySlug: "australia", w8benRate: 5, avgWireFeeUsd: 20, bankFxMarkupPercent: 3.4, wiseFxMarkupPercent: 0.45 },
   { id: "switzerland", name: "Switzerland (CHF)", currency: "CHF", currencyCode: "CHF", countrySlug: "switzerland", w8benRate: 0, avgWireFeeUsd: 20, bankFxMarkupPercent: 2.9, wiseFxMarkupPercent: 0.42 },
   { id: "germany", name: "Germany / EU (EUR)", currency: "€", currencyCode: "EUR", countrySlug: "germany", w8benRate: 0, avgWireFeeUsd: 20, bankFxMarkupPercent: 2.8, wiseFxMarkupPercent: 0.40 },
   { id: "netherlands", name: "Netherlands / EU (EUR)", currency: "€", currencyCode: "EUR", countrySlug: "netherlands", w8benRate: 0, avgWireFeeUsd: 20, bankFxMarkupPercent: 2.8, wiseFxMarkupPercent: 0.40 },
@@ -42,7 +43,7 @@ const COUNTRY_PROFILES: CountryFeeProfile[] = [
   { id: "poland", name: "Poland (PLN)", currency: "zł", currencyCode: "PLN", countrySlug: "poland", w8benRate: 10, avgWireFeeUsd: 20, bankFxMarkupPercent: 3.4, wiseFxMarkupPercent: 0.50 },
   { id: "india", name: "India (INR)", currency: "₹", currencyCode: "INR", countrySlug: "india", w8benRate: 15, avgWireFeeUsd: 25, bankFxMarkupPercent: 3.8, wiseFxMarkupPercent: 0.55 },
   { id: "philippines", name: "Philippines (PHP)", currency: "₱", currencyCode: "PHP", countrySlug: "philippines", w8benRate: 15, avgWireFeeUsd: 25, bankFxMarkupPercent: 4.2, wiseFxMarkupPercent: 0.65 },
-  { id: "brazil", name: "Brazil (BRL)", currency: "R$", currencyCode: "BRL", countrySlug: "brazil", w8benRate: 15, avgWireFeeUsd: 30, bankFxMarkupPercent: 4.5, wiseFxMarkupPercent: 0.70 },
+  { id: "brazil", name: "Brazil (BRL) — 30% (No US Tax Treaty)", currency: "R$", currencyCode: "BRL", countrySlug: "brazil", w8benRate: 30, avgWireFeeUsd: 30, bankFxMarkupPercent: 4.5, wiseFxMarkupPercent: 0.70 },
   { id: "mexico", name: "Mexico (MXN)", currency: "MX$", currencyCode: "MXN", countrySlug: "mexico", w8benRate: 10, avgWireFeeUsd: 25, bankFxMarkupPercent: 4.0, wiseFxMarkupPercent: 0.58 },
   { id: "other", name: "Other Global Countries (SWIFT Wire)", currency: "$", currencyCode: "USD", countrySlug: "", w8benRate: 15, avgWireFeeUsd: 30, bankFxMarkupPercent: 4.0, wiseFxMarkupPercent: 0.60 },
 ];
@@ -51,6 +52,7 @@ export default function AdSenseFeeCalculator() {
   const [monthlyEarnings, setMonthlyEarnings] = useState<string>("3000");
   const [selectedCountry, setSelectedCountry] = useState<string>("uk");
   const [usViewerPercent, setUsViewerPercent] = useState<string>("45");
+  const [hasFiledW8Ben, setHasFiledW8Ben] = useState<boolean>(true);
   const [copied, setCopied] = useState<boolean>(false);
   const [copyError, setCopyError] = useState<string>("");
 
@@ -70,9 +72,13 @@ export default function AdSenseFeeCalculator() {
       : Math.min(100, Math.max(0, parsedUs));
     const usRatio = usPercent / 100;
 
-    // 1. US Withholding Tax (W-8BEN applies only to revenue generated from US viewers)
+    // 1. US Withholding Tax:
+    // Filed W-8BEN: treaty rate applies ONLY to US-viewer revenue share.
+    // Unfiled W-8BEN: IRS 24% worldwide backup withholding applies to 100% of global YouTube revenue!
     const usRevenue = grossMonthly * usRatio;
-    const usWithholdingMonthly = usRevenue * (country.w8benRate / 100);
+    const usWithholdingMonthly = hasFiledW8Ben
+      ? usRevenue * (country.w8benRate / 100)
+      : grossMonthly * 0.24;
 
     const postTaxMonthly = Math.max(0, grossMonthly - usWithholdingMonthly);
 
@@ -109,7 +115,7 @@ export default function AdSenseFeeCalculator() {
       monthlySavings: Math.round(monthlySavings),
       annualSavings: Math.round(annualSavings),
       country };
-  }, [monthlyEarnings, selectedCountry, usViewerPercent]);
+  }, [monthlyEarnings, selectedCountry, usViewerPercent, hasFiledW8Ben]);
 
   const handleCopyBreakdown = async () => {
     if (!results) return;
@@ -222,13 +228,43 @@ Audited with: https://www.youtubetoolshub.com/tools/youtube-adsense-fee-calculat
                 <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-bold">%</span>
               </div>
               <p className="text-xs text-slate-500 mt-1">
-                Google withholding tax (W-8BEN) applies strictly to income generated from viewers located in the US.
+                Google withholding tax (W-8BEN) applies strictly to income generated from viewers located in the US—unless you forget to file Form W-8BEN, which triggers 24% worldwide backup withholding.
               </p>
               {results?.isUsInvalid && (
                 <p role="status" className="text-xs font-semibold text-amber-700 mt-1">
                   Enter a US view percentage between 0 and 100 ({results.usPercent}% applied until valid).
                 </p>
               )}
+            </div>
+
+            <div>
+              <span className="block text-xs font-bold text-slate-700 mb-1.5">
+                Google AdSense Tax Form (W-8BEN) Filing Status
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setHasFiledW8Ben(true)}
+                  className={`cursor-pointer flex-1 px-3 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                    hasFiledW8Ben
+                      ? "bg-emerald-700 text-white border-emerald-700"
+                      : "bg-slate-50 text-slate-700 border-slate-200"
+                  }`}
+                >
+                  W-8BEN Filed (Treaty Rate)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHasFiledW8Ben(false)}
+                  className={`cursor-pointer flex-1 px-3 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                    !hasFiledW8Ben
+                      ? "bg-rose-600 text-white border-rose-600"
+                      : "bg-slate-50 text-slate-700 border-slate-200"
+                  }`}
+                >
+                  Unfiled (24% Worldwide Cut!)
+                </button>
+              </div>
             </div>
           </div>
 
@@ -299,25 +335,40 @@ Audited with: https://www.youtubetoolshub.com/tools/youtube-adsense-fee-calculat
                   </div>
                 </div>
 
-                {/* Copy Payout Audit Button */}
+                {/* Copy Payout Audit & Share PNG Card */}
                 <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={handleCopyBreakdown}
-                    className="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white transition-all shadow-md shadow-emerald-600/30"
-                  >
-                    {copied ? (
-                      <>
-                        <FaCheck className="text-emerald-200" />
-                        <span>Payout Audit Copied to Clipboard!</span>
-                      </>
-                    ) : (
-                      <>
-                        <FaCopy />
-                        <span>Copy Payout Fee Audit Report</span>
-                      </>
-                    )}
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCopyBreakdown}
+                      className="cursor-pointer flex-1 py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white transition-all shadow-md shadow-emerald-600/30"
+                    >
+                      {copied ? (
+                        <>
+                          <FaCheck className="text-emerald-200" />
+                          <span>Payout Audit Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <FaCopy />
+                          <span>Copy Payout Audit</span>
+                        </>
+                      )}
+                    </button>
+                    <ShareResultCardButton
+                      badgeText="International AdSense Fee Audit"
+                      headline={`Recover +$${results.annualSavings.toLocaleString()}/yr in FX & Wire Fees`}
+                      subtitle={`${results.country.name} · ${hasFiledW8Ben ? `W-8BEN Filed (${results.country.w8benRate}%)` : "Unfiled W-8BEN (24% Global Cut)"}`}
+                      accent="emerald"
+                      filename="adsense-wire-fee-audit.png"
+                      buttonLabel="Share PNG"
+                      metrics={[
+                        { label: "Bank Net / Mo", value: `$${results.traditionalNetMonthly.toLocaleString()}` },
+                        { label: "Multi-Currency Net", value: `$${results.modernNetMonthly.toLocaleString()}` },
+                        { label: "Annual Savings", value: `+$${results.annualSavings.toLocaleString()}` },
+                      ]}
+                    />
+                  </div>
                   {copyError && (
                     <p role="alert" className="text-xs text-amber-300 text-center">
                       {copyError}

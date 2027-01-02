@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
 import { toast } from "@/components/ui/Toast";
@@ -14,6 +15,8 @@ import {
   FaLightbulb,
   FaDownload,
   FaUserPlus,
+  FaExclamationTriangle,
+  FaExternalLinkAlt,
 } from "react-icons/fa";
 
 // --- Pure TypeScript ISO/IEC 18004 QR Code Encoder (Byte mode, Versions 1–10, ECC M/L) ---
@@ -480,7 +483,10 @@ function escapeHtmlAttr(value: string): string {
     .replace(/>/g, "&gt;");
 }
 
-export function canonicalizeSubscribeData(rawInput: string) {
+export function canonicalizeSubscribeData(
+  rawInput: string,
+  utm?: { source?: string; medium?: string; campaign?: string },
+) {
   let input = rawInput.trim();
   if (!input) {
     input = "@YourChannel";
@@ -490,6 +496,9 @@ export function canonicalizeSubscribeData(rawInput: string) {
   if (/^(?:www\.|m\.)?youtube\.com(?:[/?#]|$)/i.test(input)) {
     input = `https://${input}`;
   }
+
+  const isVideoUrl =
+    /(?:youtube\.com\/(?:watch\b|shorts\/|live\/)|youtu\.be\/)/i.test(input);
 
   let canonicalBase = "";
   let extraQuery = "";
@@ -528,7 +537,13 @@ export function canonicalizeSubscribeData(rawInput: string) {
     }
   }
 
-  const subLink = `${canonicalBase}?${extraQuery}sub_confirmation=1`;
+  const utmParams = new URLSearchParams();
+  if (utm?.source?.trim()) utmParams.set("utm_source", utm.source.trim());
+  if (utm?.medium?.trim()) utmParams.set("utm_medium", utm.medium.trim());
+  if (utm?.campaign?.trim()) utmParams.set("utm_campaign", utm.campaign.trim());
+  const utmSuffix = utmParams.toString() ? `&${utmParams.toString()}` : "";
+
+  const subLink = `${canonicalBase}?${extraQuery}sub_confirmation=1${utmSuffix}`;
   const escapedSubLink = escapeHtmlAttr(subLink);
   const htmlButton = `<a href="${escapedSubLink}" target="_blank" rel="noopener noreferrer" style="background:#ff0000;color:#ffffff;padding:12px 24px;border-radius:24px;font-weight:bold;text-decoration:none;display:inline-flex;align-items:center;gap:8px;">Subscribe on YouTube</a>`;
   const markdownLink = `[Subscribe to ${displayName} on YouTube](${subLink})`;
@@ -538,14 +553,26 @@ export function canonicalizeSubscribeData(rawInput: string) {
     htmlButton,
     markdownLink,
     displayName,
+    isVideoUrl,
   };
 }
 
 export default function SubscribeLinkGenerator() {
   const [channelInput, setChannelInput] = useState<string>("@MrBeast");
+  const [utmSource, setUtmSource] = useState<string>("");
+  const [utmMedium, setUtmMedium] = useState<string>("");
+  const [utmCampaign, setUtmCampaign] = useState<string>("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const cleanData = useMemo(() => canonicalizeSubscribeData(channelInput), [channelInput]);
+  const cleanData = useMemo(
+    () =>
+      canonicalizeSubscribeData(channelInput, {
+        source: utmSource,
+        medium: utmMedium,
+        campaign: utmCampaign,
+      }),
+    [channelInput, utmSource, utmMedium, utmCampaign],
+  );
   const qrMatrix = useMemo(() => generateQRMatrix(cleanData.subLink), [cleanData.subLink]);
 
   const handleCopy = async (text: string, key: string) => {
@@ -626,6 +653,20 @@ export default function SubscribeLinkGenerator() {
     return parts.join("");
   }, [qrMatrix]);
 
+  const handleDownloadQRSvg = () => {
+    if (!qrMatrix) return;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${qrMatrix.size + 8} ${qrMatrix.size + 8}" width="600" height="600" shape-rendering="crispEdges"><rect width="${qrMatrix.size + 8}" height="${qrMatrix.size + 8}" fill="#ffffff"/><path d="${qrSvgPaths}" fill="#0f172a"/></svg>`;
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "youtube-subscribe-qr.svg";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return (
     <ToolPageLayout
       title="YouTube Subscribe Link Generator (?sub_confirmation=1)"
@@ -678,6 +719,43 @@ export default function SubscribeLinkGenerator() {
           <p className="text-xs text-slate-500">
             Supports channel handles (<code className="text-slate-700">@MrBeast</code>), full URLs (<code className="text-slate-700">https://youtube.com/@hubermanlab</code>), or standard Channel IDs (<code className="text-slate-700">UCX6OQ3DkcsbYNE6H8uQQuVA</code>).
           </p>
+
+          {cleanData.isVideoUrl && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 flex items-start gap-2.5">
+              <FaExclamationTriangle className="text-amber-600 w-4 h-4 shrink-0 mt-0.5" />
+              <div>
+                <strong>Video URL Detected:</strong> YouTube ignores <code className="font-bold">?sub_confirmation=1</code> on individual <code className="font-mono">/watch?v=</code> or <code className="font-mono">/shorts/</code> links. Paste your channel&apos;s <code className="font-bold">@handle</code> or <code className="font-bold">UC...</code> ID instead —{" "}
+                <Link href={`/tools/youtube-channel-id-finder?query=${encodeURIComponent(channelInput)}`} className="font-extrabold text-purple-700 underline">
+                  Find this video&apos;s Channel ID →
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Optional UTM Campaign Tracking Builder */}
+          <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input
+              label="UTM Source (Optional)"
+              placeholder="e.g. instagram, newsletter"
+              value={utmSource}
+              onChange={(e) => setUtmSource(e.target.value)}
+              className="text-xs"
+            />
+            <Input
+              label="UTM Medium (Optional)"
+              placeholder="e.g. bio, qr_card"
+              value={utmMedium}
+              onChange={(e) => setUtmMedium(e.target.value)}
+              className="text-xs"
+            />
+            <Input
+              label="UTM Campaign (Optional)"
+              placeholder="e.g. launch_2027"
+              value={utmCampaign}
+              onChange={(e) => setUtmCampaign(e.target.value)}
+              className="text-xs"
+            />
+          </div>
         </div>
 
         {/* Results & Export Cards */}
@@ -710,6 +788,15 @@ export default function SubscribeLinkGenerator() {
                   {copiedKey === "url" ? <FaCheckCircle /> : <FaCopy />}
                   {copiedKey === "url" ? "Copied!" : "Copy"}
                 </button>
+                <a
+                  href={cleanData.subLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-lg inline-flex items-center gap-1 shrink-0"
+                  title="Test live YouTube subscribe popup in new tab"
+                >
+                  Test <FaExternalLinkAlt className="w-2.5 h-2.5" />
+                </a>
               </div>
             </div>
 
@@ -788,13 +875,22 @@ export default function SubscribeLinkGenerator() {
                   <p className="text-xs text-slate-500 mt-2 mb-3">
                     Scan with phone camera to trigger the subscribe popup instantly.
                   </p>
-                  <button
-                    type="button"
-                    onClick={handleDownloadQR}
-                    className="cursor-pointer px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all"
-                  >
-                    <FaDownload /> Download QR Code Image
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDownloadQR}
+                      className="cursor-pointer px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all"
+                    >
+                      <FaDownload /> PNG (600px)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDownloadQRSvg}
+                      className="cursor-pointer px-3.5 py-2 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all"
+                    >
+                      <FaDownload /> Vector SVG
+                    </button>
+                  </div>
                 </>
               ) : (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">

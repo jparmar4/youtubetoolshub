@@ -4,15 +4,25 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   FaArrowRight,
+  FaDownload,
   FaExternalLinkAlt,
   FaEye,
   FaFilter,
   FaFire,
+  FaPlus,
+  FaSearch,
   FaSyncAlt,
+  FaTimes,
 } from "react-icons/fa";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import ErrorNotice from "@/components/ui/ErrorNotice";
+import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
+import { useExport } from "@/hooks/useExport";
+import { useVideoPack } from "@/context/VideoPackContext";
+import { generateCSV } from "@/lib/utils";
 import type { NicheOutlierVideo } from "@/app/api/niche-outliers/route";
+
+const WATCHLIST_KEY = "yth_competitor_watchlist_v1";
 
 interface NicheMeta {
   id: string;
@@ -47,19 +57,61 @@ const DEFAULT_NICHES = [
 export default function NicheOutlierExplorer() {
   const [selectedNiche, setSelectedNiche] = useState("ai-tech");
   const [minRatio, setMinRatio] = useState(1.5);
+  const [excludeShorts, setExcludeShorts] = useState(true);
+  const [titleFilter, setTitleFilter] = useState("");
   const [sortBy, setSortBy] = useState<"ratio" | "views" | "newest">("ratio");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [data, setData] = useState<NicheOutliersResponse | null>(null);
+  const [watchlist, setWatchlist] = useState<string[]>([]);
+  const [newWatchHandle, setNewWatchHandle] = useState("");
+  const { downloadCsv } = useExport();
+  const { pack, saveIdea } = useVideoPack();
 
-  const loadOutliers = useCallback(async (nicheId: string, ratioFloor: number) => {
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(WATCHLIST_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          Promise.resolve().then(() =>
+            setWatchlist(parsed.filter((s): s is string => typeof s === "string").slice(0, 10)),
+          );
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const persistWatchlist = (next: string[]) => {
+    setWatchlist(next);
+    try {
+      localStorage.setItem(WATCHLIST_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const handleAddWatchHandle = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = newWatchHandle.trim().replace(/^https?:\/\/(www\.)?youtube\.com\//i, "");
+    if (!cleaned) return;
+    const normalized = cleaned.startsWith("@") ? cleaned : `@${cleaned.replace(/^@+/, "")}`;
+    if (!watchlist.some((h) => h.toLowerCase() === normalized.toLowerCase())) {
+      persistWatchlist([normalized, ...watchlist].slice(0, 10));
+    }
+    setNewWatchHandle("");
+  };
+
+  const loadOutliers = useCallback(async (nicheId: string, ratioFloor: number, skipShorts: boolean) => {
     setLoading(true);
     setError("");
     try {
       const resp = await fetch(
         `/api/niche-outliers?niche=${encodeURIComponent(nicheId)}&minRatio=${encodeURIComponent(
           String(ratioFloor),
-        )}`,
+        )}&excludeShorts=${skipShorts ? "true" : "false"}`,
       );
       const json = await resp.json().catch(() => null);
       if (!resp.ok || !json || json.error) {
@@ -79,7 +131,7 @@ export default function NicheOutlierExplorer() {
     fetch(
       `/api/niche-outliers?niche=${encodeURIComponent(selectedNiche)}&minRatio=${encodeURIComponent(
         String(minRatio),
-      )}`,
+      )}&excludeShorts=${excludeShorts ? "true" : "false"}`,
     )
       .then(async (resp) => {
         const json = await resp.json().catch(() => null);
@@ -100,13 +152,35 @@ export default function NicheOutlierExplorer() {
     return () => {
       cancelled = true;
     };
-  }, [selectedNiche, minRatio]);
+  }, [selectedNiche, minRatio, excludeShorts]);
 
-  const sortedVideos = [...(data?.videos || [])].sort((a, b) => {
-    if (sortBy === "views") return b.views - a.views;
-    if (sortBy === "newest") return Date.parse(b.publishedAt) - Date.parse(a.publishedAt);
-    return b.outlierRatio - a.outlierRatio;
-  });
+  const sortedVideos = [...(data?.videos || [])]
+    .filter((v) => {
+      const q = titleFilter.trim().toLowerCase();
+      if (!q) return true;
+      return v.title.toLowerCase().includes(q) || v.channelTitle.toLowerCase().includes(q);
+    })
+    .sort((a, b) => {
+      if (sortBy === "views") return b.views - a.views;
+      if (sortBy === "newest") return Date.parse(b.publishedAt) - Date.parse(a.publishedAt);
+      return b.outlierRatio - a.outlierRatio;
+    });
+
+  const handleExportCsv = () => {
+    const csv = generateCSV(
+      sortedVideos.map((v) => ({
+        Title: v.title,
+        Channel: v.channelTitle,
+        Views: v.views,
+        ChannelMedian: v.channelMedianViews,
+        OutlierRatio: `${v.outlierRatio}x`,
+        Published: v.publishedAt,
+        URL: v.url,
+      })),
+      ["Title", "Channel", "Views", "ChannelMedian", "OutlierRatio", "Published", "URL"],
+    );
+    downloadCsv(`niche-outliers-${selectedNiche}.csv`, csv);
+  };
 
   const nicheTabs = data?.niches?.length ? data.niches : DEFAULT_NICHES;
 
@@ -163,7 +237,19 @@ export default function NicheOutlierExplorer() {
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer mr-1">
+                <input
+                  type="checkbox"
+                  checked={excludeShorts}
+                  onChange={(e) => {
+                    setLoading(true);
+                    setExcludeShorts(e.target.checked);
+                  }}
+                  className="rounded accent-purple-600"
+                />
+                Exclude Shorts
+              </label>
               <label className="text-xs font-bold text-slate-500">Sort:</label>
               <select
                 value={sortBy}
@@ -176,7 +262,7 @@ export default function NicheOutlierExplorer() {
               </select>
               <button
                 type="button"
-                onClick={() => void loadOutliers(selectedNiche, minRatio)}
+                onClick={() => void loadOutliers(selectedNiche, minRatio, excludeShorts)}
                 className="cursor-pointer p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600"
                 title="Refresh niche feed"
               >
@@ -184,9 +270,67 @@ export default function NicheOutlierExplorer() {
               </button>
             </div>
           </div>
+
+          {/* Keyword Filter + Custom Competitor Watchlist */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+            <div className="relative">
+              <FaSearch className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={titleFilter}
+                onChange={(e) => setTitleFilter(e.target.value)}
+                placeholder="Filter outlier titles or channel names..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-xs font-semibold text-slate-800 focus:border-purple-500 focus:outline-none"
+              />
+            </div>
+            <form onSubmit={handleAddWatchHandle} className="flex items-center gap-2">
+              <input
+                type="text"
+                value={newWatchHandle}
+                onChange={(e) => setNewWatchHandle(e.target.value)}
+                placeholder="Pin competitor @handle to watchlist..."
+                className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-purple-500 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="cursor-pointer inline-flex items-center gap-1 rounded-xl bg-slate-900 hover:bg-purple-700 text-white px-3 py-2 text-xs font-bold"
+              >
+                <FaPlus className="w-2.5 h-2.5" /> Pin
+              </button>
+            </form>
+          </div>
+
+          {watchlist.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-extrabold text-slate-500 uppercase tracking-wider text-[11px]">
+                Pinned Watchlist:
+              </span>
+              {watchlist.map((handle) => (
+                <span
+                  key={handle}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-purple-50 border border-purple-200 px-3 py-1 font-bold text-purple-800"
+                >
+                  <Link
+                    href={`/tools/channel-outlier-scanner?handle=${encodeURIComponent(handle)}`}
+                    className="hover:underline"
+                  >
+                    {handle} →
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => persistWatchlist(watchlist.filter((h) => h !== handle))}
+                    aria-label={`Remove ${handle}`}
+                    className="cursor-pointer opacity-60 hover:opacity-100"
+                  >
+                    <FaTimes className="w-2.5 h-2.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
-        {error && <ErrorNotice message={error} onRetry={() => void loadOutliers(selectedNiche, minRatio)} />}
+        {error && <ErrorNotice message={error} onRetry={() => void loadOutliers(selectedNiche, minRatio, excludeShorts)} />}
 
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -224,12 +368,21 @@ export default function NicheOutlierExplorer() {
                 {data?.channelsScanned || 0} live benchmark channels in{" "}
                 <strong className="text-purple-700">{data?.niche.label}</strong>
               </span>
-              <Link
-                href="/tools/channel-outlier-scanner"
-                className="text-purple-700 hover:underline inline-flex items-center gap-1"
-              >
-                Scan any custom @handle <FaArrowRight className="w-3 h-3" />
-              </Link>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-slate-700 hover:border-purple-300 hover:text-purple-700"
+                >
+                  <FaDownload className="w-3 h-3" /> Export CSV
+                </button>
+                <Link
+                  href="/tools/channel-outlier-scanner"
+                  className="text-purple-700 hover:underline inline-flex items-center gap-1"
+                >
+                  Scan any custom @handle <FaArrowRight className="w-3 h-3" />
+                </Link>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -279,7 +432,7 @@ export default function NicheOutlierExplorer() {
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] font-extrabold">
+                    <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] font-extrabold">
                       <Link
                         href={`/watch?v=${video.videoId}`}
                         className="text-purple-700 hover:underline inline-flex items-center gap-1"
@@ -298,6 +451,19 @@ export default function NicheOutlierExplorer() {
                       >
                         Remix Title
                       </Link>
+                      <SaveToVideoPackButton
+                        compact
+                        label="Save"
+                        isAlreadySaved={pack.titleVariants.includes(video.title)}
+                        toastMessage="Saved niche outlier angle to Active Video Pack!"
+                        onSave={() =>
+                          saveIdea({
+                            title: video.title,
+                            topic: video.title,
+                            notes: `Niche Outlier (${video.outlierRatio}x on ${video.channelTitle}, ${formatCompact(video.views)} views)`,
+                          })
+                        }
+                      />
                     </div>
                   </div>
                 </article>

@@ -4,6 +4,8 @@ import { Suspense, useCallback, useEffect, useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
+import ChannelAutoFillBar from "@/components/tools/ChannelAutoFillBar";
+import RevenueTrajectoryChart from "@/components/ui/RevenueTrajectoryChart";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
@@ -28,11 +30,18 @@ interface MilestoneGoal {
 
 const MILESTONES: MilestoneGoal[] = [
   {
+    title: "500 Subscribers",
+    targetSubs: 500,
+    award: "YPP Tier 1 (Fan Funding)",
+    badgeColor: "bg-sky-100 text-sky-800 border-sky-200",
+    benefits: "Unlocks Channel Memberships, Super Chat, Super Stickers, Super Thanks, and YouTube Shopping with 3,000 watch hours (or 3M Shorts views).",
+  },
+  {
     title: "1,000 Subscribers",
     targetSubs: 1000,
-    award: "YouTube Partner Program (YPP)",
+    award: "Full YouTube Partner Program (AdSense)",
     badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
-    benefits: "Unlocks AdSense revenue sharing, Super Chats, channel memberships, and live stream monetization.",
+    benefits: "Unlocks Watch Page AdSense & Shorts Feed revenue sharing alongside full fan funding.",
   },
   {
     title: "10,000 Subscribers",
@@ -99,6 +108,8 @@ function formatRemainingDays(daysNeeded: number): string {
 export default function MilestoneCountdownCalculator() {
   const [currentSubs, setCurrentSubs] = useState("18500");
   const [monthlyGrowth, setMonthlyGrowth] = useState("1200");
+  const [growthModel, setGrowthModel] = useState<"linear" | "compound">("linear");
+  const [monthlyCompoundPct, setMonthlyCompoundPct] = useState("8");
   const [copied, setCopied] = useState(false);
 
   const handleSyncParams = useCallback((subsParam: string, growthParam: string) => {
@@ -109,12 +120,20 @@ export default function MilestoneCountdownCalculator() {
   const calculations = useMemo(() => {
     const subs = parseCalculatorInput(currentSubs);
     const growth = parseCalculatorInput(monthlyGrowth);
+    const compoundPct = parseCalculatorInput(monthlyCompoundPct);
 
-    if (!Number.isFinite(subs) || subs < 0 || !Number.isFinite(growth) || growth <= 0) {
+    if (
+      !Number.isFinite(subs) ||
+      subs < 0 ||
+      !Number.isFinite(growth) ||
+      growth <= 0 ||
+      (growthModel === "compound" && (!Number.isFinite(compoundPct) || compoundPct <= 0 || compoundPct > 200))
+    ) {
       return null;
     }
 
     const dailyVelocity = growth / 30;
+    const r = compoundPct / 100;
 
     const milestonesWithDates = MILESTONES.map((m) => {
       const remaining = Math.max(0, m.targetSubs - subs);
@@ -135,7 +154,15 @@ export default function MilestoneCountdownCalculator() {
         };
       }
 
-      const daysNeeded = Math.ceil(remaining / dailyVelocity);
+      let daysNeeded: number;
+      if (growthModel === "compound" && subs >= 10) {
+        // Solving subs * (1 + r)^months = targetSubs  => months = ln(target/subs) / ln(1 + r)
+        const monthsNeeded = Math.log(m.targetSubs / subs) / Math.log(1 + r);
+        daysNeeded = Math.ceil(monthsNeeded * 30);
+      } else {
+        daysNeeded = Math.ceil(remaining / dailyVelocity);
+      }
+
       const exceedsHorizon =
         !Number.isFinite(daysNeeded) || daysNeeded > MAX_PROJECTION_DAYS;
 
@@ -166,6 +193,15 @@ export default function MilestoneCountdownCalculator() {
       milestonesWithDates.find((m) => !m.isReached) ||
       milestonesWithDates[milestonesWithDates.length - 1];
 
+    const trajectoryPoints = Array.from({ length: 12 }, (_, idx) => {
+      const m = idx + 1;
+      const projected =
+        growthModel === "compound"
+          ? Math.round(Math.max(subs, 10) * Math.pow(1 + r, m))
+          : Math.round(subs + growth * m);
+      return { label: `M${m}`, primary: projected };
+    });
+
     return {
       subs,
       growth,
@@ -173,8 +209,9 @@ export default function MilestoneCountdownCalculator() {
       milestonesWithDates,
       nextMilestone,
       allReached,
+      trajectoryPoints,
     };
-  }, [currentSubs, monthlyGrowth]);
+  }, [currentSubs, monthlyGrowth, growthModel, monthlyCompoundPct]);
 
   const handleCopy = async () => {
     if (!calculations) return;
@@ -185,8 +222,8 @@ export default function MilestoneCountdownCalculator() {
 • Current Subscribers: ${calculations.subs.toLocaleString()}
 • Monthly Growth Rate: +${calculations.growth.toLocaleString()} subs/mo (~${calculations.dailyVelocity.toFixed(1)} subs/day)
 ${nextGoalLine}
-• Silver Play Button (100K): ${calculations.milestonesWithDates[2].completionDate}
-• Gold Play Button (1M): ${calculations.milestonesWithDates[3].completionDate}
+• Silver Play Button (100K): ${calculations.milestonesWithDates[3].completionDate}
+• Gold Play Button (1M): ${calculations.milestonesWithDates[4].completionDate}
 Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-milestone-countdown-calculator`;
 
     try {
@@ -234,7 +271,7 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
         </head>
         <body>
           <h1>Official YouTube Creator Award Milestone Roadmap</h1>
-          <div class="badge">Verified 2026 Milestone Projector · YouTubeToolsHub.com</div>
+          <div class="badge">Verified 2027 Milestone Projector · YouTubeToolsHub.com</div>
 
           <div class="grid">
             <div class="card">
@@ -296,53 +333,106 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
         <Suspense fallback={null}>
           <MilestoneSearchSync onSync={handleSyncParams} />
         </Suspense>
+
+        <ChannelAutoFillBar
+          label="Auto-Fill Current Subscribers From Any YouTube @Handle"
+          onAutoFill={(data) => {
+            if (data.subscribers !== null) {
+              setCurrentSubs(String(data.subscribers));
+              // Estimate realistic baseline monthly sub gain from recent monthly median reach (~1.5% sub conversion)
+              const estGain = Math.max(50, Math.round(data.medianViews * data.uploadsPerMonth * 0.015));
+              setMonthlyGrowth(String(estGain));
+            }
+          }}
+        />
+
         {!calculations && (
           <p role="status" className="text-sm text-amber-700 bg-amber-50 p-3 rounded-xl border border-amber-200">
-            Enter positive numbers for your subscriber count and monthly subscriber gain.
+            Enter positive numbers for your subscriber count and monthly subscriber growth.
           </p>
         )}
 
         {/* Inputs Form */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 p-6 bg-slate-50/70 rounded-3xl border border-slate-200/80">
-          <div>
-            <Input
-              label="Current Channel Subscribers"
-              type="text"
-              inputMode="decimal"
-              value={currentSubs}
-              onChange={(e) => setCurrentSubs(e.target.value)}
-              placeholder="e.g. 18500"
-            />
-            <span className="text-[11px] text-slate-500 mt-1 block">
-              Your exact current subscriber count
+        <div className="p-6 bg-slate-50/70 rounded-3xl border border-slate-200/80 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+              Projection Model
             </span>
+            <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setGrowthModel("linear")}
+                className={`cursor-pointer px-3 py-1 rounded-lg ${growthModel === "linear" ? "bg-slate-900 text-white" : "text-slate-600"}`}
+              >
+                Linear (+Subs / Mo)
+              </button>
+              <button
+                type="button"
+                onClick={() => setGrowthModel("compound")}
+                className={`cursor-pointer px-3 py-1 rounded-lg ${growthModel === "compound" ? "bg-purple-600 text-white" : "text-slate-600"}`}
+              >
+                Compounding (% MoM)
+              </button>
+            </div>
           </div>
 
-          <div>
-            <Input
-              label="Past 30-Day Subscriber Growth"
-              type="text"
-              inputMode="decimal"
-              value={monthlyGrowth}
-              onChange={(e) => setMonthlyGrowth(e.target.value)}
-              placeholder="e.g. 1200"
-            />
-            <span className="text-[11px] text-slate-500 mt-1 block">
-              Subscribers gained in last 30 days from YouTube Studio
-            </span>
-          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div>
+              <Input
+                label="Current Channel Subscribers"
+                type="text"
+                inputMode="decimal"
+                value={currentSubs}
+                onChange={(e) => setCurrentSubs(e.target.value)}
+                placeholder="e.g. 18500"
+              />
+              <span className="text-[11px] text-slate-500 mt-1 block">
+                Your exact current subscriber count
+              </span>
+            </div>
 
-          <div className="flex items-end">
-            <Button
-              onClick={() => {
-                setCurrentSubs("65000");
-                setMonthlyGrowth("3500");
-              }}
-              variant="outline"
-              className="w-full text-xs font-bold h-[42px]"
-            >
-              Silver Play Button Stretch (65K)
-            </Button>
+            {growthModel === "linear" ? (
+              <div>
+                <Input
+                  label="Past 30-Day Subscriber Growth"
+                  type="text"
+                  inputMode="decimal"
+                  value={monthlyGrowth}
+                  onChange={(e) => setMonthlyGrowth(e.target.value)}
+                  placeholder="e.g. 1200"
+                />
+                <span className="text-[11px] text-slate-500 mt-1 block">
+                  Subscribers gained in last 30 days from YouTube Studio
+                </span>
+              </div>
+            ) : (
+              <div>
+                <Input
+                  label="Compounding Growth (% / Month)"
+                  type="text"
+                  inputMode="decimal"
+                  value={monthlyCompoundPct}
+                  onChange={(e) => setMonthlyCompoundPct(e.target.value)}
+                  placeholder="e.g. 8"
+                />
+                <span className="text-[11px] text-slate-500 mt-1 block">
+                  Typical growing channels compound 5%–15% month-over-month
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-end">
+              <Button
+                onClick={() => {
+                  setCurrentSubs("65000");
+                  setMonthlyGrowth("3500");
+                }}
+                variant="outline"
+                className="w-full text-xs font-bold h-[42px]"
+              >
+                Silver Play Button Stretch (65K)
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -379,6 +469,20 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                 </span>
               </div>
             </div>
+
+            {/* 12-Month Subscriber Trajectory Chart */}
+            <RevenueTrajectoryChart
+              title="12-Month Subscriber Growth Forecast"
+              subtitle={
+                growthModel === "compound"
+                  ? `Compounding at +${monthlyCompoundPct}% MoM from ${calculations.subs.toLocaleString()} subs`
+                  : `Linear pace at +${calculations.growth.toLocaleString()} subs/month`
+              }
+              points={calculations.trajectoryPoints}
+              primaryLabel="Projected Subscribers"
+              primaryColor="#7c3aed"
+              formatValue={(v) => `${Math.round(v).toLocaleString()} subs`}
+            />
 
             {/* Milestones Roadmap List */}
             <div className="space-y-4">
@@ -472,7 +576,7 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                     },
                     {
                       label: "Silver 100K Target",
-                      value: calculations.milestonesWithDates[2].completionDate,
+                      value: calculations.milestonesWithDates[3].completionDate,
                     },
                   ]}
                 />

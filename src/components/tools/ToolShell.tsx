@@ -119,20 +119,20 @@ export default function ToolShell({
         />
       )}
 
-      <div className="min-h-screen py-8 sm:py-12 relative overflow-x-clip">
-        <div className="nebula-bg" />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+      <div className="min-h-screen py-8 sm:py-12 print:py-0 relative overflow-x-clip">
+        <div className="nebula-bg print:hidden" />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 print:px-0 print:pb-0">
           <AdSectionIgnore>
-            <div className="mb-6">
+            <div className="mb-6 print:hidden">
               <Breadcrumb items={breadcrumbs} />
             </div>
           </AdSectionIgnore>
 
-          <div className="lg:grid lg:grid-cols-12 lg:gap-8 items-start">
-            <div className="lg:col-span-8 min-w-0 space-y-6">
+          <div className="lg:grid lg:grid-cols-12 lg:gap-8 items-start print:block">
+            <div className="lg:col-span-8 print:col-span-12 min-w-0 space-y-6">
               <AdSectionPrioritize>
                 {/* Compact Studio Hero Header — keeps interactive tool workspace immediately above the fold */}
-                <header className="google-anno-skip card-3d rounded-3xl p-4 sm:p-5 relative overflow-hidden">
+                <header className="google-anno-skip card-3d rounded-3xl p-4 sm:p-5 relative overflow-hidden print:hidden">
                   <div
                     className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accentGradient}`}
                   />
@@ -165,8 +165,8 @@ export default function ToolShell({
                 </header>
 
                 {/* Interactive Workspace Console — immediately visible above the fold */}
-                <div className="google-anno-skip studio-console-3d rounded-3xl overflow-hidden">
-                  <div className="flex items-center justify-between gap-2 px-5 py-3 bg-slate-900 text-white border-b border-slate-800">
+                <div className="google-anno-skip studio-console-3d rounded-3xl overflow-hidden print:border-0 print:shadow-none print:rounded-none">
+                  <div className="flex items-center justify-between gap-2 px-5 py-3 bg-slate-900 text-white border-b border-slate-800 print:hidden">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className={`inline-flex items-center justify-center w-6 h-6 rounded-lg bg-white/10 shrink-0 ${consoleIconColorClass}`}
@@ -186,13 +186,13 @@ export default function ToolShell({
                       </span>
                     )}
                   </div>
-                  <div className="p-4 sm:p-6">
+                  <div className="p-4 sm:p-6 print:p-0">
                     <ToolContextProvider value={{ hideHeader: true }}>
                       {workspace}
                     </ToolContextProvider>
                   </div>
                   {embedSlug && (
-                    <div className="px-4 sm:px-6 py-2.5 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <div className="px-4 sm:px-6 py-2.5 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 print:hidden">
                       <span>Want this live widget on your blog or resource page?</span>
                       <Link
                         href={`/resources/link-to-us?tool=${encodeURIComponent(embedSlug)}`}
@@ -207,7 +207,7 @@ export default function ToolShell({
 
                 {/* Direct Answer / Language Switcher placed right below workspace so inputs stay above the fold */}
                 {directAnswer && (
-                  <div className="google-anno-skip card-3d rounded-2xl p-4 sm:p-5">
+                  <div className="google-anno-skip card-3d rounded-2xl p-4 sm:p-5 print:hidden">
                     {directAnswer}
                   </div>
                 )}
@@ -215,26 +215,30 @@ export default function ToolShell({
                 {/* High-Viewability Post-Result Responsive Display Slot (min-h-[280px] zero-CLS;
                     uses Display HORIZONTAL slot with format="auto" instead of fluid in-article native
                     because native in-article logged 11.86% Active View / $0.48 Impr RPM on tool layouts) */}
-                <AdSlot
-                  slot={AD_SLOTS.HORIZONTAL[0]}
-                  preset="display"
-                  lazy={true}
-                />
-
-                {children}
-
-                {/* Pre-FAQ Responsive Display Slot for engaged deep-scroll tool visitors */}
-                {faqs && faqs.length > 0 && (
+                <div className="print:hidden">
                   <AdSlot
-                    slot={AD_SLOTS.HORIZONTAL[1]}
+                    slot={AD_SLOTS.HORIZONTAL[0]}
                     preset="display"
                     lazy={true}
                   />
+                </div>
+
+                <div className="print:hidden space-y-6">{children}</div>
+
+                {/* Pre-FAQ Responsive Display Slot for engaged deep-scroll tool visitors */}
+                {faqs && faqs.length > 0 && (
+                  <div className="print:hidden">
+                    <AdSlot
+                      slot={AD_SLOTS.HORIZONTAL[1]}
+                      preset="display"
+                      lazy={true}
+                    />
+                  </div>
                 )}
               </AdSectionPrioritize>
 
               {faqs && faqs.length > 0 && (
-                <section data-speakable>
+                <section data-speakable className="print:hidden">
                   <h2 className="text-2xl font-black text-slate-900 mb-5 font-outfit">
                     {faqHeading}
                   </h2>
@@ -242,7 +246,7 @@ export default function ToolShell({
                 </section>
               )}
 
-              {afterFaqSlot}
+              {afterFaqSlot && <div className="print:hidden">{afterFaqSlot}</div>}
             </div>
 
             <HighRpmSidebar
@@ -253,11 +257,13 @@ export default function ToolShell({
           </div>
 
           {showMultiplex && (
-            <AdSlot
-              slot={AD_SLOTS.MULTIPLEX}
-              preset="multiplex"
-              label="Recommended For Creators"
-            />
+            <div className="print:hidden">
+              <AdSlot
+                slot={AD_SLOTS.MULTIPLEX}
+                preset="multiplex"
+                label="Recommended For Creators"
+              />
+            </div>
           )}
         </div>
       </div>

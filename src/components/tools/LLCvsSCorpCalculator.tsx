@@ -55,7 +55,7 @@ import ShareResultCard from "@/components/tools/ShareResultCard";
 import { trackToolCompleted } from "@/lib/analytics";
 import Link from "next/link";
 import {
-  IRS_2026_CONSTANTS,
+  IRS_2027_CONSTANTS,
   US_STATE_CREATOR_TAXES,
 } from "@/data/usStateCreatorTaxes";
 import {
@@ -90,36 +90,62 @@ const US_STATES: Record<string, StateTaxRule> = Object.fromEntries([
 
 const MAX_SEARCH_PROFIT = 10_000_000;
 
+/** Incremental state S-Corp entity-level surtax above what a disregarded LLC already pays */
+const STATE_SCORP_ENTITY_SURTAX_RATE: Record<string, { rate: number; minExtra: number; label: string }> = {
+  CA: { rate: 0.015, minExtra: 0, label: "CA 1.5% S-Corp Net Income Tax (above $800 base)" },
+  DC: { rate: 0.0825, minExtra: 0, label: "DC 8.25% Corporate Franchise Tax (DC ignores S-Corp)" },
+  TN: { rate: 0.065, minExtra: 0, label: "TN 6.5% Excise Tax on S-Corp Net Earnings" },
+  IL: { rate: 0.015, minExtra: 0, label: "IL 1.5% Personal Property Replacement Tax" },
+  NH: { rate: 0.075, minExtra: 0, label: "NH 7.5% Business Profits Tax" },
+  NY: { rate: 0.0, minExtra: 25, label: "NY Fixed-Dollar Minimum S-Corp Fee (+NYC 8.85% if in NYC)" },
+};
+
 function computeSCorpTaxComparison(
   profit: number,
   clampedSalaryRatio: number,
-  totalSCorpOverhead: number
+  totalSCorpOverhead: number,
+  stateCode = "OTHER",
 ) {
-  const SS_CAP = IRS_2026_CONSTANTS.socialSecurityWageBase;
+  const SS_CAP = IRS_2027_CONSTANTS.socialSecurityWageBase;
+  const ADDL_MED_THRESHOLD = IRS_2027_CONSTANTS.additionalMedicareThresholdSingle;
 
   // --- LLC Sole Proprietorship Taxation (Disregarded Entity) ---
-  // 92.35% of net self-employment earnings subject to SE tax
   const seEarnings = profit * 0.9235;
   const llcSocialSecurity = Math.min(seEarnings, SS_CAP) * 0.124;
   const llcMedicare = seEarnings * 0.029;
-  // Additional Medicare tax 0.9% for earnings over $200k
-  const llcAddlMedicare = seEarnings > 200000 ? (seEarnings - 200000) * 0.009 : 0;
+  const llcAddlMedicare = seEarnings > ADDL_MED_THRESHOLD ? (seEarnings - ADDL_MED_THRESHOLD) * 0.009 : 0;
   const llcTotalSeTax = llcSocialSecurity + llcMedicare + llcAddlMedicare;
 
   // --- S-Corporation Election (Form 2553) ---
-  // Owner pays reasonable W-2 salary, remainder is dividend distribution
   const w2Salary = Math.round(profit * clampedSalaryRatio);
   const shareholderDistribution = Math.max(0, profit - w2Salary);
 
-  // FICA taxes only applied to W-2 Salary
   const scorpSocialSecurity = Math.min(w2Salary, SS_CAP) * 0.124;
   const scorpMedicare = w2Salary * 0.029;
-  const scorpAddlMedicare = w2Salary > 200000 ? (w2Salary - 200000) * 0.009 : 0;
+  const scorpAddlMedicare = w2Salary > ADDL_MED_THRESHOLD ? (w2Salary - ADDL_MED_THRESHOLD) * 0.009 : 0;
   const scorpFicaTax = scorpSocialSecurity + scorpMedicare + scorpAddlMedicare;
 
-  // SE Tax Savings from Distributions
+  // Realistic federal income-tax offsets:
+  // 1) W-2 wages reduce Section 199A QBI-eligible pass-through income (only distributions qualify for 20% QBI)
+  // 2) Lower employer FICA deduction vs 1/2 SE-tax deduction (~22-24% marginal bracket)
+  const marginalRate = profit > 190000 ? 0.32 : profit > 100000 ? 0.24 : 0.22;
+  const llcQbi = Math.max(0, (profit - llcTotalSeTax * 0.5) * 0.2);
+  const scorpQbi = Math.max(0, shareholderDistribution * 0.2);
+  const qbiTaxOffset = Math.max(0, (llcQbi - scorpQbi) * marginalRate);
+  const seDeductionOffset = Math.max(0, (llcTotalSeTax * 0.5 - scorpFicaTax * 0.5) * marginalRate);
+  // Modest FUTA/SUTA payroll tax (~$420/yr typical single-owner W-2)
+  const futaSutaCost = w2Salary > 0 ? 420 : 0;
+
+  // Incremental state S-Corp entity-level surtax (excluding base LLC annual fee paid by BOTH entities)
+  const surtax = STATE_SCORP_ENTITY_SURTAX_RATE[stateCode];
+  const stateEntitySurtax = surtax
+    ? Math.round(Math.max(surtax.minExtra, shareholderDistribution * surtax.rate))
+    : 0;
+
   const grossTaxSavings = llcTotalSeTax - scorpFicaTax;
-  const netAnnualSavings = Math.round(grossTaxSavings - totalSCorpOverhead);
+  const netAnnualSavings = Math.round(
+    grossTaxSavings - totalSCorpOverhead - futaSutaCost - stateEntitySurtax - qbiTaxOffset - seDeductionOffset,
+  );
 
   return {
     w2Salary,
@@ -127,6 +153,8 @@ function computeSCorpTaxComparison(
     llcTotalSeTax,
     scorpFicaTax,
     grossTaxSavings,
+    stateEntitySurtax,
+    qbiTaxOffset: Math.round(qbiTaxOffset),
     netAnnualSavings,
   };
 }
@@ -134,12 +162,14 @@ function computeSCorpTaxComparison(
 function computeNetAnnualSavings(
   profit: number,
   clampedSalaryRatio: number,
-  totalSCorpOverhead: number
+  totalSCorpOverhead: number,
+  stateCode = "OTHER",
 ): number {
   return computeSCorpTaxComparison(
     profit,
     clampedSalaryRatio,
-    totalSCorpOverhead
+    totalSCorpOverhead,
+    stateCode,
   ).netAnnualSavings;
 }
 
@@ -147,13 +177,14 @@ function findFirstProfitableInRange(
   loInit: number,
   hiInit: number,
   clampedSalaryRatio: number,
-  totalSCorpOverhead: number
+  totalSCorpOverhead: number,
+  stateCode = "OTHER",
 ): number | null {
   if (loInit > hiInit) return null;
 
   let hi: number | null = null;
   for (let p = hiInit; p >= Math.max(loInit, hiInit - 25); p--) {
-    if (computeNetAnnualSavings(p, clampedSalaryRatio, totalSCorpOverhead) > 0) {
+    if (computeNetAnnualSavings(p, clampedSalaryRatio, totalSCorpOverhead, stateCode) > 0) {
       hi = p;
       break;
     }
@@ -163,7 +194,7 @@ function findFirstProfitableInRange(
   let lo = loInit;
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2);
-    if (computeNetAnnualSavings(mid, clampedSalaryRatio, totalSCorpOverhead) > 0) {
+    if (computeNetAnnualSavings(mid, clampedSalaryRatio, totalSCorpOverhead, stateCode) > 0) {
       hi = mid;
     } else {
       lo = mid + 1;
@@ -172,7 +203,7 @@ function findFirstProfitableInRange(
 
   let best = lo;
   for (let p = Math.max(loInit, lo - 25); p < lo; p++) {
-    if (computeNetAnnualSavings(p, clampedSalaryRatio, totalSCorpOverhead) > 0) {
+    if (computeNetAnnualSavings(p, clampedSalaryRatio, totalSCorpOverhead, stateCode) > 0) {
       best = p;
       break;
     }
@@ -182,15 +213,17 @@ function findFirstProfitableInRange(
 
 function findBreakEvenProfit(
   clampedSalaryRatio: number,
-  totalSCorpOverhead: number
+  totalSCorpOverhead: number,
+  stateCode = "OTHER",
 ): number | null {
-  const SS_CAP = IRS_2026_CONSTANTS.socialSecurityWageBase;
+  const SS_CAP = IRS_2027_CONSTANTS.socialSecurityWageBase;
   const p1 = Math.min(MAX_SEARCH_PROFIT, Math.floor(SS_CAP / 0.9235));
   const seg1 = findFirstProfitableInRange(
     1,
     p1,
     clampedSalaryRatio,
-    totalSCorpOverhead
+    totalSCorpOverhead,
+    stateCode,
   );
   if (seg1 !== null) return seg1;
 
@@ -199,7 +232,8 @@ function findBreakEvenProfit(
     p2,
     MAX_SEARCH_PROFIT,
     clampedSalaryRatio,
-    totalSCorpOverhead
+    totalSCorpOverhead,
+    stateCode,
   );
 }
 
@@ -240,7 +274,9 @@ export default function LLCvsSCorpCalculator(props: {
     const stateRule = US_STATES[selectedState] || US_STATES.OTHER;
     const isSalaryClamped = rawSalaryPct < 30 || rawSalaryPct > 85;
     const clampedSalaryRatio = Math.min(0.85, Math.max(0.3, rawSalaryPct / 100));
-    const totalSCorpOverhead = validOverhead + stateRule.minFranchiseTax;
+    // Base LLC franchise fee is paid by BOTH a default LLC and an S-Corp, so only
+    // incremental payroll/CPA compliance overhead + state S-Corp entity surtaxes count against S-Corp savings.
+    const totalSCorpOverhead = validOverhead;
 
     const {
       w2Salary,
@@ -249,10 +285,10 @@ export default function LLCvsSCorpCalculator(props: {
       scorpFicaTax,
       grossTaxSavings,
       netAnnualSavings,
-    } = computeSCorpTaxComparison(profit, clampedSalaryRatio, totalSCorpOverhead);
+    } = computeSCorpTaxComparison(profit, clampedSalaryRatio, totalSCorpOverhead, selectedState);
 
-    const initialBreakEven = findBreakEvenProfit(clampedSalaryRatio, totalSCorpOverhead);
-    const SS_CAP = IRS_2026_CONSTANTS.socialSecurityWageBase;
+    const initialBreakEven = findBreakEvenProfit(clampedSalaryRatio, totalSCorpOverhead, selectedState);
+    const SS_CAP = IRS_2027_CONSTANTS.socialSecurityWageBase;
     const p2 = Math.min(MAX_SEARCH_PROFIT, Math.ceil(SS_CAP / clampedSalaryRatio));
     const breakEvenProfit =
       netAnnualSavings <= 0 &&

@@ -104,10 +104,18 @@ function parseClockDuration(text: string | undefined): number {
     return 0;
 }
 
+export interface PlaylistVideoEntry {
+    index: number;
+    videoId: string;
+    title: string;
+    durationSeconds: number;
+}
+
 function collectPlaylistVideosFromNode(
     node: unknown,
     seenIds: Set<string>,
-): { durations: number[]; continuationToken: string | null; firstThumbnail: string } {
+): { videos: PlaylistVideoEntry[]; durations: number[]; continuationToken: string | null; firstThumbnail: string } {
+    const videos: PlaylistVideoEntry[] = [];
     const durations: number[] = [];
     let continuationToken: string | null = null;
     let firstThumbnail = "";
@@ -123,6 +131,7 @@ function collectPlaylistVideosFromNode(
         if (obj.playlistVideoRenderer && typeof obj.playlistVideoRenderer === "object") {
             const r = obj.playlistVideoRenderer as {
                 videoId?: string;
+                title?: { simpleText?: string; runs?: Array<{ text?: string }> };
                 lengthSeconds?: string;
                 lengthText?: { simpleText?: string; runs?: Array<{ text?: string }> };
                 thumbnail?: { thumbnails?: Array<{ url?: string }> };
@@ -133,7 +142,17 @@ function collectPlaylistVideosFromNode(
                 const lenSec = r.lengthSeconds ? Number.parseInt(r.lengthSeconds, 10) : 0;
                 const clockText = r.lengthText?.simpleText || r.lengthText?.runs?.[0]?.text;
                 const sec = Number.isFinite(lenSec) && lenSec > 0 ? lenSec : parseClockDuration(clockText);
+                const titleText =
+                    r.title?.simpleText ||
+                    (r.title?.runs || []).map((x) => x.text || "").join("") ||
+                    `Video #${videos.length + 1}`;
                 durations.push(sec);
+                videos.push({
+                    index: videos.length + 1,
+                    videoId: vid,
+                    title: decodeHtmlEntities(titleText.trim()),
+                    durationSeconds: sec,
+                });
                 if (!firstThumbnail) {
                     const thumbs = r.thumbnail?.thumbnails;
                     firstThumbnail =
@@ -166,7 +185,7 @@ function collectPlaylistVideosFromNode(
     };
 
     visit(node);
-    return { durations, continuationToken, firstThumbnail };
+    return { videos, durations, continuationToken, firstThumbnail };
 }
 
 async function fetchPlaylistViaPublicHtml(playlistId: string): Promise<NextResponse> {
@@ -302,6 +321,7 @@ async function fetchPlaylistViaPublicHtml(playlistId: string): Promise<NextRespo
         );
     }
 
+    const allVideos: PlaylistVideoEntry[] = [...initialCollected.videos];
     let totalSeconds = initialCollected.durations.reduce((acc, s) => acc + s, 0);
     let videoCount = initialCollected.durations.length;
     let continuationToken = initialCollected.continuationToken;
@@ -339,11 +359,12 @@ async function fetchPlaylistViaPublicHtml(playlistId: string): Promise<NextRespo
             if (!contResp.ok) break;
             const contJson = await contResp.json();
             const nextPage = collectPlaylistVideosFromNode(contJson, seenIds);
-            if (nextPage.durations.length === 0) break;
-            for (const sec of nextPage.durations) {
+            if (nextPage.videos.length === 0) break;
+            for (const v of nextPage.videos) {
                 if (videoCount >= maxVideos) break;
-                totalSeconds += sec;
+                totalSeconds += v.durationSeconds;
                 videoCount++;
+                allVideos.push({ ...v, index: videoCount });
             }
             continuationToken = nextPage.continuationToken;
         } catch {
@@ -361,6 +382,8 @@ async function fetchPlaylistViaPublicHtml(playlistId: string): Promise<NextRespo
             videoCount,
             totalSeconds,
             averageSeconds: videoCount > 0 ? Math.round(totalSeconds / videoCount) : 0,
+            videos: allVideos,
+            unavailableCount: 0,
             fallback: true,
             partial: Boolean(continuationToken),
         },
@@ -471,6 +494,9 @@ export async function POST(req: Request) {
             nextPageToken?: string;
         };
 
+        const videos: PlaylistVideoEntry[] = [];
+        let unavailableCount = 0;
+
         // Fetch videos
         while (nextPageToken !== null && fetchedVideos < maxVideos) {
             const pageTokenQuery: string = nextPageToken || "";
@@ -496,10 +522,14 @@ export async function POST(req: Request) {
                 .filter((id): id is string => typeof id === "string" && id.length > 0);
             if (videoIds.length === 0) break;
 
-            // Fetch video durations
+            // Fetch video titles + durations (0 extra quota)
             const videosRes = await fetchYouTubeApiWithRotation<{
-                items?: Array<{ contentDetails?: { duration?: string } }>;
-            }>(`videos?part=contentDetails&id=${videoIds.join(",")}`, {
+                items?: Array<{
+                    id: string;
+                    snippet?: { title?: string };
+                    contentDetails?: { duration?: string };
+                }>;
+            }>(`videos?part=snippet,contentDetails&id=${videoIds.join(",")}`, {
                 revalidate: VIDEO_METADATA_REVALIDATE_SECONDS,
             });
 
@@ -514,15 +544,21 @@ export async function POST(req: Request) {
             }
             const videosData = videosRes.data;
 
-            if (Array.isArray(videosData.items)) {
-                videosData.items.forEach((video) => {
-                    const duration = video.contentDetails?.duration;
-                    if (duration) {
-                        totalSeconds += parseDuration(duration);
-                    }
-                    videoCount++;
+            const returnedItems = Array.isArray(videosData.items) ? videosData.items : [];
+            unavailableCount += Math.max(0, videoIds.length - returnedItems.length);
+
+            returnedItems.forEach((video) => {
+                const duration = video.contentDetails?.duration;
+                const sec = duration ? parseDuration(duration) : 0;
+                totalSeconds += sec;
+                videoCount++;
+                videos.push({
+                    index: videoCount,
+                    videoId: video.id,
+                    title: video.snippet?.title || `Video #${videoCount}`,
+                    durationSeconds: sec,
                 });
-            }
+            });
 
             fetchedVideos += videoIds.length;
             nextPageToken = itemsData.nextPageToken || null;
@@ -534,6 +570,9 @@ export async function POST(req: Request) {
                 videoCount,
                 totalSeconds,
                 averageSeconds: videoCount > 0 ? Math.round(totalSeconds / videoCount) : 0,
+                videos,
+                unavailableCount,
+                partial: nextPageToken !== null,
             },
             {
                 headers: {

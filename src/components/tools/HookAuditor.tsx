@@ -75,7 +75,7 @@ const KNOWN_CLICHES: Array<{ pattern: RegExp; reason: string }> = [
 const HOOK_PRESETS = [
   {
     label: "Fluffy Generic Intro",
-    title: "How to Edit 3x Faster in Premiere Pro (2026 Workflow)",
+    title: "How to Edit 3x Faster in Premiere Pro (2027 Workflow)",
     script:
       "Hey guys, welcome back to the channel! My name is Alex and if you are new here don't forget to hit subscribe and ring the notification bell before we start. In today's video we're going to talk a little bit about video editing and without further ado let's jump right into my Premiere Pro settings.",
   },
@@ -275,34 +275,39 @@ function parseHookAuditResult(raw: unknown, script: string): HookAuditResult | n
 }
 
 function HookAuditorSearchSync({
-  onSyncTitle,
+  onSyncParams,
 }: {
-  onSyncTitle: (title: string) => void;
+  onSyncParams: (title: string, script: string) => void;
 }) {
   const searchParams = useSearchParams();
   const initialTitle = searchParams.get("title") || searchParams.get("topic") || "";
+  const initialScript = searchParams.get("script") || "";
 
   useEffect(() => {
-    if (!initialTitle) return;
+    if (!initialTitle && !initialScript) return;
     let cancelled = false;
     Promise.resolve().then(() => {
-      if (!cancelled) onSyncTitle(initialTitle);
+      if (!cancelled) onSyncParams(initialTitle, initialScript);
     });
     return () => {
       cancelled = true;
     };
-  }, [initialTitle, onSyncTitle]);
+  }, [initialTitle, initialScript, onSyncParams]);
 
   return null;
 }
 
 export default function HookAuditor() {
   const [videoTitle, setVideoTitle] = useState("");
-  const handleSyncTitle = useCallback((nextTitle: string) => {
-    setVideoTitle(nextTitle);
+  const [introScript, setIntroScript] = useState("");
+  const [importUrl, setImportUrl] = useState("");
+  const [importingUrl, setImportingUrl] = useState(false);
+
+  const handleSyncParams = useCallback((nextTitle: string, nextScript: string) => {
+    if (nextTitle) setVideoTitle(nextTitle);
+    if (nextScript) setIntroScript(nextScript);
   }, []);
 
-  const [introScript, setIntroScript] = useState("");
   const [audit, setAudit] = useState<HookAuditResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -311,16 +316,57 @@ export default function HookAuditor() {
   const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
   const { updatePack, selectTitle, pack } = useVideoPack();
 
+  const handleImportFromUrl = async () => {
+    if (!importUrl.trim()) return;
+    setImportingUrl(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/transcript?url=${encodeURIComponent(importUrl.trim())}`);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        setError(data?.error || "Could not load opening captions for this video.");
+        return;
+      }
+      if (data.videoTitle && !videoTitle.trim()) {
+        setVideoTitle(String(data.videoTitle));
+      }
+      const lines: Array<{ start?: number; text?: string }> = Array.isArray(data.lines) ? data.lines : [];
+      const first35s = lines
+        .filter((l) => typeof l.start === "number" ? l.start <= 38 : true)
+        .map((l) => String(l.text || "").trim())
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+      const rawText = first35s || String(data.fullText || "");
+      const words = rawText.split(/\s+/).filter(Boolean).slice(0, 110);
+      if (words.length < 8) {
+        setError("This video did not expose enough opening caption text. Paste your intro script manually.");
+        return;
+      }
+      setIntroScript(words.join(" "));
+      setActivePreset(null);
+    } catch {
+      setError("Failed to fetch video opening captions. Paste your intro script manually.");
+    } finally {
+      setImportingUrl(false);
+    }
+  };
+
   const scriptWordCount = useMemo(
     () => introScript.trim().split(/\s+/).filter(Boolean).length,
     [introScript],
   );
   const estimatedSeconds = Math.round((scriptWordCount / 150) * 60);
 
-  const handleAudit = async () => {
-    if (!videoTitle.trim() || !introScript.trim()) {
+  const handleAudit = async (overrideScript?: string) => {
+    const targetScript = (overrideScript ?? introScript).trim();
+    if (!videoTitle.trim() || !targetScript) {
       setError("Enter both your Video Title and your opening Intro Script (50–150 words).");
       return;
+    }
+
+    if (overrideScript) {
+      setIntroScript(overrideScript);
     }
 
     if (!checkLimit("hook-auditor")) {
@@ -338,7 +384,7 @@ export default function HookAuditor() {
         body: JSON.stringify({
           tool: "hook-auditor",
           videoTitle: videoTitle.trim(),
-          introScript: introScript.trim(),
+          introScript: targetScript,
         }),
       });
 
@@ -351,7 +397,7 @@ export default function HookAuditor() {
         return;
       }
 
-      const parsed = parseHookAuditResult(data.result, introScript);
+      const parsed = parseHookAuditResult(data.result, targetScript);
       if (!parsed) {
         setError("AI returned an unexpected format. Please try again.");
         return;
@@ -384,7 +430,7 @@ export default function HookAuditor() {
     >
       <div className="space-y-8">
         <Suspense fallback={null}>
-          <HookAuditorSearchSync onSyncTitle={handleSyncTitle} />
+          <HookAuditorSearchSync onSyncParams={handleSyncParams} />
         </Suspense>
         <UsageBanner type="ai" toolSlug="hook-auditor" />
         <LimitReachedModal
@@ -395,6 +441,32 @@ export default function HookAuditor() {
 
         {/* Input Card */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
+          {/* Live YouTube URL First-30s Importer */}
+          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+            <label className="text-xs font-extrabold uppercase tracking-wider text-slate-600 block">
+              Optional: Import Opening 30 Seconds From Any Live YouTube Video
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="flex-1">
+                <Input
+                  type="text"
+                  value={importUrl}
+                  onChange={(e) => setImportUrl(e.target.value)}
+                  placeholder="Paste YouTube video URL to extract title & first 35s captions..."
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void handleImportFromUrl()}
+                isLoading={importingUrl}
+                disabled={!importUrl.trim() || importingUrl}
+              >
+                Import Intro
+              </Button>
+            </div>
+          </div>
+
           <PresetPills
             label="Try example intro script"
             options={HOOK_PRESETS.map((p, idx) => ({ id: `preset-${idx}`, label: p.label }))}
@@ -597,7 +669,16 @@ export default function HookAuditor() {
                       </div>
 
                       <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                        <CopyButton text={rw.hook} variant="button" label="Copy Hook" />
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <CopyButton text={rw.hook} variant="button" label="Copy" />
+                          <button
+                            type="button"
+                            onClick={() => void handleAudit(rw.hook)}
+                            className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors cursor-pointer"
+                          >
+                            Re-Audit →
+                          </button>
+                        </div>
                         <SaveToVideoPackButton
                           compact
                           label="Save to Video Pack"

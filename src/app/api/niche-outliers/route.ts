@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { enforceRateLimit, getRequestIp } from "@/lib/rate-limit";
+import { verifyOrigin } from "@/lib/verifyOrigin";
 import { fetchChannelRssFeed } from "@/lib/youtubeApiClient";
 
 export interface NicheOutlierVideo {
@@ -52,7 +53,7 @@ const NICHE_DIRECTORY: NicheDirectoryEntry[] = [
     description: "Creator strategy, video editing, camera craft, and packaging analysis.",
     channels: [
       { id: "UCkRfArvrzheW2E7b6SVT7vQ", name: "YouTube Creators" },
-      { id: "UCJ0-OtVpF0wOKEqT2Z1HEtA", name: "ElectroBOOM" },
+      { id: "UCoOae5nYA7VqaXzerajD0lg", name: "Ali Abdaal" },
       { id: "UC3DkFux8Iv-aYnTRWzwaiBA", name: "Peter McKinnon" },
       { id: "UCWQaM7SpSECp9FELz-cHzuQ", name: "Colin and Samir" },
     ],
@@ -76,6 +77,7 @@ const NICHE_DIRECTORY: NicheDirectoryEntry[] = [
       { id: "UCHnyfMqiRRG1u-2MsSQLbXA", name: "Veritasium" },
       { id: "UCsXVk37bltHxD1rDPwtNM8Q", name: "Kurzgesagt" },
       { id: "UCY1kMZp36IQSyNx_9h4mpCg", name: "Mark Rober" },
+      { id: "UCJ0-OtVpF0wOKEqT2Z1HEtA", name: "ElectroBOOM" },
       { id: "UC6nSFpj9HTCZ5t-N3Rm3-HA", name: "Vsauce" },
     ],
   },
@@ -103,6 +105,11 @@ function computeMedian(nums: number[]): number {
 
 export async function GET(request: Request) {
   try {
+    const originCheck = verifyOrigin(request);
+    if (!originCheck.allowed) {
+      return originCheck.response;
+    }
+
     const ip = getRequestIp(request.headers);
     const rate = enforceRateLimit(`niche-outliers:${ip}`, 30, 10 * 60 * 1000);
     if (!rate.allowed) {
@@ -115,6 +122,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const nicheParam = (searchParams.get("niche") || "ai-tech").trim().toLowerCase();
     const minRatio = Math.max(1.0, Math.min(10, Number(searchParams.get("minRatio") || 1.3)));
+    const excludeShorts = searchParams.get("excludeShorts") !== "false";
 
     const niche =
       NICHE_DIRECTORY.find((item) => item.id === nicheParam) || NICHE_DIRECTORY[0];
@@ -132,10 +140,14 @@ export async function GET(request: Request) {
     for (const { ch, rss } of feeds) {
       if (!rss || rss.entries.length === 0) continue;
       channelsScanned++;
-      const med = computeMedian(rss.entries.map((e) => e.views));
+      const pool = excludeShorts
+        ? rss.entries.filter((e) => !e.isShort)
+        : rss.entries;
+      const effectivePool = pool.length >= 3 ? pool : rss.entries;
+      const med = computeMedian(effectivePool.map((e) => e.views));
       if (med <= 0) continue;
 
-      for (const entry of rss.entries) {
+      for (const entry of effectivePool) {
         if (entry.views <= 0) continue;
         const ratio = Number((entry.views / med).toFixed(2));
         if (ratio >= minRatio) {

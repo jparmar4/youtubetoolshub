@@ -1,17 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { FaBolt, FaFilm, FaMagic, FaSpinner } from "react-icons/fa";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
+import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
 import { Input } from "@/components/ui/Input";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import UsageBanner from "@/components/ui/UsageBanner";
 import { useUsage } from "@/hooks/useUsage";
+import { useVideoPack } from "@/context/VideoPackContext";
 import { saveHistory } from "@/lib/history";
+
+function ShortsScriptSearchSync({ onSyncTopic }: { onSyncTopic: (t: string) => void }) {
+  const sp = useSearchParams();
+  const initial = sp.get("topic") || "";
+  useEffect(() => {
+    if (!initial) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) onSyncTopic(initial);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [initial, onSyncTopic]);
+  return null;
+}
 
 interface ScriptBeat {
   timing: string;
@@ -67,6 +86,7 @@ function formatPlainText(script: AiShortsScript): string {
 
 export default function ShortsScriptPlanner() {
   const [topic, setTopic] = useState("Why 80% of YouTube thumbnails fail on mobile screens");
+  const handleSyncTopic = useCallback((t: string) => setTopic(t), []);
   const [audience, setAudience] = useState("small YouTube creators");
   const [tone, setTone] = useState(TONES[0].value);
   const [durationMode, setDurationMode] = useState(DURATION_MODES[1].value);
@@ -75,6 +95,7 @@ export default function ShortsScriptPlanner() {
   const [script, setScript] = useState<AiShortsScript | null>(null);
 
   const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
+  const { pack, updatePack } = useVideoPack();
 
   const generateAiScript = async () => {
     const cleanTopic = topic.trim();
@@ -175,6 +196,9 @@ export default function ShortsScriptPlanner() {
       description="Generate frame-by-frame YouTube Shorts scripts with 0:01–0:03 swipe-stop hooks, visual B-roll cues, and 25s loop or 3-minute story pacing."
     >
       <div className="space-y-6">
+        <Suspense fallback={null}>
+          <ShortsScriptSearchSync onSyncTopic={handleSyncTopic} />
+        </Suspense>
         <UsageBanner type="ai" toolSlug="youtube-shorts-script-planner" />
         <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
@@ -239,12 +263,32 @@ export default function ShortsScriptPlanner() {
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-purple-700">
-                    <FaBolt className="text-amber-500" /> {script.estimatedDuration}
-                  </span>
+                  {(() => {
+                    const spokenAll = [script.hook.spoken, ...script.beats.map((b) => b.spoken), script.loopCta.spoken].join(" ");
+                    const words = spokenAll.trim().split(/\s+/).filter(Boolean).length;
+                    const estSec = Math.max(5, Math.round((words / 155) * 60));
+                    return (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-purple-700">
+                        <FaBolt className="text-amber-500" /> {script.estimatedDuration} · {words} words (~{estSec}s @ 155 WPM)
+                      </span>
+                    );
+                  })()}
                   <h2 className="text-xl font-black text-slate-900 font-outfit mt-0.5">{script.title}</h2>
                 </div>
-                <CopyButton text={formatPlainText(script)} variant="button" label="Copy Full Script" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <SaveToVideoPackButton
+                    compact
+                    label="Save to Pack"
+                    toastMessage="Saved Shorts script to Active Video Pack!"
+                    onSave={() =>
+                      updatePack({
+                        topic: topic.trim() || script.title,
+                        notes: [pack.notes, formatPlainText(script)].filter(Boolean).join("\n\n"),
+                      })
+                    }
+                  />
+                  <CopyButton text={formatPlainText(script)} variant="button" label="Copy Full Script" />
+                </div>
               </div>
 
               {/* Shot-by-Shot Timeline */}

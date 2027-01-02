@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import {
   FaArrowRight,
   FaCheckCircle,
+  FaDownload,
   FaExternalLinkAlt,
   FaEye,
   FaFire,
@@ -21,7 +22,11 @@ import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import RadialScoreGauge from "@/components/ui/RadialScoreGauge";
 import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
+import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
 import { useUsage } from "@/hooks/useUsage";
+import { useExport } from "@/hooks/useExport";
+import { useVideoPack } from "@/context/VideoPackContext";
+import { generateCSV } from "@/lib/utils";
 import type { KeywordSerpResult } from "@/app/api/keyword-serp/route";
 
 const SAMPLE_KEYWORDS = [
@@ -70,7 +75,10 @@ export default function KeywordDifficultyChecker() {
   const [loadingStage, setLoadingStage] = useState(0);
   const [error, setError] = useState("");
   const [result, setResult] = useState<KeywordSerpResult | null>(null);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
+  const { downloadCsv } = useExport();
+  const { saveTags } = useVideoPack();
 
   const handleAnalyze = useCallback(async (override?: string) => {
     const query = (override ?? keyword).trim();
@@ -83,21 +91,31 @@ export default function KeywordDifficultyChecker() {
     setError("");
     setLoading(true);
     setLoadingStage(0);
+    setSuggestions([]);
     const stageTimer = setInterval(() => {
       setLoadingStage((prev) => (prev < LOADING_STAGES.length - 1 ? prev + 1 : prev));
     }, 1800);
     try {
-      const resp = await fetch("/api/keyword-serp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ keyword: query }),
-      });
+      const [resp, suggestResp] = await Promise.all([
+        fetch("/api/keyword-serp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ keyword: query }),
+        }),
+        fetch(`/api/youtube-suggest?q=${encodeURIComponent(query)}`).catch(() => null),
+      ]);
       const data = await resp.json().catch(() => null);
       if (!resp.ok || !data || data.error) {
         setError(data?.error || "Could not analyze YouTube search results right now.");
         return;
       }
       setResult(data as KeywordSerpResult);
+      if (suggestResp && suggestResp.ok) {
+        const sData = await suggestResp.json().catch(() => null);
+        if (Array.isArray(sData?.suggestions)) {
+          setSuggestions(sData.suggestions);
+        }
+      }
       increment("youtube-keyword-difficulty-checker");
     } catch {
       setError("Network error while analyzing live YouTube SERP. Please retry.");
@@ -106,6 +124,28 @@ export default function KeywordDifficultyChecker() {
       setLoading(false);
     }
   }, [checkLimit, increment, keyword]);
+
+  const handleExportSerpCsv = () => {
+    if (!result) return;
+    const csv = generateCSV(
+      result.videos.map((v) => ({
+        Rank: v.rank,
+        Title: v.title,
+        Channel: v.channelTitle,
+        Views: v.views ?? "",
+        Subscribers: v.channelSubscribers ?? "",
+        Published: v.publishedLabel,
+        ExactMatch: v.exactTitleMatch ? "Yes" : "No",
+        SmallChannelWin: v.smallChannelWin ? "Yes" : "No",
+        URL: `https://www.youtube.com/watch?v=${v.videoId}`,
+      })),
+      ["Rank", "Title", "Channel", "Views", "Subscribers", "Published", "ExactMatch", "SmallChannelWin", "URL"],
+    );
+    downloadCsv(
+      `serp-audit-${result.keyword.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32)}.csv`,
+      csv,
+    );
+  };
 
   const handleUrlAuto = useCallback((q: string) => {
     setKeyword(q);
@@ -244,6 +284,19 @@ export default function KeywordDifficultyChecker() {
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2">
+              <SaveToVideoPackButton
+                compact
+                label="Save Keyword & Suggests to Pack"
+                toastMessage="Saved target keyword and YouTube Autocomplete phrases to Active Video Pack!"
+                onSave={() => saveTags([result.keyword, ...suggestions.slice(0, 8)], result.keyword)}
+              />
+              <button
+                type="button"
+                onClick={handleExportSerpCsv}
+                className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-purple-300 hover:text-purple-700"
+              >
+                <FaDownload className="w-3 h-3" /> Export Top-10 CSV
+              </button>
               <ShareResultCardButton
                 badgeText="Live YouTube SERP Difficulty"
                 headline={`"${result.keyword}" — ${result.difficultyScore}/100 (${result.opportunityLabel})`}
@@ -258,6 +311,36 @@ export default function KeywordDifficultyChecker() {
                 ]}
               />
             </div>
+
+            {/* Live YouTube Autocomplete Long-Tail Suggestions */}
+            {suggestions.length > 0 && (
+              <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-black uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                    <FaSearch className="text-purple-600" />
+                    Live YouTube Autocomplete Long-Tails ({suggestions.length})
+                  </h2>
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    Click any suggestion to run live SERP difficulty audit
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {suggestions.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => {
+                        setKeyword(item);
+                        void handleAnalyze(item);
+                      }}
+                      className="cursor-pointer rounded-full border border-purple-200 bg-purple-50/70 hover:bg-purple-600 hover:text-white px-3.5 py-1.5 text-xs font-bold text-purple-900 transition-colors"
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Strategic Playbook */}
             <div className="rounded-3xl bg-purple-50/70 border border-purple-200 p-6 space-y-3">
@@ -275,13 +358,13 @@ export default function KeywordDifficultyChecker() {
               </ul>
               <div className="pt-2 flex flex-wrap gap-3 text-xs font-bold">
                 <Link
-                  href="/tools/ab-packaging-studio"
+                  href={`/tools/ab-packaging-studio?topic=${encodeURIComponent(result.keyword)}`}
                   className="text-purple-700 hover:underline inline-flex items-center gap-1"
                 >
                   Generate 3 A/B Titles for this Keyword <FaArrowRight className="w-3 h-3" />
                 </Link>
                 <Link
-                  href="/tools/youtube-tag-generator"
+                  href={`/tools/youtube-tag-generator?topic=${encodeURIComponent(result.keyword)}`}
                   className="text-indigo-700 hover:underline inline-flex items-center gap-1"
                 >
                   Generate Supporting SEO Tags <FaArrowRight className="w-3 h-3" />

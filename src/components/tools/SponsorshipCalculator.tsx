@@ -157,11 +157,21 @@ export default function SponsorshipCalculator() {
 
         // Base Sponsor CPM for a 60s integration in Tier-1 US market: ~$28.00 per 1,000 views
         const baseCpmUsd = 28.0;
-        const effectiveCpmUsd = baseCpmUsd * activeNiche.multiplier * activePlacement.multiplier;
+        const engagementMultiplier =
+            !isEngagementEmpty && !isEngagementInvalid
+                ? parsedEngagement >= 8
+                    ? 1.18
+                    : parsedEngagement >= 6
+                      ? 1.05
+                      : parsedEngagement <= 2
+                        ? 0.88
+                        : 1.0
+                : 1.0;
+        const effectiveCpmUsd = baseCpmUsd * activeNiche.multiplier * activePlacement.multiplier * engagementMultiplier;
         
         let baseFeeUsd = (rawViews / 1000) * effectiveCpmUsd;
 
-        // Minimum floor fee check (even small creators take min $100 for video effort)
+        // Minimum floor fee check (even small creators take min $120 for video effort)
         const minFee = activePlacement.id === "dedicated" ? 450 : 120;
         if (baseFeeUsd < minFee) baseFeeUsd = minFee;
 
@@ -180,10 +190,13 @@ export default function SponsorshipCalculator() {
         const rate = activeCurrency.rate;
         const recommended = Math.round(targetUsd * rate);
 
-        // Pre-compute 3 package tiers for Media Kit Rate Card
-        const tier1Price = recommended;
-        const tier2Price = Math.round(recommended * 2.6);
-        const tier3Price = Math.round(Math.max(150, targetUsd * 0.38) * rate);
+        // Always anchor Media Kit 3-tier Rate Card to the standard 60s integration baseline
+        // so selecting Dedicated Video doesn't multiply Tier 2 by 2.8x * 2.6x = 7.28x!
+        const base60sUsd = Math.max(120, (rawViews / 1000) * baseCpmUsd * activeNiche.multiplier * engagementMultiplier);
+        const target60sUsd = base60sUsd * (1 + addonPercentage);
+        const tier1Price = Math.round(target60sUsd * rate);
+        const tier2Price = Math.round(Math.max(450, target60sUsd * 2.6) * rate);
+        const tier3Price = Math.round(Math.max(150, target60sUsd * 0.38) * rate);
 
         return {
             views: rawViews,
@@ -197,7 +210,7 @@ export default function SponsorshipCalculator() {
             tier2Price,
             tier3Price,
         };
-    }, [views, activeNiche, activePlacement, usageRights, exclusivity, pinnedComment, communityPost, activeCurrency]);
+    }, [views, activeNiche, activePlacement, usageRights, exclusivity, pinnedComment, communityPost, activeCurrency, isEngagementEmpty, isEngagementInvalid, parsedEngagement]);
 
     const pitch = calculations ? `Hi [Brand / Agency Contact],
 
@@ -901,7 +914,7 @@ ${channelHandle}`
                                     <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-6 ${isLightTheme ? "border-slate-200" : "border-white/10"}`}>
                                         <div>
                                             <span className={`rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider ${isLightTheme ? "bg-purple-100 text-purple-700" : "bg-purple-500/20 text-purple-400"}`}>
-                                                Official Sponsor Media Kit &amp; Rate Card • 2026
+                                                Official Sponsor Media Kit &amp; Rate Card • 2027
                                             </span>
                                             <h2 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight">
                                                 {channelHandle}
@@ -1032,7 +1045,7 @@ ${channelHandle}`
                             </div>
 
                             {/* Cold Pitch Scripts Section */}
-                            <div className="mt-8 border-t border-purple-100 pt-6">
+                            <div className="mt-8 border-t border-purple-100 pt-6 print:hidden">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                                     <div>
                                         <div className="flex items-center gap-2">

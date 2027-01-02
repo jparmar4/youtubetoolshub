@@ -4,6 +4,7 @@ import { enforceRateLimit, getRequestIp } from "@/lib/rate-limit";
 import { extractVideoId, parseDuration } from "@/lib/utils";
 import {
   VIDEO_METADATA_REVALIDATE_SECONDS,
+  fetchChannelRssFeed,
   fetchVideoMetadataWithFallback,
   fetchYouTubeApiWithRotation,
   getConfiguredYouTubeApiKeys,
@@ -39,6 +40,14 @@ export interface VideoXRayResponse {
     daysSincePublished: number | null;
     durationSeconds: number;
     durationFormatted: string;
+    isShort: boolean;
+    definition: string | null;
+    license: string | null;
+    categoryId: string | null;
+    outlierRatio: number | null;
+    channelMedianViews: number | null;
+    sponsorLinks: string[];
+    hashtags: string[];
     views: number | null;
     likes: number | null;
     commentsCount: number | null;
@@ -70,6 +79,7 @@ export interface VideoXRayResponse {
     globalMax: number;
     tier1Min: number;
     tier1Max: number;
+    isShortsRate?: boolean;
   } | null;
   comments: {
     status: "ok" | "disabled" | "api-unavailable";
@@ -297,6 +307,7 @@ async function handleVideoXRay(rawInput: string, req: NextRequest) {
               publishedAt?: string;
               description?: string;
               tags?: string[];
+              categoryId?: string;
             };
             statistics?: {
               viewCount?: string;
@@ -305,10 +316,14 @@ async function handleVideoXRay(rawInput: string, req: NextRequest) {
             };
             contentDetails?: {
               duration?: string;
+              definition?: string;
+            };
+            status?: {
+              license?: string;
             };
           }>;
         }>(
-          `videos?part=snippet,statistics,contentDetails&id=${encodeURIComponent(videoId)}`,
+          `videos?part=snippet,statistics,contentDetails,status&id=${encodeURIComponent(videoId)}`,
           { revalidate: VIDEO_METADATA_REVALIDATE_SECONDS },
         )
       : Promise.resolve(null),
@@ -341,6 +356,9 @@ async function handleVideoXRay(rawInput: string, req: NextRequest) {
   let description = "";
   let tags: string[] = [];
   let durationSeconds = 0;
+  let definition: string | null = null;
+  let license: string | null = null;
+  let categoryId: string | null = null;
   let views: number | null = null;
   let likes: number | null = null;
   let commentsCount: number | null = null;
@@ -353,7 +371,10 @@ async function handleVideoXRay(rawInput: string, req: NextRequest) {
     publishedAt = item.snippet?.publishedAt || null;
     description = item.snippet?.description || "";
     tags = Array.isArray(item.snippet?.tags) ? item.snippet.tags : [];
+    categoryId = item.snippet?.categoryId || null;
     durationSeconds = parseDuration(item.contentDetails?.duration || "");
+    definition = item.contentDetails?.definition ? item.contentDetails.definition.toUpperCase() : null;
+    license = item.status?.license || null;
 
     const parsedViews = Number.parseInt(item.statistics?.viewCount || "", 10);
     const parsedLikes = Number.parseInt(item.statistics?.likeCount || "", 10);
@@ -394,9 +415,42 @@ async function handleVideoXRay(rawInput: string, req: NextRequest) {
       : null;
 
   const tagCharsUsed = tags.join(",").length;
-  const descriptionLinkCount = (description.match(/https?:\/\/\S+/g) || []).length;
+  const extractedUrls = [...new Set((description.match(/https?:\/\/[^\s)>"']+/g) || []))];
+  const descriptionLinkCount = extractedUrls.length;
+  const sponsorLinks = extractedUrls
+    .filter((u) => !/(?:youtube\.com|youtu\.be|instagram\.com|twitter\.com|x\.com|tiktok\.com|facebook\.com)/i.test(u))
+    .slice(0, 6);
+  const hashtags = [...new Set((description.match(/#[A-Za-z0-9_]+/g) || []))].slice(0, 10);
   const chapters = extractDescriptionChapters(description);
   const hasZeroStartChapter = chapters.some((c) => c.seconds === 0);
+  const isShort =
+    (durationSeconds > 0 && durationSeconds <= 60) ||
+    /#shorts\b/i.test(title) ||
+    tags.some((t) => /^shorts$/i.test(t.trim()));
+
+  // Compute zero-quota channel median & Outlier Multiplier from cached public RSS
+  let channelMedianViews: number | null = null;
+  let outlierRatio: number | null = null;
+  if (channelId && views !== null && views > 0) {
+    const rss = await fetchChannelRssFeed(channelId);
+    if (rss && rss.entries.length >= 3) {
+      const peerViews = rss.entries
+        .filter((e) => (isShort ? true : !e.isShort))
+        .map((e) => e.views)
+        .filter((n) => n > 0)
+        .sort((a, b) => a - b);
+      if (peerViews.length >= 3) {
+        const mid = Math.floor(peerViews.length / 2);
+        channelMedianViews =
+          peerViews.length % 2 === 0
+            ? Math.round((peerViews[mid - 1] + peerViews[mid]) / 2)
+            : peerViews[mid];
+        if (channelMedianViews > 0) {
+          outlierRatio = Number((views / channelMedianViews).toFixed(2));
+        }
+      }
+    }
+  }
 
   const packaging = buildPackagingAudit({
     title,
@@ -408,14 +462,42 @@ async function handleVideoXRay(rawInput: string, req: NextRequest) {
     engagementRatePct,
   });
 
+  // Calibrate Shorts vs Category-adjusted Long-Form RPM
+  const highRpmCategories = new Set(["27", "28", "25"]); // Education, Science & Tech, News/Finance
+  const lowRpmCategories = new Set(["20", "10", "23"]); // Gaming, Music, Comedy
   const revenueBand =
     views !== null && views > 0
-      ? {
-          globalMin: Math.round((views / 1000) * 1.5),
-          globalMax: Math.round((views / 1000) * 4.0),
-          tier1Min: Math.round((views / 1000) * 5.0),
-          tier1Max: Math.round((views / 1000) * 12.0),
-        }
+      ? isShort
+        ? {
+            globalMin: Math.round((views / 1000) * 0.02),
+            globalMax: Math.round((views / 1000) * 0.06),
+            tier1Min: Math.round((views / 1000) * 0.05),
+            tier1Max: Math.round((views / 1000) * 0.14),
+            isShortsRate: true,
+          }
+        : categoryId && highRpmCategories.has(categoryId)
+          ? {
+              globalMin: Math.round((views / 1000) * 2.5),
+              globalMax: Math.round((views / 1000) * 6.5),
+              tier1Min: Math.round((views / 1000) * 8.0),
+              tier1Max: Math.round((views / 1000) * 18.0),
+              isShortsRate: false,
+            }
+          : categoryId && lowRpmCategories.has(categoryId)
+            ? {
+                globalMin: Math.round((views / 1000) * 0.9),
+                globalMax: Math.round((views / 1000) * 2.4),
+                tier1Min: Math.round((views / 1000) * 2.5),
+                tier1Max: Math.round((views / 1000) * 6.0),
+                isShortsRate: false,
+              }
+            : {
+                globalMin: Math.round((views / 1000) * 1.5),
+                globalMax: Math.round((views / 1000) * 4.0),
+                tier1Min: Math.round((views / 1000) * 5.0),
+                tier1Max: Math.round((views / 1000) * 12.0),
+                isShortsRate: false,
+              }
       : null;
 
   // Mine Comment Questions & Pain Points
@@ -459,6 +541,14 @@ async function handleVideoXRay(rawInput: string, req: NextRequest) {
       daysSincePublished,
       durationSeconds,
       durationFormatted: durationSeconds > 0 ? formatTimestamp(durationSeconds) : "N/A",
+      isShort,
+      definition,
+      license,
+      categoryId,
+      outlierRatio,
+      channelMedianViews,
+      sponsorLinks,
+      hashtags,
       views,
       likes,
       commentsCount,

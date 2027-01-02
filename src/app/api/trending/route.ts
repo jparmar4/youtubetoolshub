@@ -85,12 +85,20 @@ export async function GET(req: NextRequest) {
                 snippet: {
                     title: string;
                     channelTitle: string;
+                    channelId?: string;
                     publishedAt: string;
                     categoryId?: string;
                     tags?: string[];
+                    thumbnails?: {
+                        maxres?: { url: string };
+                        high?: { url: string };
+                        medium?: { url: string };
+                    };
                 };
                 statistics?: {
                     viewCount?: string;
+                    likeCount?: string;
+                    commentCount?: string;
                 };
             }>;
         }>(endpoint, { revalidate: 1800 });
@@ -124,27 +132,34 @@ export async function GET(req: NextRequest) {
             });
         }
 
-        // Extract relevant info from videos
-        const videos = data.items.map((item: {
-            id: string;
-            snippet: {
-                title: string;
-                channelTitle: string;
-                publishedAt: string;
-                categoryId?: string;
-                tags?: string[];
+        // Extract rich video telemetry including thumbnail, URL, likes, comments & VPH velocity
+        const nowMs = Date.now();
+        const videos = data.items.map((item) => {
+            const viewNum = Number.parseInt(item.statistics?.viewCount || "0", 10) || 0;
+            const publishedMs = Date.parse(item.snippet.publishedAt);
+            const hoursOld = Number.isFinite(publishedMs)
+                ? Math.max(1, (nowMs - publishedMs) / (1000 * 60 * 60))
+                : 24;
+            const vph = Math.round(viewNum / hoursOld);
+            return {
+                id: item.id,
+                title: item.snippet.title,
+                channel: item.snippet.channelTitle,
+                channelId: item.snippet.channelId || "",
+                categoryId: item.snippet.categoryId || "",
+                publishedAt: item.snippet.publishedAt,
+                views: item.statistics?.viewCount || "0",
+                likes: item.statistics?.likeCount || "0",
+                comments: item.statistics?.commentCount || "0",
+                vph,
+                thumbnail:
+                    item.snippet.thumbnails?.high?.url ||
+                    item.snippet.thumbnails?.medium?.url ||
+                    `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`,
+                url: `https://www.youtube.com/watch?v=${item.id}`,
+                tags: item.snippet.tags?.slice(0, 10) || [],
             };
-            statistics?: {
-                viewCount?: string;
-            };
-        }) => ({
-            id: item.id,
-            title: item.snippet.title,
-            channel: item.snippet.channelTitle,
-            publishedAt: item.snippet.publishedAt,
-            views: item.statistics?.viewCount || "0",
-            tags: item.snippet.tags?.slice(0, 10) || []
-        }));
+        });
 
         return NextResponse.json(
             {

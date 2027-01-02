@@ -8,10 +8,12 @@ import {
   FaBolt,
   FaCheck,
   FaCopy,
+  FaDownload,
   FaFilm,
   FaLink,
   FaListUl,
 } from "react-icons/fa";
+import { downloadAsFile, generateCSV } from "@/lib/utils";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
@@ -510,6 +512,33 @@ export default function ShortsSeriesPlanner() {
                   <span>{copiedFull ? "Full Series Copied!" : "Copy Full Series Script"}</span>
                 </button>
 
+                <button
+                  type="button"
+                  onClick={() => downloadAsFile(fullScriptMarkdown, "shorts-series-blueprint.md", "text/markdown")}
+                  className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors"
+                >
+                  <FaDownload className="w-3 h-3" /> .MD
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const csv = generateCSV(
+                      seriesPlan.episodes.map((e) => ({
+                        Part: e.partNumber,
+                        Title: e.episodeTitle,
+                        OpeningHook: e.openingHook,
+                        Beats: e.coreBeats.join(" | "),
+                        Cliffhanger: e.cliffhangerBridge,
+                      })),
+                      ["Part", "Title", "OpeningHook", "Beats", "Cliffhanger"],
+                    );
+                    downloadAsFile(csv, "shorts-series-blueprint.csv", "text/csv");
+                  }}
+                  className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors"
+                >
+                  <FaDownload className="w-3 h-3" /> .CSV
+                </button>
+
                 <SaveToVideoPackButton
                   label="Save to Video Pack"
                   toastMessage="Saved Shorts series plan to Active Video Pack!"
@@ -559,7 +588,15 @@ export default function ShortsSeriesPlanner() {
                           {ep.episodeTitle}
                         </h3>
                       </div>
-                      <CopyButton text={episodeClipboard} variant="button" label="Copy Episode" />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/tools/youtube-shorts-script-planner?topic=${encodeURIComponent(`${ep.episodeTitle} — ${ep.openingHook}`)}`}
+                          className="px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition-colors"
+                        >
+                          Expand in Script Planner →
+                        </Link>
+                        <CopyButton text={episodeClipboard} variant="button" label="Copy Episode" />
+                      </div>
                     </div>
 
                     {/* 2-Second Opening Hook */}

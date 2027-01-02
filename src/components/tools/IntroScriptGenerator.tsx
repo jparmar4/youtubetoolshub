@@ -1,21 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import CopyButton from "@/components/ui/CopyButton";
+import PresetPills from "@/components/ui/PresetPills";
 import RichAiOutput from "@/components/ui/RichAiOutput";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
+import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
+import { useVideoPack } from "@/context/VideoPackContext";
 import { FaMicrophone, FaPlay, FaSpinner } from "react-icons/fa";
 import { safeJSONParse } from "@/lib/utils";
 import { saveHistory } from "@/lib/history";
+
+const INTRO_PRESETS = [
+    { label: "🚀 Growth Tutorial", topic: "How to get your first 1,000 YouTube subscribers faster in 2027" },
+    { label: "💻 Tech Teardown", topic: "I replaced my $2,500 MacBook Pro with a $499 Mini PC for 30 days" },
+    { label: "💰 Finance Myth", topic: "Why keeping $20,000 in a savings account is silently costing you" },
+];
+
+function IntroSearchSync({ onSyncTopic }: { onSyncTopic: (t: string) => void }) {
+    const sp = useSearchParams();
+    const initial = sp.get("topic") || sp.get("title") || "";
+    useEffect(() => {
+        if (!initial) return;
+        let cancelled = false;
+        Promise.resolve().then(() => {
+            if (!cancelled) onSyncTopic(initial);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [initial, onSyncTopic]);
+    return null;
+}
 
 const personalityOptions = [
     { value: "energetic", label: "Energetic & Excited" },
@@ -50,6 +76,8 @@ interface ScriptResult {
 
 export default function IntroScriptGenerator() {
     const [topic, setTopic] = useState("");
+    const handleSyncTopic = useCallback((t: string) => setTopic(t), []);
+    const [activePreset, setActivePreset] = useState<string | null>(null);
     const [personality, setPersonality] = useState("energetic");
     const [length, setLength] = useState("10-15 seconds");
     const [structure, setStructure] = useState("Standard Hook");
@@ -59,6 +87,7 @@ export default function IntroScriptGenerator() {
     const [error, setError] = useState("");
 
     const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
+    const { pack, updatePack } = useVideoPack();
 
     const handleGenerate = async () => {
         if (!topic.trim()) {
@@ -181,12 +210,30 @@ export default function IntroScriptGenerator() {
             description="Create engaging video intros that hook viewers in seconds"
         >
             <div className="space-y-8">
+                <Suspense fallback={null}>
+                    <IntroSearchSync onSyncTopic={handleSyncTopic} />
+                </Suspense>
                 <UsageBanner type="ai" toolSlug="youtube-intro-script-generator" />
                 <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
                 {/* Input Section */}
-                <div className="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-200">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div className="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-200 space-y-5">
+                    <PresetPills
+                        label="Try sample intro topic"
+                        options={INTRO_PRESETS.map((p, idx) => ({
+                            id: `preset-${idx}`,
+                            label: p.label.replace(/^\S+\s/, ""),
+                            icon: p.label.match(/^\S+/)?.[0],
+                        }))}
+                        activeId={activePreset}
+                        onSelect={(id) => {
+                            const preset = INTRO_PRESETS[Number(id.replace("preset-", ""))];
+                            if (!preset) return;
+                            setActivePreset(id);
+                            setTopic(preset.topic);
+                        }}
+                    />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="md:col-span-2">
                             <Input
                                 label="Video Topic"
@@ -253,13 +300,35 @@ export default function IntroScriptGenerator() {
                 )}
 
                 {/* Results Section */}
-                {(scriptData || rawScript) && !loading && (
+                {(scriptData || rawScript) && !loading && (() => {
+                    const fullScript = getFullText();
+                    const wordCount = fullScript.trim().split(/\s+/).filter(Boolean).length;
+                    const spokenSec = Math.max(3, Math.round((wordCount / 150) * 60));
+                    return (
                     <div className="space-y-6">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                                <FaPlay className="text-purple-500" /> Your Intro Script
-                            </h3>
-                            <CopyButton text={getFullText()} variant="button" label="Copy Full Script" />
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                                    <FaPlay className="text-purple-500" /> Your Intro Script
+                                </h3>
+                                <p className="text-xs font-bold text-slate-500 mt-0.5">
+                                    {wordCount} words · ~{spokenSec}s spoken @ 150 WPM (Target: {length})
+                                </p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <SaveToVideoPackButton
+                                    compact
+                                    label="Save to Pack"
+                                    toastMessage="Saved intro script to Active Video Pack!"
+                                    onSave={() =>
+                                        updatePack({
+                                            topic: pack.topic || topic.trim(),
+                                            notes: [pack.notes, `[Intro Script]\n${fullScript}`].filter(Boolean).join("\n\n"),
+                                        })
+                                    }
+                                />
+                                <CopyButton text={fullScript} variant="button" label="Copy Full Script" />
+                            </div>
                         </div>
 
                         {scriptData ? (
@@ -318,17 +387,24 @@ export default function IntroScriptGenerator() {
                                 <li>• <strong>Eye Contact:</strong> Look at the lens, not the screen!</li>
                                 <li>• <strong>No Fluff:</strong> If a word handles no purpose, cut it. The intro must be tight.</li>
                             </ul>
-                            <div className="pt-2 border-t border-purple-200/60">
+                            <div className="pt-2 border-t border-purple-200/60 flex flex-wrap gap-4">
                                 <Link
-                                    href={`/tools/hook-auditor${topic ? `?title=${encodeURIComponent(topic)}` : ""}`}
+                                    href={`/tools/hook-auditor?title=${encodeURIComponent(topic)}&script=${encodeURIComponent(fullScript.slice(0, 900))}`}
                                     className="text-xs font-extrabold text-purple-700 hover:underline"
                                 >
-                                    Stress-test your intro for fluff &amp; promise confirmation in the Hook Auditor →
+                                    Stress-test in First 30s Hook Auditor →
+                                </Link>
+                                <Link
+                                    href="/tools/youtube-script-pacing-analyzer"
+                                    className="text-xs font-extrabold text-indigo-700 hover:underline"
+                                >
+                                    Check WPM &amp; Filler Words in Script Pacing Analyzer →
                                 </Link>
                             </div>
                         </div>
                     </div>
-                )}
+                    );
+                })()}
             </div>
         </ToolPageLayout>
     );

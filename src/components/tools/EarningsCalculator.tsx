@@ -252,8 +252,9 @@ export default function EarningsCalculator({
     const monthlyViews = 100000;
     const rpmValue = initialRPM;
     const res = calculateEarnings(monthlyViews, rpmValue);
-    const sponsorMin = Math.round((monthlyViews / 1000) * 18);
-    const sponsorMax = Math.round((monthlyViews / 1000) * 38);
+    const estPerVideoViews = Math.max(1000, Math.round(monthlyViews / 4));
+    const sponsorMin = Math.round((estPerVideoViews / 1000) * 18);
+    const sponsorMax = Math.round((estPerVideoViews / 1000) * 38);
     return {
       monthly: res.monthly,
       yearly: res.yearly,
@@ -291,13 +292,14 @@ export default function EarningsCalculator({
         setBaseRpm(validRpm);
         setNicheId("balanced");
         const res = calculateEarnings(validViews, validRpm);
+        const perVid = Math.max(1000, Math.round(validViews / 4));
         setAdResult({
           monthly: res.monthly,
           yearly: res.yearly,
           viewsNum: validViews,
           rpmNum: validRpm,
-          sponsorEstMin: Math.round((validViews / 1000) * 18),
-          sponsorEstMax: Math.round((validViews / 1000) * 38),
+          sponsorEstMin: Math.round((perVid / 1000) * 18),
+          sponsorEstMax: Math.round((perVid / 1000) * 38),
           channelValuationMin: Math.round(res.monthly * 24),
           channelValuationMax: Math.round(res.monthly * 36),
         });
@@ -335,13 +337,17 @@ export default function EarningsCalculator({
           setBaseRpm(validRpm);
           setNicheId("balanced");
           setAdError("");
+          const perVideoSponsorViews = Math.max(
+            1000,
+            estimate.medianViewsPerVideo || Math.round(estimate.estMonthlyViews / Math.max(1, estimate.uploadsPerMonth)),
+          );
           setAdResult({
             monthly: res.monthly,
             yearly: res.yearly,
             viewsNum: estimate.estMonthlyViews,
             rpmNum: validRpm,
-            sponsorEstMin: Math.round((estimate.estMonthlyViews / 1000) * 18),
-            sponsorEstMax: Math.round((estimate.estMonthlyViews / 1000) * 38),
+            sponsorEstMin: Math.round((perVideoSponsorViews / 1000) * 18),
+            sponsorEstMax: Math.round((perVideoSponsorViews / 1000) * 38),
             channelValuationMin: Math.round(res.monthly * 24),
             channelValuationMax: Math.round(res.monthly * 36),
           });
@@ -377,8 +383,14 @@ export default function EarningsCalculator({
     }
     setAdError("");
     const result = calculateEarnings(monthlyViews, rpmValue);
-    const sponsorMin = Math.round((monthlyViews / 1000) * 18);
-    const sponsorMax = Math.round((monthlyViews / 1000) * 38);
+    const estPerVideoViews = Math.max(
+      1000,
+      channelEstimate && channelEstimate.estMonthlyViews === monthlyViews && channelEstimate.medianViewsPerVideo > 0
+        ? channelEstimate.medianViewsPerVideo
+        : Math.round(monthlyViews / 4),
+    );
+    const sponsorMin = Math.round((estPerVideoViews / 1000) * 18);
+    const sponsorMax = Math.round((estPerVideoViews / 1000) * 38);
 
     setAdResult({
       monthly: result.monthly,

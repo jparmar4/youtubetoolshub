@@ -8,12 +8,18 @@ import CopyButton from "@/components/ui/CopyButton";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import { toast } from "@/components/ui/Toast";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
+import ThumbnailCanvasComposer from "@/components/tools/ThumbnailCanvasComposer";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
-import { FaMagic, FaStar, FaRegStar, FaPalette, FaBrain } from "react-icons/fa";
+import { FaMagic, FaStar, FaRegStar, FaPalette, FaBrain, FaDownload } from "react-icons/fa";
 import { saveItem } from "@/lib/dashboard";
 import { saveHistory } from "@/lib/history";
+
+function extractPrimaryHex(text: string): string {
+    const match = text.match(/#[0-9a-fA-F]{6}\b/);
+    return match ? match[0] : "#FACC15";
+}
 
 // Constants
 const styleOptions = [
@@ -43,6 +49,7 @@ export default function ThumbnailGenerator() {
     const [style, setStyle] = useState("bold-colorful");
     const [emotion, setEmotion] = useState("excited");
     const [results, setResults] = useState<ThumbnailIdea[]>([]);
+    const [activeStudioIdea, setActiveStudioIdea] = useState<ThumbnailIdea | null>(null);
     const [loading, setLoading] = useState(false);
     const [savedSet, setSavedSet] = useState<Set<string>>(new Set());
 
@@ -226,6 +233,7 @@ export default function ThumbnailGenerator() {
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {results.map((idea, i) => {
                                 const isSaved = savedSet.has(idea.text);
+                                const accentHex = extractPrimaryHex(idea.color_suggestion);
                                 return (
                                     <div
                                         key={i}
@@ -237,39 +245,70 @@ export default function ThumbnailGenerator() {
                                                 {idea.trigger || "Curiosity Hook"}
                                             </div>
 
-                                            {/* Main Text */}
-                                            <div className="bg-slate-900 rounded-xl p-4 mb-4 text-center transform group-hover:scale-[1.02] transition-transform">
-                                                <p className="text-2xl md:text-3xl font-black text-white tracking-tighter uppercase leading-none drop-shadow-md">
+                                            {/* Main Text Preview tinted with parsed AI accent hex */}
+                                            <div
+                                                className="rounded-xl p-4 mb-4 text-center transform group-hover:scale-[1.02] transition-transform border border-white/10"
+                                                style={{
+                                                    background: `linear-gradient(145deg, #0f172a 0%, #020617 75%, ${accentHex}33 100%)`,
+                                                }}
+                                            >
+                                                <p
+                                                    className="text-2xl md:text-3xl font-black tracking-tighter uppercase leading-none drop-shadow-[0_3px_8px_rgba(0,0,0,0.9)]"
+                                                    style={{ color: accentHex }}
+                                                >
                                                     {idea.text}
                                                 </p>
                                             </div>
 
                                             {/* Color Suggestion */}
                                             <div className="flex items-start gap-2 text-sm text-slate-600 mb-4">
+                                                <span
+                                                    className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0 mt-1"
+                                                    style={{ backgroundColor: accentHex }}
+                                                />
                                                 <FaPalette className="flex-shrink-0 mt-0.5 text-slate-500" />
                                                 <span>{idea.color_suggestion || "High contrast colors recommendation"}</span>
                                             </div>
                                         </div>
 
-                                        <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+                                        <div className="space-y-2 pt-4 border-t border-slate-200">
                                             <button
                                                 type="button"
-                                                onClick={() => handleSave(idea)}
-                                                disabled={isSaved}
-                                                className={`cursor-pointer flex items-center gap-2 text-sm font-medium transition-colors disabled:cursor-default ${isSaved
-                                                    ? "text-amber-500"
-                                                    : "text-slate-600 hover:text-amber-500"
-                                                    }`}
+                                                onClick={() => setActiveStudioIdea(idea)}
+                                                className="cursor-pointer w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold py-2 px-3 transition-colors"
                                             >
-                                                {isSaved ? <FaStar /> : <FaRegStar />}
-                                                {isSaved ? "Saved" : "Save"}
+                                                <FaDownload className="w-3 h-3" />
+                                                Open in 1280×720 PNG Studio
                                             </button>
-                                            <CopyButton text={idea.text} label="Copy Text" variant="button" />
+                                            <div className="flex items-center justify-between">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSave(idea)}
+                                                    disabled={isSaved}
+                                                    className={`cursor-pointer flex items-center gap-2 text-sm font-medium transition-colors disabled:cursor-default ${isSaved
+                                                        ? "text-amber-500"
+                                                        : "text-slate-600 hover:text-amber-500"
+                                                        }`}
+                                                >
+                                                    {isSaved ? <FaStar /> : <FaRegStar />}
+                                                    {isSaved ? "Saved" : "Save"}
+                                                </button>
+                                                <CopyButton text={idea.text} label="Copy Text" variant="button" />
+                                            </div>
                                         </div>
                                     </div>
                                 );
                             })}
                         </div>
+
+                        {activeStudioIdea && (
+                            <ThumbnailCanvasComposer
+                                key={activeStudioIdea.text}
+                                initialText={activeStudioIdea.text}
+                                initialAccentHex={extractPrimaryHex(activeStudioIdea.color_suggestion)}
+                                onClose={() => setActiveStudioIdea(null)}
+                            />
+                        )}
                     </div>
                 )}
             </div>

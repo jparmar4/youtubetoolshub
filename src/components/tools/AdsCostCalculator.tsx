@@ -148,7 +148,9 @@ export default function AdsCostCalculator() {
     const niche = NICHES.find((n) => n.id === selectedNiche) || NICHES[1];
 
     const effectiveCpv = format.baseCpv * region.cpvMultiplier * niche.multiplier;
-    const effectiveCpm = format.baseCpm * region.cpmMultiplier * niche.multiplier;
+    const viewRateFraction = format.viewRate / 100;
+    // Derive CPM strictly from CPV and view rate so Budget / (Impressions/1000) == effectiveCpm
+    const effectiveCpm = Number((effectiveCpv * viewRateFraction * 1000).toFixed(2));
 
     let totalBudget = 0;
     let expectedViews = 0;
@@ -170,7 +172,6 @@ export default function AdsCostCalculator() {
     }
 
     // Impressions needed based on view rate
-    const viewRateFraction = format.viewRate / 100;
     const estimatedImpressions = Math.round(expectedViews / viewRateFraction);
     const estimatedClicks = Math.round(estimatedImpressions * (format.typicalCtr / 100));
 

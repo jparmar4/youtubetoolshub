@@ -276,6 +276,17 @@ export async function fetchVideoMetadataWithFallback(
   }
 }
 
+function decodeXmlEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)));
+}
+
 export interface ChannelFeedFallbackResult {
   channelId: string;
   channelTitle: string;
@@ -286,6 +297,7 @@ export interface ChannelFeedFallbackResult {
     url: string;
     thumbnail: string;
     views: number;
+    isShort: boolean;
   }>;
 }
 
@@ -308,13 +320,18 @@ export async function fetchChannelRssFeed(
         const chunk = match[1];
         const videoId = chunk.match(/<yt:videoId>([^<]+)<\/yt:videoId>/i)?.[1]?.trim();
         if (!videoId) return null;
+        const title = decodeXmlEntities(
+          (chunk.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "").trim(),
+        );
+        const url =
+          chunk.match(/<link[^>]+href="([^"]+)"/i)?.[1]?.trim() ||
+          `https://www.youtube.com/watch?v=${videoId}`;
+        const isShort = /\/shorts\//i.test(url) || /#shorts\b/i.test(title);
         return {
           videoId,
-          title: (chunk.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "").trim(),
+          title,
           publishedAt: (chunk.match(/<published>([^<]+)<\/published>/i)?.[1] || "").trim(),
-          url:
-            chunk.match(/<link[^>]+href="([^"]+)"/i)?.[1]?.trim() ||
-            `https://www.youtube.com/watch?v=${videoId}`,
+          url,
           thumbnail:
             chunk.match(/<media:thumbnail[^>]+url="([^"]+)"/i)?.[1]?.trim() ||
             `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
@@ -323,13 +340,14 @@ export async function fetchChannelRssFeed(
               chunk.match(/<media:statistics[^>]+views="(\d+)"/i)?.[1] || "0",
               10,
             ) || 0,
+          isShort,
         };
       })
       .filter((e): e is NonNullable<typeof e> => Boolean(e));
 
     return {
       channelId,
-      channelTitle: (titleMatch?.[1] || channelId).trim(),
+      channelTitle: decodeXmlEntities((titleMatch?.[1] || channelId).trim()),
       entries,
     };
   } catch {

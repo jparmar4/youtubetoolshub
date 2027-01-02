@@ -3,6 +3,8 @@
 import { useState, useMemo } from "react";
 import { parseCalculatorInput } from "@/lib/calculator-input";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
+import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
+import CopyButton from "@/components/ui/CopyButton";
 import { Input } from "@/components/ui/Input";
 import Link from "next/link";
 import {
@@ -14,6 +16,7 @@ import { AFFILIATE_TOOLS } from "@/config/affiliates";
 
 export default function ShortsMusicSplitCalculator() {
   const [viewsInput, setViewsInput] = useState<string>("10000000");
+  const [engagedPct, setEngagedPct] = useState<number>(68);
   const [baseRpmInput, setBaseRpmInput] = useState<string>("0.08");
   const [zeroTrackPercent, setZeroTrackPercent] = useState<string>("30");
   const [oneTrackPercent, setOneTrackPercent] = useState<string>("50");
@@ -54,14 +57,14 @@ export default function ShortsMusicSplitCalculator() {
     const normP1 = totalWeight > 0 ? p1 / totalWeight : 0;
     const normP2 = totalWeight > 0 ? p2 / totalWeight : 0;
 
-    // Gross potential if 100% original audio:
-    // (views / 1000) * baseRpm
-    const grossPotential = (views / 1000) * baseRpm;
+    // Engaged views eligible for Shorts Creator Pool monetization (YouTube counts engaged plays, not instant swipes)
+    const engagedViews = Math.round(views * (engagedPct / 100));
+    const grossPotential = (engagedViews / 1000) * baseRpm;
 
-    // YouTube Shorts Creator Pool Licensing Formula:
-    // 0 tracks: 100% creator pool allocation
-    // 1 track: 50% music publisher / 50% creator pool allocation
-    // 2 tracks: 66.7% music publisher / 33.3% creator pool allocation
+    // YouTube Shorts Creator Pool Allocation (before Creator's 45% share is applied by YouTube):
+    // 0 tracks: 100% of ad revenue flows into Creator Pool (creator keeps 45% of total = 100% of baseline RPM)
+    // 1 track: 50% covers music publishing -> 50% flows into Creator Pool
+    // 2+ tracks: 66.7% covers music publishing -> 33.3% flows into Creator Pool
     const poolShare0 = normP0 * 1.0;
     const poolShare1 = normP1 * 0.50;
     const poolShare2 = normP2 * 0.333;
@@ -69,12 +72,13 @@ export default function ShortsMusicSplitCalculator() {
     const blendedCreatorPoolMultiplier = poolShare0 + poolShare1 + poolShare2;
     const netCreatorPayout = grossPotential * blendedCreatorPoolMultiplier;
     const musicPublisherCut = grossPotential - netCreatorPayout;
-    const effectiveRpm = (netCreatorPayout / (views / 1000)).toFixed(3);
+    const effectiveRpm = (netCreatorPayout / Math.max(1, views / 1000)).toFixed(3);
 
-    const lostPercentage = Math.round((musicPublisherCut / grossPotential) * 100);
+    const lostPercentage = Math.round((musicPublisherCut / Math.max(0.01, grossPotential)) * 100);
 
     return {
       views,
+      engagedViews,
       baseRpm,
       grossPotential: Math.round(grossPotential),
       netCreatorPayout: Math.round(netCreatorPayout),
@@ -85,7 +89,7 @@ export default function ShortsMusicSplitCalculator() {
       normP0: Math.round(normP0 * 100),
       normP1: Math.round(normP1 * 100),
       normP2: Math.round(normP2 * 100) };
-  }, [viewsInput, baseRpmInput, trackSplit]);
+  }, [viewsInput, engagedPct, baseRpmInput, trackSplit]);
 
   const epidemicTool = AFFILIATE_TOOLS.epidemic;
 
@@ -199,6 +203,26 @@ export default function ShortsMusicSplitCalculator() {
             </div>
           </div>
 
+          <div className="pt-3 border-t border-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700 mb-1">
+              <span>Engaged Views % (YouTube 2025–2027 Stayed-to-Watch Filter)</span>
+              <span className="text-purple-700">
+                {engagedPct}% engaged ({Math.round((parseCalculatorInput(viewsInput) || 0) * (engagedPct / 100)).toLocaleString()} monetizable plays)
+              </span>
+            </div>
+            <input
+              type="range"
+              min={30}
+              max={100}
+              value={engagedPct}
+              onChange={(e) => setEngagedPct(Number(e.target.value))}
+              className="w-full accent-purple-600 cursor-pointer"
+            />
+            <p className="text-[11px] text-slate-500 mt-1">
+              YouTube pays Shorts Creator Pool revenue on <strong>Engaged Views</strong> (viewers who stay rather than swipe away instantly). Note: Creators receive 45% of their allocated Creator Pool share; music tracks reduce the Creator Pool share <em>before</em> the 45% payout is computed.
+            </p>
+          </div>
+
           {trackSplit.isOver100 && calculations && (
             <p role="status" className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
               0-Track + 1-Track percentages exceed 100%, so 2+ Tracks is clamped to 0% and your mix is normalized proportionally ({calculations.normP0}% / {calculations.normP1}% / {calculations.normP2}%).
@@ -226,6 +250,26 @@ export default function ShortsMusicSplitCalculator() {
               <p className="mt-2 text-sm text-slate-700 max-w-lg mx-auto">
                 You are giving away <strong>{calculations.lostPercentage}%</strong> of your potential Shorts earnings (<strong>${calculations.annualLostToMusic.toLocaleString()}/year</strong>) to music publishing partners because of licensed songs.
               </p>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <ShareResultCardButton
+                  badgeText="Shorts Music Royalty Split"
+                  headline={`-$${calculations.musicPublisherCut.toLocaleString()}/mo Music Pool Cost`}
+                  subtitle={`${calculations.engagedViews.toLocaleString()} engaged views · Net Payout: $${calculations.netCreatorPayout.toLocaleString()}/mo`}
+                  accent="amber"
+                  filename="youtube-shorts-music-split.png"
+                  buttonLabel="Download PNG Card"
+                  metrics={[
+                    { label: "Original Potential", value: `$${calculations.grossPotential.toLocaleString()}` },
+                    { label: "Music Deduction", value: `-$${calculations.musicPublisherCut.toLocaleString()}` },
+                    { label: "Net Creator Pay", value: `$${calculations.netCreatorPayout.toLocaleString()}` },
+                  ]}
+                />
+                <CopyButton
+                  text={`YouTube Shorts Music Split Audit\n• Raw Views: ${calculations.views.toLocaleString()} (${engagedPct}% engaged = ${calculations.engagedViews.toLocaleString()})\n• 100% Original Audio Potential: $${calculations.grossPotential.toLocaleString()}/mo\n• Music Licensing Reduction: -$${calculations.musicPublisherCut.toLocaleString()}/mo (-$${calculations.annualLostToMusic.toLocaleString()}/yr)\n• Net Creator Payout: $${calculations.netCreatorPayout.toLocaleString()}/mo (Effective RPM $${calculations.effectiveRpm})`}
+                  variant="button"
+                  label="Copy Summary"
+                />
+              </div>
             </div>
 
             {/* Breakdown Cards */}

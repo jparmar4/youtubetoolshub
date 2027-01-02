@@ -1,21 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
+import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ErrorNotice from "@/components/ui/ErrorNotice";
+import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
 import { useExport } from "@/hooks/useExport";
+import { useVideoPack } from "@/context/VideoPackContext";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
-import { FaHashtag, FaBookmark, FaCheckCircle, FaFire, FaLayerGroup, FaBullseye, FaDownload, FaFileAlt } from "react-icons/fa";
+import { FaHashtag, FaBookmark, FaCheckCircle, FaFire, FaLayerGroup, FaBullseye, FaDownload, FaFileAlt, FaExclamationTriangle } from "react-icons/fa";
 import { generateCSV, safeJSONParse } from "@/lib/utils";
 import { saveItem } from "@/lib/dashboard";
 import { saveHistory } from "@/lib/history";
 import { motion } from "framer-motion";
+
+const HASHTAG_PRESETS = [
+    { label: "📱 Video Editing", topic: "CapCut and Premiere Pro mobile editing workflow", niche: "Filmmaking" },
+    { label: "💰 Personal Finance", topic: "Index fund investing for beginners in 2027", niche: "Finance" },
+    { label: "🤖 AI Productivity", topic: "Free AI coding agents and automation workflows", niche: "Tech" },
+];
+
+function HashtagSearchSync({ onSyncTopic }: { onSyncTopic: (t: string) => void }) {
+    const sp = useSearchParams();
+    const initial = sp.get("topic") || "";
+    useEffect(() => {
+        if (!initial) return;
+        let cancelled = false;
+        Promise.resolve().then(() => {
+            if (!cancelled) onSyncTopic(initial);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [initial, onSyncTopic]);
+    return null;
+}
 
 
 
@@ -123,13 +149,17 @@ function CategorySection({
 
 export default function HashtagGenerator() {
     const [topic, setTopic] = useState("");
+    const handleSyncTopic = useCallback((t: string) => setTopic(t), []);
     const [niche, setNiche] = useState("");
+    const [activePreset, setActivePreset] = useState<string | null>(null);
     const [hashtags, setHashtags] = useState<HashtagResult | null>(null);
+    const [pinnedTop3, setPinnedTop3] = useState<string[]>([]);
     const [loading, setLoading] = useState(false);
     const [saved, setSaved] = useState(false);
 
     const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
     const { downloadText, downloadCsv } = useExport();
+    const { saveTags } = useVideoPack();
 
     const [error, setError] = useState("");
 
@@ -198,6 +228,12 @@ export default function HashtagGenerator() {
 
             increment("youtube-hashtag-generator");
             setHashtags(normalized);
+            const autoTop3 = [
+                normalized.niche[0]?.tag,
+                normalized.broad[0]?.tag,
+                normalized.trending[0]?.tag,
+            ].filter((t): t is string => Boolean(t));
+            setPinnedTop3(autoTop3);
 
             // Save to Cloud History
             try {
@@ -246,9 +282,11 @@ export default function HashtagGenerator() {
     const allHashtags = hashtags
         ? [...(hashtags.broad ?? []), ...(hashtags.niche ?? []), ...(hashtags.trending ?? [])]
         : [];
-    const spaceFormat = allHashtags.map((h) => h.tag).join(" ");
-    const commaFormat = allHashtags.map((h) => h.tag).join(", ");
-    const lineFormat = allHashtags.map((h) => h.tag).join("\n");
+    const safeTop15 = allHashtags.slice(0, 15);
+    const top3Display = pinnedTop3.length > 0 ? pinnedTop3 : safeTop15.slice(0, 3).map((h) => h.tag);
+    const spaceFormat = safeTop15.map((h) => h.tag).join(" ");
+    const commaFormat = safeTop15.map((h) => h.tag).join(", ");
+    const lineFormat = safeTop15.map((h) => h.tag).join("\n");
 
     const handleDownloadCSV = () => {
         if (!hashtags) return;
@@ -293,12 +331,31 @@ export default function HashtagGenerator() {
             description="Generate high-performing hashtags categorized by reach and relevance."
         >
             <div className="space-y-8">
+                <Suspense fallback={null}>
+                    <HashtagSearchSync onSyncTopic={handleSyncTopic} />
+                </Suspense>
                 <UsageBanner type="ai" toolSlug="youtube-hashtag-generator" />
                 <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
                 {/* Input Section */}
-                <div className="bg-white rounded-3xl p-6 md:p-8 shadow-md border border-slate-200">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div className="bg-white rounded-3xl p-6 md:p-8 shadow-md border border-slate-200 space-y-5">
+                    <PresetPills
+                        label="Load sample hashtag topic"
+                        options={HASHTAG_PRESETS.map((p, idx) => ({
+                            id: `preset-${idx}`,
+                            label: p.label.replace(/^\S+\s/, ""),
+                            icon: p.label.match(/^\S+/)?.[0],
+                        }))}
+                        activeId={activePreset}
+                        onSelect={(id) => {
+                            const preset = HASHTAG_PRESETS[Number(id.replace("preset-", ""))];
+                            if (!preset) return;
+                            setActivePreset(id);
+                            setTopic(preset.topic);
+                            setNiche(preset.niche);
+                        }}
+                    />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <Input
                             label="Video Topic"
                             placeholder="e.g., How to edit videos for YouTube"
@@ -360,7 +417,14 @@ export default function HashtagGenerator() {
                                 </p>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
-                                <CopyButton text={spaceFormat} variant="button" label="Copy (Space)" />
+                                <SaveToVideoPackButton
+                                    compact
+                                    label="Save to Pack"
+                                    toastMessage="Saved hashtags to Active Video Pack!"
+                                    onSave={() => saveTags(safeTop15.map((h) => h.tag.replace(/^#/, "")), topic)}
+                                />
+                                <CopyButton text={top3Display.join(" ")} variant="button" label="Copy Top 3" />
+                                <CopyButton text={spaceFormat} variant="button" label="Copy Safe 15" />
                                 <CopyButton text={commaFormat} variant="button" label="Copy (CSV)" />
                                 <button
                                     type="button"
@@ -392,6 +456,32 @@ export default function HashtagGenerator() {
                                     {saved ? <FaCheckCircle className="text-xs" /> : <FaBookmark className="text-xs" />}
                                     {saved ? "Saved" : "Save"}
                                 </button>
+                            </div>
+                        </div>
+
+                        {/* Top-3 Above-Title YouTube Watch Page Preview + >15 Policy Guard */}
+                        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 shadow-2xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                                    YouTube Watch Page Preview (First 3 Hashtags Shown Above Title)
+                                </span>
+                                {allHashtags.length > 15 ? (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900">
+                                        <FaExclamationTriangle className="w-3 h-3" /> Policy Guard: YouTube ignores ALL hashtags if &gt;15 are pasted (Copy Safe 15 caps at 15)
+                                    </span>
+                                ) : (
+                                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                                        ✓ Policy Safe ({allHashtags.length}/15 max)
+                                    </span>
+                                )}
+                            </div>
+                            <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1">
+                                <div className="text-xs font-bold text-blue-600 flex flex-wrap gap-2">
+                                    {top3Display.map((tag) => (
+                                        <span key={tag}>{tag}</span>
+                                    ))}
+                                </div>
+                                <p className="text-base font-black text-slate-900">{topic || "Your Video Title"}</p>
                             </div>
                         </div>
 

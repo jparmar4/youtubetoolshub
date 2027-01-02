@@ -190,7 +190,7 @@ export async function POST(request: Request) {
             const isPro = await hasActiveSubscription(email).catch(() => false);
             if (!isPro && getTotalAiCreditsUsed(currentUsage) >= AI_FREE_DAILY_CREDITS) {
                 return NextResponse.json(
-                    { error: "Daily shared AI credit limit (2 / 24h) reached." },
+                    { error: `Daily shared AI credit limit (${AI_FREE_DAILY_CREDITS} / 24h) reached.` },
                     { status: 429 },
                 );
             }

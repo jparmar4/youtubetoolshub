@@ -3,7 +3,6 @@
 import { useState, useMemo } from "react";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
-import Button from "@/components/ui/Button";
 import {
   FaClock,
   FaUsers,
@@ -28,6 +27,7 @@ export default function WatchHoursCalculator() {
   const [avgVideoLength, setAvgVideoLength] = useState("10"); // minutes
   const [retentionPercent, setRetentionPercent] = useState("40"); // %
   const [weeklyUploads, setWeeklyUploads] = useState("2");
+  const [avgViewsPerVideo, setAvgViewsPerVideo] = useState("400");
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState("");
 
@@ -37,19 +37,23 @@ export default function WatchHoursCalculator() {
     const length = parseCalculatorInput(avgVideoLength);
     const retention = parseCalculatorInput(retentionPercent);
     const uploads = parseCalculatorInput(weeklyUploads);
+    const viewsPerVid = parseCalculatorInput(avgViewsPerVideo);
 
     if (
       !Number.isFinite(hours) || hours < 0 ||
       !Number.isFinite(subs) || subs < 0 ||
       !Number.isFinite(length) || length <= 0 ||
       !Number.isFinite(retention) || retention <= 0 || retention > 100 ||
-      !Number.isFinite(uploads) || uploads <= 0
+      !Number.isFinite(uploads) || uploads <= 0 ||
+      !Number.isFinite(viewsPerVid) || viewsPerVid <= 0
     ) {
       return null;
     }
 
     const targetHours = 4000;
     const targetSubs = 1000;
+    const tier1HoursProgress = Math.min(100, Math.round((hours / 3000) * 100));
+    const tier1SubsProgress = Math.min(100, Math.round((subs / 500) * 100));
     const remainingHours = Math.max(0, targetHours - hours);
     const remainingMinutes = remainingHours * 60;
     const remainingSubs = Math.max(0, targetSubs - subs);
@@ -64,19 +68,23 @@ export default function WatchHoursCalculator() {
     const subsProgress = Math.min(100, Math.round((subs / targetSubs) * 100));
     const overallProgress = Math.round((hoursProgress + subsProgress) / 2);
 
-    // Estimate weeks & days needed based on upload frequency and realistic view pace
-    // If uploading `uploads` videos per week, how many views per video are needed to finish in 6 months (26 weeks)?
+    // Views per video needed to finish in 6 months (26 weeks)
     const videosIn6Months = Math.max(1, uploads * 26);
     const viewsPerVideoFor6Months = Math.ceil(totalViewsNeeded / videosIn6Months);
 
-    // Days needed if gaining 15 hours per week (realistic benchmark for active beginners)
-    const hoursGainedPerWeekAtPace = uploads * 25; // ~25 hours per upload benchmark
-    const estimatedWeeks = hoursGainedPerWeekAtPace > 0
-      ? Math.ceil(remainingHours / hoursGainedPerWeekAtPace)
-      : 52;
+    // True weekly watch-hours velocity from user's actual uploads, views/video, length & retention
+    const hoursPerVideo = (viewsPerVid * minutesPerView) / 60;
+    const hoursGainedPerWeekAtPace = uploads * hoursPerVideo;
+    const hoursGainedPerMonthAtPace = hoursGainedPerWeekAtPace * 4.33;
+    const estimatedWeeks =
+      remainingHours === 0
+        ? 0
+        : hoursGainedPerWeekAtPace > 0
+          ? Math.ceil(remainingHours / hoursGainedPerWeekAtPace)
+          : 5201;
 
-    let formattedCompletionDate = "100+ years";
-    if (Number.isFinite(estimatedWeeks) && estimatedWeeks <= 5200) {
+    let formattedCompletionDate = remainingHours === 0 ? "Target Reached!" : "100+ years";
+    if (remainingHours > 0 && Number.isFinite(estimatedWeeks) && estimatedWeeks <= 5200) {
       const targetDate = new Date();
       targetDate.setDate(targetDate.getDate() + estimatedWeeks * 7);
       if (!Number.isNaN(targetDate.getTime())) {
@@ -94,13 +102,12 @@ export default function WatchHoursCalculator() {
 
     if (estimatedWeeks > 40) {
       riskLevel = "high";
-      riskNote = "Warning: Watch hours older than 365 days expire continuously. Increase average retention or upload frequency to outpace the rolling window.";
+      riskNote = "Warning: Watch hours older than 365 days expire continuously. Increase average views, retention, or upload frequency to outpace the rolling window.";
     } else if (estimatedWeeks > 24) {
       riskLevel = "moderate";
       riskNote = "Pace is steady, but ensure consistent publishing so early video watch hours don't expire before you hit 4,000.";
     }
 
-    // Shorts alternative requirement: 10M views in 90 days = ~111,111 views/day
     const shortsDailyNeeded = Math.round(10000000 / 90);
 
     return {
@@ -108,6 +115,8 @@ export default function WatchHoursCalculator() {
       subs,
       targetHours,
       targetSubs,
+      tier1HoursProgress,
+      tier1SubsProgress,
       remainingHours,
       remainingSubs,
       minutesPerView,
@@ -115,6 +124,8 @@ export default function WatchHoursCalculator() {
       hoursProgress,
       subsProgress,
       overallProgress,
+      hoursGainedPerWeekAtPace: Number(hoursGainedPerWeekAtPace.toFixed(1)),
+      hoursGainedPerMonthAtPace: Math.round(hoursGainedPerMonthAtPace),
       estimatedWeeks,
       viewsPerVideoFor6Months,
       estimatedCompletionDate: formattedCompletionDate,
@@ -122,7 +133,7 @@ export default function WatchHoursCalculator() {
       riskNote,
       shortsDailyNeeded,
     };
-  }, [currentHours, currentSubs, avgVideoLength, retentionPercent, weeklyUploads]);
+  }, [currentHours, currentSubs, avgVideoLength, retentionPercent, weeklyUploads, avgViewsPerVideo]);
 
   const handleCopyPlan = async () => {
     if (!calculations) return;
@@ -176,7 +187,7 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
         </head>
         <body>
           <h1>YouTube Partner Program (YPP) Monetization Roadmap</h1>
-          <div class="badge">Verified 2026 Eligibility Blueprint · YouTubeToolsHub.com</div>
+          <div class="badge">Verified 2027 Eligibility Blueprint · YouTubeToolsHub.com</div>
           
           <div class="grid">
             <div class="card highlight">
@@ -307,17 +318,18 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
             </span>
           </div>
 
-          <div className="flex items-end">
-            <Button
-              onClick={() => {
-                setCurrentHours("2500");
-                setCurrentSubs("750");
-              }}
-              variant="outline"
-              className="w-full text-xs font-bold h-[42px]"
-            >
-              Set 50% Milestone Preset
-            </Button>
+          <div>
+            <Input
+              label="Avg Views Per New Video"
+              type="text"
+              inputMode="decimal"
+              value={avgViewsPerVideo}
+              onChange={(e) => setAvgViewsPerVideo(e.target.value)}
+              placeholder="e.g. 400"
+            />
+            <span className="text-[11px] text-slate-500 mt-1 block">
+              Used to compute true weekly watch-hour velocity &amp; target date
+            </span>
           </div>
         </div>
 
@@ -368,6 +380,14 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                       className="h-full bg-purple-600 rounded-full transition-all duration-500"
                       style={{ width: `${calculations.subsProgress}%` }}
                     />
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                    <span>YPP Tier 1 Fan Funding (500 subs &amp; 3,000 hrs)</span>
+                    <span className="text-sky-700 font-extrabold">
+                      {calculations.tier1SubsProgress}% subs · {calculations.tier1HoursProgress}% hrs
+                    </span>
                   </div>
                 </div>
               </div>
@@ -435,31 +455,29 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                     ? "Subscriber requirement already met!"
                     : "Focus on strong end-screen subscribe CTAs."}
                 </p>
+                <div>
+                  <div className="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                    <span>YPP Tier 1 Fan Funding (500 subs &amp; 3,000 hrs)</span>
+                    <span className="text-sky-700 font-extrabold">
+                      {calculations.tier1SubsProgress}% subs · {calculations.tier1HoursProgress}% hrs
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 
             {/* 12-Month Cumulative Watch Hours Trajectory vs 4,000h YPP Threshold */}
             <RevenueTrajectoryChart
               title="12-Month Watch Hours Growth Curve vs 4,000h YPP Target"
-              subtitle="Hover each month to see cumulative public watch hours assuming your target upload cadence and retention rate."
+              subtitle={`Based on your true pace (~${calculations.hoursGainedPerWeekAtPace} hrs/week = ~${calculations.hoursGainedPerMonthAtPace.toLocaleString()} hrs/month).`}
               primaryLabel="Projected Watch Hours"
               primaryColor="#059669"
               targetLine={{ value: 4000, label: "4,000h YPP Goal" }}
               formatValue={(v) => `${Math.round(v).toLocaleString()}h`}
-              points={Array.from({ length: 12 }, (_, idx) => {
-                const monthlyGain = Math.max(
-                  40,
-                  Math.round(
-                    (calculations.remainingHours > 0
-                      ? Math.min(calculations.remainingHours / Math.max(1, Math.min(12, calculations.estimatedWeeks / 4.33)), 950)
-                      : 350) * (1 + idx * 0.04),
-                  ),
-                );
-                return {
-                  label: `M${idx + 1}`,
-                  primary: Math.round(calculations.hours + monthlyGain * idx),
-                };
-              })}
+              points={Array.from({ length: 12 }, (_, idx) => ({
+                label: `M${idx + 1}`,
+                primary: Math.round(calculations.hours + calculations.hoursGainedPerMonthAtPace * idx),
+              }))}
             />
 
             {/* Rolling 365-Day Window Warning Box */}
@@ -482,6 +500,14 @@ Calculated via YouTube Tools Hub: https://www.youtubetoolshub.com/tools/youtube-
                   Rolling 365-Day Window Status: {calculations.riskLevel.toUpperCase()} RISK
                 </strong>
                 <span>{calculations.riskNote}</span>
+                <div>
+                  <div className="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                    <span>YPP Tier 1 Fan Funding (500 subs &amp; 3,000 hrs)</span>
+                    <span className="text-sky-700 font-extrabold">
+                      {calculations.tier1SubsProgress}% subs · {calculations.tier1HoursProgress}% hrs
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 

@@ -504,9 +504,22 @@ export default function TitleGenerator() {
                                                     {item.why}
                                                 </span>
                                             </div>
+
+                                            {titleLen > 55 && (
+                                                <div className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5">
+                                                    <strong className="text-slate-700">Mobile 55ch preview:</strong> &ldquo;{item.title.slice(0, 54).trimEnd()}…&rdquo;
+                                                </div>
+                                            )}
                                         </div>
 
                                         <div className="flex flex-wrap items-center gap-2 md:self-center">
+                                            <Link
+                                                href={`/tools/youtube-title-ab-tester?titleA=${encodeURIComponent(item.title)}`}
+                                                className="px-2.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-all font-bold text-xs"
+                                                title="Compare against competing titles in A/B/C Simulator"
+                                            >
+                                                Test A/B/C →
+                                            </Link>
                                             <SaveToVideoPackButton
                                                 compact
                                                 toastMessage="Title saved to Active Video Pack!"

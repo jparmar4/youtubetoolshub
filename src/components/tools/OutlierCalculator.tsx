@@ -4,12 +4,16 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
+import Button from "@/components/ui/Button";
 import PresetPills from "@/components/ui/PresetPills";
+import RadialScoreGauge from "@/components/ui/RadialScoreGauge";
+import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
 import { toast } from "@/components/ui/Toast";
 import { parseCalculatorInput } from "@/lib/calculator-input";
+import { extractVideoId } from "@/lib/utils";
 import {
   FaFire,
-  FaBolt, FaCopy, FaCheck } from "react-icons/fa";
+  FaBolt, FaCopy, FaCheck, FaMagic } from "react-icons/fa";
 
 const OUTLIER_PRESETS = [
   { id: "viral", label: "14x Viral Breakout", views: "350000", median: "25000", days: "7" },
@@ -21,8 +25,45 @@ export default function OutlierCalculator() {
   const [videoViews, setVideoViews] = useState<string>("250000");
   const [channelMedian, setChannelMedian] = useState<string>("30000");
   const [daysSinceUpload, setDaysSinceUpload] = useState<string>("14");
+  const [channelSubs, setChannelSubs] = useState<string>("50000");
+  const [videoUrlInput, setVideoUrlInput] = useState<string>("");
+  const [autoFillLoading, setAutoFillLoading] = useState<boolean>(false);
+  const [autoFillTitle, setAutoFillTitle] = useState<string>("");
   const [copied, setCopied] = useState<boolean>(false);
   const [activePreset, setActivePreset] = useState<string | null>(null);
+
+  const handleAutoFillFromUrl = async () => {
+    const vid = extractVideoId(videoUrlInput);
+    if (!vid) {
+      toast.error("Paste a valid YouTube video URL or 11-character ID.");
+      return;
+    }
+    setAutoFillLoading(true);
+    try {
+      const res = await fetch(`/api/video-xray?v=${encodeURIComponent(vid)}`);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success || !data.video) {
+        toast.error(data?.error || "Could not load video metrics right now.");
+        return;
+      }
+      if (typeof data.video.views === "number" && data.video.views >= 0) {
+        setVideoViews(String(data.video.views));
+      }
+      if (typeof data.video.channelMedianViews === "number" && data.video.channelMedianViews > 0) {
+        setChannelMedian(String(data.video.channelMedianViews));
+      }
+      if (typeof data.video.daysSincePublished === "number" && data.video.daysSincePublished >= 1) {
+        setDaysSinceUpload(String(data.video.daysSincePublished));
+      }
+      setAutoFillTitle(data.video.title || "");
+      setActivePreset(null);
+      toast.success("Auto-filled live video views, channel median & age!");
+    } catch {
+      toast.error("Network error while fetching video stats.");
+    } finally {
+      setAutoFillLoading(false);
+    }
+  };
 
   const applyPreset = (views: string, median: string, days: string) => {
     setVideoViews(views);
@@ -60,6 +101,7 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
     const parsedViews = parseCalculatorInput(videoViews);
     const parsedMedian = parseCalculatorInput(channelMedian);
     const parsedDays = parseCalculatorInput(daysSinceUpload);
+    const parsedSubs = parseCalculatorInput(channelSubs);
 
     const isValid =
       Number.isFinite(parsedViews) &&
@@ -76,6 +118,8 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
         median: 1,
         days: 1,
         multiplier: "—",
+        rawMultiplier: 0,
+        vsSubsRatio: null as number | null,
         liftPercent: 0,
         liftLabel: "—",
         dailyVelocity: 0,
@@ -127,6 +171,9 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
       median,
       days,
       multiplier: rawMultiplier.toFixed(2),
+      rawMultiplier,
+      vsSubsRatio:
+        Number.isFinite(parsedSubs) && parsedSubs >= 1 ? +(views / parsedSubs).toFixed(2) : null,
       liftPercent,
       liftLabel,
       dailyVelocity,
@@ -134,7 +181,7 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
       tierColor,
       tierDescription,
     };
-  }, [videoViews, channelMedian, daysSinceUpload]);
+  }, [videoViews, channelMedian, daysSinceUpload, channelSubs]);
 
   return (
     <ToolPageLayout
@@ -169,6 +216,36 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Inputs Panel */}
           <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+            {/* 1-Click Live Video URL Auto-Fill */}
+            <div className="rounded-xl bg-purple-50/70 border border-purple-200 p-3.5 space-y-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-purple-800 block">
+                Live Auto-Fill From Any YouTube Video URL
+              </span>
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <Input
+                    value={videoUrlInput}
+                    onChange={(e) => setVideoUrlInput(e.target.value)}
+                    placeholder="Paste YouTube watch/Shorts URL..."
+                    className="text-xs"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  isLoading={autoFillLoading}
+                  onClick={() => void handleAutoFillFromUrl()}
+                >
+                  <FaMagic className="mr-1.5 w-3 h-3" /> Auto-Fill
+                </Button>
+              </div>
+              {autoFillTitle && (
+                <p className="text-[11px] font-semibold text-purple-900 truncate">
+                  Loaded: {autoFillTitle}
+                </p>
+              )}
+            </div>
+
             {/* Quick Presets */}
             <div className="pb-2 border-b border-slate-100">
               <PresetPills
@@ -222,23 +299,38 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
               </p>
             </div>
 
-            <div>
-              <label htmlFor="outlier-days" className="block text-sm font-bold text-slate-800 mb-1">
-                Days Since Upload
-              </label>
-              <Input
-                id="outlier-days"
-                type="text"
-                inputMode="decimal"
-                value={daysSinceUpload}
-                onChange={(e) => {
-                  setDaysSinceUpload(e.target.value);
-                  setActivePreset(null);
-                }}
-                placeholder="14"
-                className="text-base font-semibold"
-              />
-              <p className="text-xs text-slate-500 mt-1">Used to measure daily view velocity and momentum.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="outlier-days" className="block text-sm font-bold text-slate-800 mb-1">
+                  Days Since Upload
+                </label>
+                <Input
+                  id="outlier-days"
+                  type="text"
+                  inputMode="decimal"
+                  value={daysSinceUpload}
+                  onChange={(e) => {
+                    setDaysSinceUpload(e.target.value);
+                    setActivePreset(null);
+                  }}
+                  placeholder="14"
+                  className="text-base font-semibold"
+                />
+              </div>
+              <div>
+                <label htmlFor="outlier-subs" className="block text-sm font-bold text-slate-800 mb-1">
+                  Channel Subscribers (Optional)
+                </label>
+                <Input
+                  id="outlier-subs"
+                  type="text"
+                  inputMode="decimal"
+                  value={channelSubs}
+                  onChange={(e) => setChannelSubs(e.target.value)}
+                  placeholder="50000"
+                  className="text-base font-semibold"
+                />
+              </div>
             </div>
 
             {!results.isValid && (
@@ -260,13 +352,25 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
                 </span>
               </div>
 
-              <div className="mt-3 flex items-baseline gap-3">
-                <span className="text-5xl font-black text-rose-400">
-                  {results.isValid ? `${results.multiplier}x` : "—"}
-                </span>
-                <span className="text-sm font-semibold text-slate-300">
-                  vs channel baseline
-                </span>
+              <div className="mt-3 flex items-center justify-between gap-4">
+                <div>
+                  <span className="text-5xl font-black text-rose-400">
+                    {results.isValid ? `${results.multiplier}x` : "—"}
+                  </span>
+                  <span className="block text-sm font-semibold text-slate-300 mt-1">
+                    vs channel baseline
+                  </span>
+                </div>
+                {results.isValid && (
+                  <RadialScoreGauge
+                    score={Math.min(100, Math.round(results.rawMultiplier * 10))}
+                    max={100}
+                    size={84}
+                    strokeWidth={8}
+                    tone={results.rawMultiplier >= 3 ? "emerald" : results.rawMultiplier >= 1.5 ? "purple" : "amber"}
+                    label="Viral Index"
+                  />
+                )}
               </div>
 
               {/* Status Badge */}
@@ -278,17 +382,17 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
               </div>
 
               {/* Velocity & Metrics */}
-              <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
+              <div className="mt-5 grid grid-cols-3 gap-2.5 text-sm">
                 <div className="bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-                  <span className="text-xs text-slate-300 block">Daily View Velocity</span>
-                  <span className="font-bold text-white text-lg mt-0.5 block">
-                    {results.isValid ? `~${results.dailyVelocity.toLocaleString()} / day` : "—"}
+                  <span className="text-[11px] text-slate-300 block">Daily Velocity</span>
+                  <span className="font-bold text-white text-base mt-0.5 block">
+                    {results.isValid ? `~${results.dailyVelocity.toLocaleString()}/d` : "—"}
                   </span>
                 </div>
                 <div className="bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-                  <span className="text-xs text-slate-300 block">Baseline Multiple</span>
+                  <span className="text-[11px] text-slate-300 block">Baseline Lift</span>
                   <span
-                    className={`font-bold text-lg mt-0.5 block ${
+                    className={`font-bold text-base mt-0.5 block ${
                       !results.isValid
                         ? "text-slate-200"
                         : results.liftPercent < 0
@@ -297,6 +401,12 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
                     }`}
                   >
                     {results.liftLabel}
+                  </span>
+                </div>
+                <div className="bg-white/10 p-3 rounded-xl backdrop-blur-sm">
+                  <span className="text-[11px] text-slate-300 block">Views / Subs</span>
+                  <span className="font-bold text-amber-300 text-base mt-0.5 block">
+                    {results.vsSubsRatio !== null ? `${results.vsSubsRatio}x` : "—"}
                   </span>
                 </div>
               </div>
@@ -317,11 +427,26 @@ Analyzed with: https://www.youtubetoolshub.com/tools/youtube-outlier-calculator`
               </Link>
             </div>
 
-            <div className="pt-2 flex justify-end">
+            <div className="pt-2 flex flex-wrap items-center justify-end gap-2">
+              {results.isValid && (
+                <ShareResultCardButton
+                  badgeText="YouTube Outlier Multiplier"
+                  headline={`${results.multiplier}x Outlier (${results.liftLabel})`}
+                  subtitle={autoFillTitle || results.tierLabel}
+                  accent={results.rawMultiplier >= 3 ? "emerald" : "purple"}
+                  filename="youtube-outlier-score.png"
+                  buttonLabel="Download PNG Card"
+                  metrics={[
+                    { label: "Target Views", value: results.views.toLocaleString() },
+                    { label: "Channel Median", value: results.median.toLocaleString() },
+                    { label: "Daily Velocity", value: `${results.dailyVelocity.toLocaleString()}/day` },
+                  ]}
+                />
+              )}
               <button
                 type="button"
                 onClick={handleCopyReport}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition-colors"
+                className="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition-colors"
               >
                 {copied ? <FaCheck className="text-emerald-400" /> : <FaCopy />}
                 {copied ? "Analysis Copied!" : "Copy Report"}

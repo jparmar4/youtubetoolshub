@@ -224,6 +224,14 @@ export default function ThumbnailComparator() {
   const [blindFlashIdx, setBlindFlashIdx] = useState<number | null>(null);
   const [blindRevealed, setBlindRevealed] = useState(false);
   const [exportedSheet, setExportedSheet] = useState(false);
+  const blindTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  const clearBlindTimers = useCallback(() => {
+    for (const t of blindTimersRef.current) clearTimeout(t);
+    blindTimersRef.current = [];
+  }, []);
+
+  useEffect(() => () => clearBlindTimers(), [clearBlindTimers]);
 
   const loadedList = (["A", "B", "C"] as const)
     .map((id) => variants[id])
@@ -317,9 +325,9 @@ export default function ThumbnailComparator() {
       setStatusError("Upload at least 2 thumbnails (or load the Demo Comparison) to run the 1.5s Blind Test.");
       return;
     }
+    clearBlindTimers();
     setStatusError("");
     const ids = loadedList.map((v) => v.id);
-    // Fisher-Yates shuffle
     for (let i = ids.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [ids[i], ids[j]] = [ids[j], ids[i]];
@@ -331,12 +339,14 @@ export default function ThumbnailComparator() {
 
     ids.forEach((_, idx) => {
       if (idx > 0) {
-        setTimeout(() => setBlindFlashIdx(idx), idx * 1500);
+        blindTimersRef.current.push(setTimeout(() => setBlindFlashIdx(idx), idx * 1500));
       }
     });
-    setTimeout(() => {
-      setBlindFlashIdx(null);
-    }, ids.length * 1500);
+    blindTimersRef.current.push(
+      setTimeout(() => {
+        setBlindFlashIdx(null);
+      }, ids.length * 1500),
+    );
   };
 
   const voteBlindVariant = (id: "A" | "B" | "C") => {
@@ -643,7 +653,10 @@ export default function ThumbnailComparator() {
               </div>
               <button
                 type="button"
-                onClick={() => setBlindActive(false)}
+                onClick={() => {
+                  clearBlindTimers();
+                  setBlindActive(false);
+                }}
                 className="cursor-pointer px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold"
               >
                 Exit Blind Test

@@ -22,7 +22,10 @@ import {
   FaComment,
   FaUpload,
   FaShieldAlt,
-  FaClock } from "react-icons/fa";
+  FaClock,
+  FaRandom,
+  FaColumns,
+} from "react-icons/fa";
 import CreatorSoftwareCard from "@/components/ads/CreatorSoftwareCard";
 
 interface CompetitorCard {
@@ -165,9 +168,10 @@ export default function ThumbnailFeedPreviewer() {
 
   // Viewport & Mode Controls
   const [viewportMode, setViewportMode] = useState<
-    "desktop" | "mobile" | "shorts" | "tv"
+    "desktop" | "watchNext" | "mobile" | "shorts" | "tv"
   >("desktop");
   const [themeMode, setThemeMode] = useState<"dark" | "light">("dark");
+  const [feedSlotIndex, setFeedSlotIndex] = useState<number>(0);
 
   // Diagnostic Inspection Overlays
   const [showTimestampOverlay, setShowTimestampOverlay] = useState<boolean>(true);
@@ -187,11 +191,19 @@ export default function ThumbnailFeedPreviewer() {
     if (typeof window === "undefined" || !window.location.search) return;
     const params = new URLSearchParams(window.location.search);
     const videoId = extractVideoId(params.get("v") || params.get("url") || "");
-    if (!videoId) return;
+    const titleParam = params.get("title");
+    if (!videoId && !titleParam) return;
     void Promise.resolve().then(() => {
-      setThumbnailUrl(`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`);
-      setImageError(false);
-      setActivePreset(null);
+      if (videoId) {
+        setThumbnailUrl(
+          `/api/download-image?url=${encodeURIComponent(`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`)}`,
+        );
+        setImageError(false);
+        setActivePreset(null);
+      }
+      if (titleParam) {
+        setVideoTitle(titleParam);
+      }
     });
   }, []);
 
@@ -311,6 +323,15 @@ export default function ThumbnailFeedPreviewer() {
 
   const handlePreviewImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const target = e.currentTarget;
+    if (
+      target.src.includes("maxresdefault.jpg") &&
+      target.dataset.hqRetry !== "1"
+    ) {
+      target.dataset.hqRetry = "1";
+      const downgraded = thumbnailUrl.replace("maxresdefault.jpg", "hqdefault.jpg");
+      setThumbnailUrl(downgraded);
+      return;
+    }
     if (target.dataset.fallbackApplied === "1") return;
     target.dataset.fallbackApplied = "1";
     target.src = "/placeholder-thumbnail.svg";
@@ -617,6 +638,17 @@ export default function ThumbnailFeedPreviewer() {
             </button>
             <button
               type="button"
+              onClick={() => setViewportMode("watchNext")}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                viewportMode === "watchNext"
+                  ? "bg-red-600 text-white shadow-sm"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <FaColumns /> <span>168px Sidebar</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setViewportMode("mobile")}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                 viewportMode === "mobile"
@@ -624,7 +656,7 @@ export default function ThumbnailFeedPreviewer() {
                   : "text-slate-300 hover:text-white"
               }`}
             >
-              <FaMobileAlt /> <span>Mobile Suggested</span>
+              <FaMobileAlt /> <span>Mobile Feed</span>
             </button>
             <button
               type="button"
@@ -724,7 +756,7 @@ export default function ThumbnailFeedPreviewer() {
           className={`rounded-2xl border p-4 sm:p-5 transition-colors ${
             themeMode === "dark"
               ? "border-slate-800 bg-[#0f0f0f] text-white"
-              : "border-slate-200 bg-white text-slate-900"
+              : "keep-light border-slate-200 bg-white text-slate-900"
           }`}
         >
           <div className="text-[11px] font-extrabold uppercase tracking-wider opacity-70 mb-3">
@@ -767,156 +799,221 @@ export default function ThumbnailFeedPreviewer() {
           className={`rounded-3xl border p-4 sm:p-8 transition-colors ${
             themeMode === "dark"
               ? "border-slate-800 bg-[#0f0f0f] text-white"
-              : "border-slate-300 bg-[#f9f9f9] text-[#0f0f0f]"
+              : "keep-light border-slate-300 bg-[#f9f9f9] text-[#0f0f0f]"
           }`}
         >
           {/* Mode 1: Desktop Home Feed */}
           {viewportMode === "desktop" && (
             <div>
-              <div className="mb-6 flex items-center justify-between border-b pb-3 border-slate-700/30">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b pb-3 border-slate-700/30">
                 <div className="flex items-center gap-2">
                   <span className="h-3 w-3 rounded-full bg-red-600"></span>
                   <span className="text-xs font-bold tracking-wider uppercase opacity-70">
                     YouTube Desktop Home Feed (Simulated 1440p)
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-xs opacity-70">
+                <div className="flex items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setFeedSlotIndex((prev) => (prev + 1) % 3)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-bold cursor-pointer transition-colors ${
+                      themeMode === "dark"
+                        ? "bg-white/10 hover:bg-white/20 text-white"
+                        : "bg-slate-200 hover:bg-slate-300 text-slate-900"
+                    }`}
+                  >
+                    <FaRandom className="w-3 h-3" />
+                    Shuffle Slot (#{feedSlotIndex + 1})
+                  </button>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 font-semibold ${
+                    className={`rounded-full px-2.5 py-0.5 font-semibold opacity-70 ${
                       themeMode === "dark" ? "bg-white/10 text-white" : "bg-slate-200 text-slate-800"
                     }`}
                   >
                     All
                   </span>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 ${
+                    className={`rounded-full px-2.5 py-0.5 opacity-70 ${
                       themeMode === "dark" ? "bg-white/5 text-white" : "bg-slate-200/60 text-slate-700"
                     }`}
                   >
                     Trending
                   </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 ${
-                      themeMode === "dark" ? "bg-white/5 text-white" : "bg-slate-200/60 text-slate-700"
+                </div>
+              </div>
+
+              {/* Video Grid with Shufflable Creator Slot */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {(() => {
+                  const comps = (COMPETITORS_BY_NICHE[selectedNiche] || COMPETITORS_BY_NICHE.tech).slice(0, 2);
+                  const slots: Array<{ type: "creator" } | { type: "comp"; comp: CompetitorCard }> = comps.map(
+                    (comp) => ({ type: "comp", comp }),
+                  );
+                  slots.splice(Math.min(feedSlotIndex, slots.length), 0, { type: "creator" });
+
+                  return slots.map((slot) =>
+                    slot.type === "creator" ? (
+                      <div key="creator-card" className="group flex flex-col">
+                        <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-slate-800 shadow-md ring-2 ring-purple-500/40">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            key={`desktop-${thumbnailUrl}`}
+                            src={thumbnailUrl.trim() || "/placeholder-thumbnail.svg"}
+                            alt="Your Thumbnail Preview"
+                            onError={handlePreviewImageError}
+                            className={`h-full w-full object-cover transition-all ${
+                              isGrayscale ? "grayscale" : ""
+                            } ${isBlurred ? "blur-[3px]" : ""}`}
+                          />
+
+                          <div className="absolute bottom-2 right-2 rounded-md bg-black/85 px-1.5 py-0.5 text-[11px] font-bold text-white shadow">
+                            {duration}
+                          </div>
+
+                          {showTimestampOverlay && (
+                            <div className="pointer-events-none absolute bottom-0 right-0 h-14 w-28 rounded-tl-xl border-2 border-dashed border-red-500 bg-red-600/30 backdrop-blur-[1px] flex flex-col items-center justify-center p-1 text-center">
+                              <FaExclamationTriangle className="text-red-300 text-xs" />
+                              <span className="text-[11px] font-black uppercase text-red-200 leading-tight">
+                                Danger Zone (Blocked)
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="mt-3 flex gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-600 font-bold text-white text-xs">
+                            {channelName.charAt(0)}
+                          </div>
+                          <div>
+                            <h4 className="font-semibold text-sm leading-snug line-clamp-2">
+                              {videoTitle}
+                            </h4>
+                            <div className="mt-1 flex items-center gap-1.5 text-xs opacity-70">
+                              <span>{channelName}</span>
+                              {verifiedBadge && (
+                                <span className="inline-flex h-3 w-3 items-center justify-center rounded-full bg-slate-400 text-[8px] text-black">
+                                  ✓
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs opacity-60">
+                              {viewCount} • {timeAgo}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div key={slot.comp.id} className="flex flex-col opacity-90">
+                        <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 shadow">
+                          <div
+                            className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${slot.comp.thumbBg} p-4 text-center`}
+                          >
+                            <span className="font-black text-white text-sm sm:text-base tracking-wide uppercase drop-shadow">
+                              {slot.comp.thumbLabel}
+                            </span>
+                          </div>
+                          <div className="absolute bottom-2 right-2 rounded-md bg-black/85 px-1.5 py-0.5 text-[11px] font-bold text-white shadow">
+                            {slot.comp.duration}
+                          </div>
+                        </div>
+
+                        <div className="mt-3 flex gap-3">
+                          <div
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${slot.comp.avatarBg} font-bold text-white text-xs`}
+                          >
+                            {slot.comp.channel.charAt(0)}
+                          </div>
+                          <div>
+                            <h4 className="font-semibold text-sm leading-snug line-clamp-2">
+                              {slot.comp.title}
+                            </h4>
+                            <p className="mt-1 text-xs opacity-70">{slot.comp.channel}</p>
+                            <p className="text-xs opacity-60">
+                              {slot.comp.views} • {slot.comp.timeAgo}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ),
+                  );
+                })()}
+              </div>
+            </div>
+          )}
+
+          {/* Mode 1B: 168px Desktop Watch-Next Sidebar */}
+          {viewportMode === "watchNext" && (
+            <div className="mx-auto max-w-md space-y-3">
+              <div className="border-b pb-2 border-slate-700/30 flex items-center justify-between text-xs font-bold uppercase tracking-wider opacity-70">
+                <span>Desktop Watch-Next Rail (Exact 168×94px Glance Test)</span>
+                <span>Up Next</span>
+              </div>
+              <div className="flex gap-2.5 items-start">
+                <div className="relative w-[168px] h-[94px] shrink-0 rounded-lg overflow-hidden bg-slate-800 ring-2 ring-purple-500/50">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    key={`watchnext-${thumbnailUrl}`}
+                    src={thumbnailUrl.trim() || "/placeholder-thumbnail.svg"}
+                    alt="168px Watch-Next Thumbnail"
+                    onError={handlePreviewImageError}
+                    className={`h-full w-full object-cover ${isGrayscale ? "grayscale" : ""} ${
+                      isBlurred ? "blur-[2px]" : ""
                     }`}
-                  >
-                    Podcasts
+                  />
+                  <span className="absolute bottom-1 right-1 rounded bg-black/85 px-1 py-0.5 text-[10px] font-bold text-white">
+                    {duration}
                   </span>
                 </div>
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-xs font-bold leading-snug line-clamp-2">{videoTitle}</h4>
+                  <p className="text-[11px] opacity-70 mt-1">{channelName}</p>
+                  <p className="text-[11px] opacity-60">
+                    {viewCount} • {timeAgo}
+                  </p>
+                </div>
               </div>
-
-              {/* Video Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {/* 1. CREATOR'S CARD */}
-                <div className="group flex flex-col">
-                  {/* Thumbnail Container */}
-                  <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-slate-800 shadow-md">
-                    {/* Image */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      key={`desktop-${thumbnailUrl}`}
-                      src={thumbnailUrl.trim() || "/placeholder-thumbnail.svg"}
-                      alt="Your Thumbnail Preview"
-                      onError={handlePreviewImageError}
-                      className={`h-full w-full object-cover transition-all ${
-                        isGrayscale ? "grayscale" : ""
-                      } ${isBlurred ? "blur-[3px]" : ""}`}
-                    />
-
-                    {/* Bottom-right Timestamp Badge */}
-                    <div className="absolute bottom-2 right-2 rounded-md bg-black/85 px-1.5 py-0.5 text-[11px] font-bold text-white shadow">
-                      {duration}
-                    </div>
-
-                    {/* Timestamp Danger Zone Overlay */}
-                    {showTimestampOverlay && (
-                      <div className="pointer-events-none absolute bottom-0 right-0 h-14 w-28 rounded-tl-xl border-2 border-dashed border-red-500 bg-red-600/30 backdrop-blur-[1px] flex flex-col items-center justify-center p-1 text-center">
-                        <FaExclamationTriangle className="text-red-300 text-xs" />
-                        <span className="text-[11px] font-black uppercase text-red-200 leading-tight">
-                          Danger Zone (Blocked)
-                        </span>
-                      </div>
-                    )}
+              {(COMPETITORS_BY_NICHE[selectedNiche] || COMPETITORS_BY_NICHE.tech).map((comp) => (
+                <div key={`wn-${comp.id}`} className="flex gap-2.5 items-start opacity-80">
+                  <div className={`relative w-[168px] h-[94px] shrink-0 rounded-lg overflow-hidden bg-gradient-to-br ${comp.thumbBg} flex items-center justify-center p-2 text-center`}>
+                    <span className="font-black text-white text-[11px] uppercase">{comp.thumbLabel}</span>
+                    <span className="absolute bottom-1 right-1 rounded bg-black/85 px-1 py-0.5 text-[10px] font-bold text-white">
+                      {comp.duration}
+                    </span>
                   </div>
-
-                  {/* Metadata Row */}
-                  <div className="mt-3 flex gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-600 font-bold text-white text-xs">
-                      {channelName.charAt(0)}
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-sm leading-snug line-clamp-2">
-                        {videoTitle}
-                      </h4>
-                      <div className="mt-1 flex items-center gap-1.5 text-xs opacity-70">
-                        <span>{channelName}</span>
-                        {verifiedBadge && (
-                          <span className="inline-flex h-3 w-3 items-center justify-center rounded-full bg-slate-400 text-[8px] text-black">
-                            ✓
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs opacity-60">
-                        {viewCount} • {timeAgo}
-                      </p>
-                    </div>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-xs font-semibold leading-snug line-clamp-2">{comp.title}</h4>
+                    <p className="text-[11px] opacity-70 mt-1">{comp.channel}</p>
+                    <p className="text-[11px] opacity-60">
+                      {comp.views} • {comp.timeAgo}
+                    </p>
                   </div>
                 </div>
-
-                {/* 2 & 3: Competitor Cards from Selected Niche */}
-                {(COMPETITORS_BY_NICHE[selectedNiche] || COMPETITORS_BY_NICHE.tech).map(
-                  (comp) => (
-                    <div key={comp.id} className="flex flex-col opacity-90">
-                      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 shadow">
-                        <div
-                          className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${comp.thumbBg} p-4 text-center`}
-                        >
-                          <span className="font-black text-white text-sm sm:text-base tracking-wide uppercase drop-shadow">
-                            {comp.thumbLabel}
-                          </span>
-                        </div>
-                        <div className="absolute bottom-2 right-2 rounded-md bg-black/85 px-1.5 py-0.5 text-[11px] font-bold text-white shadow">
-                          {comp.duration}
-                        </div>
-                      </div>
-
-                      <div className="mt-3 flex gap-3">
-                        <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${comp.avatarBg} font-bold text-white text-xs`}
-                        >
-                          {comp.channel.charAt(0)}
-                        </div>
-                        <div>
-                          <h4 className="font-semibold text-sm leading-snug line-clamp-2">
-                            {comp.title}
-                          </h4>
-                          <p className="mt-1 text-xs opacity-70">
-                            {comp.channel}
-                          </p>
-                          <p className="text-xs opacity-60">
-                            {comp.views} • {comp.timeAgo}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )
-                )}
-              </div>
+              ))}
             </div>
           )}
 
           {/* Mode 2: Mobile Suggested Feed */}
           {viewportMode === "mobile" && (
-            <div className="mx-auto max-w-sm rounded-[36px] border-4 border-slate-700 bg-black p-3 shadow-2xl overflow-hidden">
+            <div
+              className={`mx-auto max-w-sm rounded-[36px] border-4 p-3 shadow-2xl overflow-hidden ${
+                themeMode === "dark"
+                  ? "border-slate-700 bg-[#0f0f0f] text-white"
+                  : "keep-light border-slate-300 bg-white text-slate-900"
+              }`}
+            >
               {/* Phone Header Notch */}
-              <div className="flex items-center justify-between px-3 py-1.5 text-xs text-white opacity-60">
+              <div className="flex items-center justify-between px-3 py-1.5 text-xs opacity-60">
                 <span>9:41</span>
-                <div className="h-3 w-16 rounded-full bg-slate-800"></div>
+                <div className={`h-3 w-16 rounded-full ${themeMode === "dark" ? "bg-slate-800" : "bg-slate-200"}`}></div>
                 <span>5G 100%</span>
               </div>
 
               {/* YouTube App Bar */}
-              <div className="flex items-center justify-between border-b border-slate-800 px-2 py-2 text-white">
+              <div
+                className={`flex items-center justify-between border-b px-2 py-2 ${
+                  themeMode === "dark" ? "border-slate-800 text-white" : "border-slate-200 text-slate-900"
+                }`}
+              >
                 <span className="font-black text-sm text-red-600">YouTube</span>
                 <div className="flex items-center gap-3 text-xs opacity-70">
                   <span>Cast</span>
@@ -954,10 +1051,10 @@ export default function ThumbnailFeedPreviewer() {
                     {channelName.charAt(0)}
                   </div>
                   <div>
-                    <h4 className="font-semibold text-xs leading-snug line-clamp-2 text-white">
+                    <h4 className="font-semibold text-xs leading-snug line-clamp-2">
                       {videoTitle}
                     </h4>
-                    <p className="mt-0.5 text-[11px] text-slate-400">
+                    <p className="mt-0.5 text-[11px] opacity-65">
                       {channelName} • {viewCount} • {timeAgo}
                     </p>
                   </div>
@@ -965,8 +1062,12 @@ export default function ThumbnailFeedPreviewer() {
               </div>
 
               {/* Truncation Diagnostic Note */}
-              <div className="mt-4 rounded-xl bg-slate-900 p-3 text-[11px] text-slate-300">
-                <div className="flex items-center gap-1.5 font-bold text-amber-400 mb-1">
+              <div
+                className={`mt-4 rounded-xl p-3 text-[11px] ${
+                  themeMode === "dark" ? "bg-slate-900 text-slate-300" : "bg-slate-100 text-slate-700"
+                }`}
+              >
+                <div className="flex items-center gap-1.5 font-bold text-amber-500 mb-1">
                   <FaExclamationTriangle />
                   <span>Mobile Truncation Analysis:</span>
                 </div>
@@ -975,7 +1076,7 @@ export default function ThumbnailFeedPreviewer() {
                     Your title has {titleLength} characters. Mobile YouTube cuts off titles after roughly 45–50 characters. Front-load your main keyword!
                   </p>
                 ) : (
-                  <p className="text-emerald-400 flex items-center gap-1">
+                  <p className="text-emerald-600 flex items-center gap-1">
                     <FaCheckCircle /> Title length is optimal ({titleLength} chars). 100% visible on smartphones without truncation.
                   </p>
                 )}

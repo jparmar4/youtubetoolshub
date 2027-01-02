@@ -33,7 +33,12 @@ export async function POST(req: NextRequest) {
         if (!body || typeof body !== "object" || Array.isArray(body)) {
             return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
         }
-        const { prompt, style } = body as { prompt?: unknown; style?: unknown };
+        const { prompt, style, aspectRatio } = body as {
+            prompt?: unknown;
+            style?: unknown;
+            aspectRatio?: unknown;
+        };
+        const resolvedAspectRatio = aspectRatio === "9:16" ? "9:16" : "16:9";
 
         if (typeof prompt !== "string" || prompt.trim().length === 0) {
             return NextResponse.json(
@@ -86,7 +91,7 @@ export async function POST(req: NextRequest) {
                     prompt: enhancedPrompt,
                     go_fast: true,
                     num_outputs: 2,  // Generate 2 images
-                    aspect_ratio: "16:9",
+                    aspect_ratio: resolvedAspectRatio,
                     output_format: "webp",
                     output_quality: 90
                 }
@@ -191,10 +196,18 @@ function buildThumbnailPrompt(userPrompt: string, style?: string): string {
         cooking: "appetizing food photography, warm delicious Bon Appetit style"
     };
 
-    const styleBoost = style && styleEnhancements[style.toLowerCase()]
-        ? `, ${styleEnhancements[style.toLowerCase()]}`
+    const normalizedStyle = (style || "").toLowerCase();
+    const styleBoost = normalizedStyle && styleEnhancements[normalizedStyle]
+        ? `, ${styleEnhancements[normalizedStyle]}`
         : ", professional YouTube thumbnail quality";
 
+    const mediumDirective =
+        normalizedStyle === "kids"
+            ? "3D animated cinema render quality, vibrant Pixar/Disney lighting, ultra-crisp detail, high contrast, clean composition."
+            : normalizedStyle === "gaming"
+              ? "Ultra-sharp 4K gaming key-art visual, high contrast, crisp focal subject, dramatic neon rim lighting, clean composition."
+              : "Ultra high resolution photograph, 8K detail, professional DSLR quality, sharp focus, vibrant saturated colors, high contrast, clean composition with blurred background. Photo-realistic, NOT illustrated.";
+
     // Concise but effective prompt for FLUX Schnell
-    return `${userPrompt}${styleBoost}. Ultra high resolution photograph, 8K detail, professional DSLR quality, sharp focus, vibrant saturated colors, high contrast, clean composition with blurred background. Photo-realistic, NOT illustrated. Absolutely NO text, NO words, NO letters, NO watermarks in the image.`;
+    return `${userPrompt}${styleBoost}. ${mediumDirective} Absolutely NO text, NO words, NO letters, NO watermarks in the image.`;
 }

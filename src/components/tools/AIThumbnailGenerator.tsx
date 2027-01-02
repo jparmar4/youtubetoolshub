@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
@@ -8,11 +10,12 @@ import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
+import ThumbnailCanvasComposer from "@/components/tools/ThumbnailCanvasComposer";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
 import { saveHistory } from "@/lib/history";
-import { FaMagic, FaDownload, FaSpinner, FaImage } from "react-icons/fa";
+import { FaMagic, FaDownload, FaSpinner, FaImage, FaFont } from "react-icons/fa";
 
 const styleOptions = [
     { value: "gaming", label: "Gaming" },
@@ -37,14 +40,45 @@ function buildDefaultThumbnailFilename(index: number) {
     return `youtube-thumbnail-${index + 1}-${Date.now()}.webp`;
 }
 
+function AIThumbnailSearchSync({
+    onSyncParams,
+}: {
+    onSyncParams: (prompt: string, overlay: string) => void;
+}) {
+    const searchParams = useSearchParams();
+    const urlPrompt = searchParams.get("prompt") || searchParams.get("topic") || "";
+    const urlOverlay = searchParams.get("overlay") || "";
+
+    useEffect(() => {
+        if (!urlPrompt && !urlOverlay) return;
+        let cancelled = false;
+        Promise.resolve().then(() => {
+            if (!cancelled) onSyncParams(urlPrompt, urlOverlay);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [urlPrompt, urlOverlay, onSyncParams]);
+
+    return null;
+}
+
 export default function AIThumbnailGenerator() {
     const [prompt, setPrompt] = useState("");
     const [style, setStyle] = useState("entertainment");
+    const [aspectRatio, setAspectRatio] = useState<"16:9" | "9:16">("16:9");
+    const [initialOverlayText, setInitialOverlayText] = useState("BIG REVEAL");
+    const [composerImageUrl, setComposerImageUrl] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [generatedImages, setGeneratedImages] = useState<string[]>([]);
     const [demoNotice, setDemoNotice] = useState("");
     const [error, setError] = useState("");
     const [activePreset, setActivePreset] = useState<string | null>(null);
+
+    const handleSyncParams = useCallback((nextPrompt: string, nextOverlay: string) => {
+        if (nextPrompt) setPrompt(nextPrompt);
+        if (nextOverlay) setInitialOverlayText(nextOverlay);
+    }, []);
 
     const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
 
@@ -62,6 +96,7 @@ export default function AIThumbnailGenerator() {
         setDemoNotice("");
         setLoading(true);
         setGeneratedImages([]);
+        setComposerImageUrl(null);
 
         try {
             const response = await fetch("/api/generate-image", {
@@ -70,6 +105,7 @@ export default function AIThumbnailGenerator() {
                 body: JSON.stringify({
                     prompt,
                     style,
+                    aspectRatio,
                 }),
             });
 
@@ -91,27 +127,28 @@ export default function AIThumbnailGenerator() {
                 throw new Error("No thumbnail images were returned. Please try again.");
             }
 
+            const isDemoResponse = Boolean(data.demo);
             if (typeof data.message === "string" && data.message.trim()) {
                 if (/\.env|replicate_api_token|demo/i.test(data.message)) {
-                    setDemoNotice("Preview mode active — showing sample thumbnails.");
+                    setDemoNotice("Preview mode active — showing sample thumbnails (no AI credit charged).");
                 } else {
                     setDemoNotice(data.message.trim());
                 }
             }
 
-            // Success! Increment usage only after verified non-empty images
+            // Success! Only charge credits & write Cloud History for real AI renders (never demo placeholders)
             setGeneratedImages(validImages);
-            increment("youtube-ai-thumbnail-generator");
-
-            // Save to Cloud History
-            try {
-                await saveHistory('youtube-ai-thumbnail-generator', {
-                    prompt,
-                    style,
-                    images: validImages
-                });
-            } catch (error) {
-                console.error("Failed to save to cloud history:", error);
+            if (!isDemoResponse) {
+                increment("youtube-ai-thumbnail-generator");
+                try {
+                    await saveHistory('youtube-ai-thumbnail-generator', {
+                        prompt,
+                        style,
+                        images: validImages
+                    });
+                } catch (error) {
+                    console.error("Failed to save to cloud history:", error);
+                }
             }
         } catch (err) {
             console.error("Generation error:", err);
@@ -176,6 +213,9 @@ export default function AIThumbnailGenerator() {
             description="Generate 2 stunning thumbnail options with AI - pick the best one"
         >
             <div className="space-y-6">
+                <Suspense fallback={null}>
+                    <AIThumbnailSearchSync onSyncParams={handleSyncParams} />
+                </Suspense>
                 <UsageBanner type="image" toolSlug="youtube-ai-thumbnail-generator" />
                 <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
@@ -197,12 +237,21 @@ export default function AIThumbnailGenerator() {
                         }}
                     />
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <Select
                             label="Thumbnail Style"
                             options={styleOptions}
                             value={style}
                             onChange={(e) => setStyle(e.target.value)}
+                        />
+                        <Select
+                            label="Aspect Ratio"
+                            options={[
+                                { value: "16:9", label: "16:9 Standard YouTube (1280×720)" },
+                                { value: "9:16", label: "9:16 Shorts Cover (1080×1920)" },
+                            ]}
+                            value={aspectRatio}
+                            onChange={(e) => setAspectRatio(e.target.value === "9:16" ? "9:16" : "16:9")}
                         />
                         <div className="flex items-end">
                             <Button
@@ -303,7 +352,7 @@ export default function AIThumbnailGenerator() {
                                             AI Generated
                                         </span>
                                     </div>
-                                    <div className="aspect-video rounded-xl overflow-hidden bg-slate-200">
+                                    <div className={`${aspectRatio === "9:16" ? "aspect-[9/16] max-w-[260px] mx-auto" : "aspect-video"} rounded-xl overflow-hidden bg-slate-200`}>
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img
                                             key={imageUrl}
@@ -318,24 +367,57 @@ export default function AIThumbnailGenerator() {
                                             }}
                                         />
                                     </div>
-                                    <Button
-                                        onClick={() => handleDownload(imageUrl, index)}
-                                        className="w-full"
-                                        variant={index === 0 ? "primary" : "secondary"}
-                                    >
-                                        <FaDownload className="mr-2" />
-                                        Download Option {index + 1}
-                                    </Button>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <Button
+                                            onClick={() => handleDownload(imageUrl, index)}
+                                            className="w-full"
+                                            variant={index === 0 ? "primary" : "secondary"}
+                                        >
+                                            <FaDownload className="mr-1.5" />
+                                            Download
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => setComposerImageUrl(imageUrl)}
+                                            className="w-full"
+                                        >
+                                            <FaFont className="mr-1.5" />
+                                            Add Text Overlay
+                                        </Button>
+                                    </div>
                                 </div>
                             ))}
                         </div>
 
+                        {composerImageUrl && (
+                            <ThumbnailCanvasComposer
+                                key={composerImageUrl}
+                                imageUrl={composerImageUrl}
+                                initialText={initialOverlayText}
+                                aspect={aspectRatio}
+                                onClose={() => setComposerImageUrl(null)}
+                            />
+                        )}
+
                         {/* Generate More Button */}
-                        <div className="text-center">
+                        <div className="flex flex-wrap items-center justify-center gap-3">
                             <Button variant="secondary" onClick={handleGenerate}>
                                 <FaMagic className="mr-2" />
                                 Generate 2 More Options
                             </Button>
+                            <Link
+                                href="/tools/youtube-thumbnail-comparator"
+                                className="inline-flex items-center px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 hover:border-purple-300 hover:text-purple-700"
+                            >
+                                Blind A/B Compare →
+                            </Link>
+                            <Link
+                                href="/tools/thumbnail-critique"
+                                className="inline-flex items-center px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 hover:border-purple-300 hover:text-purple-700"
+                            >
+                                Run Vision AI Critique →
+                            </Link>
                         </div>
 
                         <div className="bg-blue-50 border border-blue-200/80 rounded-xl p-4">

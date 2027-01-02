@@ -14,6 +14,7 @@ import {
 } from "react-icons/fa";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
+import ChannelAutoFillBar from "@/components/tools/ChannelAutoFillBar";
 import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
 import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
 import { useVideoPack } from "@/context/VideoPackContext";
@@ -65,18 +66,29 @@ function PartnershipSearchSync({
   return null;
 }
 
+const CURRENCIES = {
+  USD: { symbol: "$", label: "USD ($)" },
+  GBP: { symbol: "£", label: "GBP (£)" },
+  EUR: { symbol: "€", label: "EUR (€)" },
+  CAD: { symbol: "CA$", label: "CAD ($)" },
+  AUD: { symbol: "AU$", label: "AUD ($)" },
+} as const;
+type BoostCurrency = keyof typeof CURRENCIES;
+
 export default function CreatorPartnershipBoostCalculator() {
   const [avgViewsInput, setAvgViewsInput] = useState("50000");
   const handleSyncViews = useCallback((nextViews: string) => {
     setAvgViewsInput(nextViews);
   }, []);
 
+  const [currency, setCurrency] = useState<BoostCurrency>("USD");
   const [nicheId, setNicheId] = useState<string>("tech");
   const [tier1Share, setTier1Share] = useState<number>(60);
   const [boostId, setBoostId] = useState<string>("60d");
   const [formatId, setFormatId] = useState<string>("integration");
   const [copiedClause, setCopiedClause] = useState(false);
   const [copyError, setCopyError] = useState("");
+  const currSymbol = CURRENCIES[currency].symbol;
 
   const { pack, updatePack } = useVideoPack();
 
@@ -122,17 +134,17 @@ export default function CreatorPartnershipBoostCalculator() {
     const boostClause =
       activeBoost.pct === 0
         ? "Usage Rights Clause: This fee covers organic channel upload and description links only. Paid ad amplification (YouTube Creator Partnerships / Google Ads linking) is excluded unless licensed separately."
-        : `Paid Ad Boost & Whitelisting Clause: Includes non-exclusive YouTube Creator Partnerships ad-linking permission (${activeBoost.short}) for $${calculations.adBoostFee.toLocaleString("en-US")}. Usage automatically expires at the end of the ${activeBoost.id.replace("d", "-day")} flight unless renewed in writing. Category exclusivity and raw file buyouts are excluded.`;
+        : `Paid Ad Boost & Whitelisting Clause: Includes non-exclusive YouTube Creator Partnerships ad-linking permission (${activeBoost.short}) for ${currSymbol}${calculations.adBoostFee.toLocaleString("en-US")}. Usage automatically expires at the end of the ${activeBoost.id.replace("d", "-day")} flight unless renewed in writing. Category exclusivity and raw file buyouts are excluded.`;
 
     return `Subject: YouTube Sponsorship + Ad Boost Proposal (~${calculations.avgViews.toLocaleString("en-US")} Avg Views)
 
 Hi [Brand Partner / Agency Name],
 
-Thanks for reaching out! Based on our channel's last 10 uploads averaging ${calculations.avgViews.toLocaleString("en-US")} views with ${tier1Share}% Tier-1 audience share (US/UK/CA/AU) in the ${activeNiche.label.split(" (")[0]} category, here is our structured 2026 package quote:
+Thanks for reaching out! Based on our channel's last 10 uploads averaging ${calculations.avgViews.toLocaleString("en-US")} views with ${tier1Share}% Tier-1 audience share (US/UK/CA/AU) in the ${activeNiche.label.split(" (")[0]} category, here is our structured 2027 package quote (${currency}):
 
-• ${activeFormat.label.split(" (")[0]} (Base Organic Fee): $${calculations.baseOrganicRate.toLocaleString("en-US")}
-• Paid YouTube Partnership Boost (${activeBoost.label}): +$${calculations.adBoostFee.toLocaleString("en-US")}
-• Total Recommended Package Quote: $${calculations.totalPackageQuote.toLocaleString("en-US")}
+• ${activeFormat.label.split(" (")[0]} (Base Organic Fee): ${currSymbol}${calculations.baseOrganicRate.toLocaleString("en-US")}
+• Paid YouTube Partnership Boost (${activeBoost.label}): +${currSymbol}${calculations.adBoostFee.toLocaleString("en-US")}
+• Total Recommended Package Quote: ${currSymbol}${calculations.totalPackageQuote.toLocaleString("en-US")}
 
 ${boostClause}
 
@@ -140,7 +152,7 @@ Let me know if you'd like us to hold our upcoming production window and I'll sen
 
 Best,
 [Your Name / Channel Handle]`;
-  }, [calculations, tier1Share, activeNiche, activeFormat, activeBoost]);
+  }, [calculations, tier1Share, activeNiche, activeFormat, activeBoost, currSymbol, currency]);
 
   const handleCopyClause = async () => {
     if (!emailTemplate) return;
@@ -165,8 +177,37 @@ Best,
         <Suspense fallback={null}>
           <PartnershipSearchSync onSyncViews={handleSyncViews} />
         </Suspense>
+
+        <ChannelAutoFillBar
+          label="Auto-Fill Median Views Per Upload From Any @Handle"
+          onAutoFill={(data) => {
+            if (data.medianViews > 0) setAvgViewsInput(String(data.medianViews));
+          }}
+        />
+
         {/* Inputs Card */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Quote Currency
+            </span>
+            <div className="inline-flex flex-wrap gap-1">
+              {(Object.keys(CURRENCIES) as BoostCurrency[]).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setCurrency(c)}
+                  className={`cursor-pointer px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                    currency === c
+                      ? "bg-slate-900 text-white border-slate-900"
+                      : "bg-slate-50 text-slate-700 border-slate-200"
+                  }`}
+                >
+                  {CURRENCIES[c].label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -323,10 +364,10 @@ Best,
                   Base Organic Integration Rate
                 </span>
                 <span className="text-3xl font-black text-slate-900 font-outfit block mt-1">
-                  ${calculations.baseOrganicRate.toLocaleString("en-US")}
+                  {currSymbol}{calculations.baseOrganicRate.toLocaleString("en-US")}
                 </span>
                 <span className="text-xs text-slate-600 block mt-1.5">
-                  Effective CPM: <strong>${calculations.effectiveCpm}</strong> ({tier1Share}% Tier-1)
+                  Effective CPM: <strong>{currSymbol}{calculations.effectiveCpm}</strong> ({tier1Share}% Tier-1)
                 </span>
               </div>
 
@@ -335,7 +376,7 @@ Best,
                   Paid Partnership Ad-Boost Fee
                 </span>
                 <span className="text-3xl font-black text-indigo-800 font-outfit block mt-1">
-                  +${calculations.adBoostFee.toLocaleString("en-US")}
+                  +{currSymbol}{calculations.adBoostFee.toLocaleString("en-US")}
                 </span>
                 <span className="text-xs text-indigo-900/80 block mt-1.5">
                   {activeBoost.label} ad whitelisting license
@@ -347,10 +388,10 @@ Best,
                   Total Recommended Quote
                 </span>
                 <span className="text-3xl sm:text-4xl font-black font-outfit block mt-1">
-                  ${calculations.totalPackageQuote.toLocaleString("en-US")}
+                  {currSymbol}{calculations.totalPackageQuote.toLocaleString("en-US")}
                 </span>
                 <span className="text-xs text-purple-100 block mt-1.5">
-                  Floor: ${calculations.negotiationFloor.toLocaleString("en-US")} · Anchor: $
+                  Floor: {currSymbol}{calculations.negotiationFloor.toLocaleString("en-US")} · Anchor: {currSymbol}
                   {calculations.agencyAnchorQuote.toLocaleString("en-US")}
                 </span>
               </div>

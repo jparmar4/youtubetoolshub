@@ -89,6 +89,7 @@ function normalizeBrandList(val: unknown): BrandName[] {
 
 export default function ChannelNameGenerator() {
     const [niche, setNiche] = useState("");
+    const [nameSeed, setNameSeed] = useState("");
     const [tone, setTone] = useState("fun");
     const [names, setNames] = useState<ChannelNameResults | null>(null);
     const [loading, setLoading] = useState(false);
@@ -112,14 +113,18 @@ export default function ChannelNameGenerator() {
         setError("");
         setLoading(true);
         setNames(null);
+        setHandleChecks({});
 
         try {
+            const combinedNiche = nameSeed.trim()
+                ? `${niche.trim()} (incorporate creator name/seed "${nameSeed.trim()}" where natural)`
+                : niche.trim();
             const response = await fetch("/api/generate", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     tool: "channel-name",
-                    niche,
+                    niche: combinedNiche,
                     tone: toneOptions.find(t => t.value === tone)?.label,
                 }),
             });
@@ -222,6 +227,11 @@ export default function ChannelNameGenerator() {
         }
     };
 
+    const handleCheckTop5 = async () => {
+        const top = getAllNames().slice(0, 5);
+        await Promise.all(top.map((n) => checkAvailability(n)));
+    };
+
     const openHandleOnYouTube = (name: string) => {
         const cleanName = name.replace(/[^a-zA-Z0-9._-]/g, "").toLowerCase();
         if (!cleanName) return;
@@ -244,7 +254,7 @@ export default function ChannelNameGenerator() {
                 <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
                 {/* Input Section */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div className="md:col-span-2">
                         <Input
                             label="Your Niche / Content Topic"
@@ -261,6 +271,12 @@ export default function ChannelNameGenerator() {
                             }}
                         />
                     </div>
+                    <Input
+                        label="Your Name / Keyword Seed (Optional)"
+                        placeholder="e.g., Sam, Studio, Forge"
+                        value={nameSeed}
+                        onChange={(e) => setNameSeed(e.target.value)}
+                    />
                     <Select
                         label="Brand Personality"
                         options={toneOptions}
@@ -308,7 +324,7 @@ export default function ChannelNameGenerator() {
                 {/* Results Section */}
                 {names && !loading && (
                     <div className="space-y-8 animate-fade-in">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
                             <div>
                                 <h3 className="text-xl font-bold text-slate-900">
                                     Your Brand Portfolio
@@ -317,11 +333,16 @@ export default function ChannelNameGenerator() {
                                     {totalNamesCount} curated {totalNamesCount === 1 ? "name" : "names"} across {activeStylesCount} {activeStylesCount === 1 ? "style" : "styles"}
                                 </p>
                             </div>
-                            <CopyButton
-                                text={getAllNames().join("\n")}
-                                variant="button"
-                                label="Copy Portfolio"
-                            />
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Button variant="outline" onClick={() => void handleCheckTop5()}>
+                                    Check Top 5 @Handles Live
+                                </Button>
+                                <CopyButton
+                                    text={getAllNames().join("\n")}
+                                    variant="button"
+                                    label="Copy Portfolio"
+                                />
+                            </div>
                         </div>
 
                         {/* Categorized Names */}
@@ -371,41 +392,67 @@ export default function ChannelNameGenerator() {
                                                         {item.reason}
                                                     </p>
 
-                                                    <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-                                                        {handleChecks[item.name] === "available" ? (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => openHandleOnYouTube(item.name)}
-                                                                className="cursor-pointer flex-1 flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md py-1.5"
-                                                            >
-                                                                <FaCheckCircle className="w-3 h-3" />
-                                                                @Handle Free
-                                                            </button>
-                                                        ) : handleChecks[item.name] === "taken" ? (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => openHandleOnYouTube(item.name)}
-                                                                className="cursor-pointer flex-1 flex items-center justify-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-md py-1.5"
-                                                            >
-                                                                <FaTimesCircle className="w-3 h-3" />
-                                                                @Handle Taken
-                                                            </button>
-                                                        ) : (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => void checkAvailability(item.name)}
-                                                                disabled={handleChecks[item.name] === "checking"}
-                                                                className="cursor-pointer flex-1 flex items-center justify-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md py-1.5 transition-colors disabled:opacity-60"
-                                                            >
-                                                                {handleChecks[item.name] === "checking" ? (
-                                                                    <FaSpinner className="w-3 h-3 animate-spin" />
-                                                                ) : (
+                                                    <div className="space-y-2 pt-2 border-t border-slate-100">
+                                                        <div className="flex items-center gap-2">
+                                                            {handleChecks[item.name] === "available" ? (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => openHandleOnYouTube(item.name)}
+                                                                    className="cursor-pointer flex-1 flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md py-1.5"
+                                                                >
+                                                                    <FaCheckCircle className="w-3 h-3" />
+                                                                    @Handle Free
+                                                                </button>
+                                                            ) : handleChecks[item.name] === "taken" ? (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => openHandleOnYouTube(item.name)}
+                                                                    className="cursor-pointer flex-1 flex items-center justify-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-md py-1.5"
+                                                                >
+                                                                    <FaTimesCircle className="w-3 h-3" />
+                                                                    @Handle Taken
+                                                                </button>
+                                                            ) : handleChecks[item.name] === "unknown" ? (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => openHandleOnYouTube(item.name)}
+                                                                    className="cursor-pointer flex-1 flex items-center justify-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200 rounded-md py-1.5"
+                                                                >
                                                                     <FaExternalLinkAlt className="w-3 h-3" />
-                                                                )}
-                                                                {handleChecks[item.name] === "checking" ? "Checking..." : "Check @Handle"}
-                                                            </button>
-                                                        )}
-                                                        <CopyButton text={item.name} />
+                                                                    Verify on YouTube ↗
+                                                                </button>
+                                                            ) : (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => void checkAvailability(item.name)}
+                                                                    disabled={handleChecks[item.name] === "checking"}
+                                                                    className="cursor-pointer flex-1 flex items-center justify-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md py-1.5 transition-colors disabled:opacity-60"
+                                                                >
+                                                                    {handleChecks[item.name] === "checking" ? (
+                                                                        <FaSpinner className="w-3 h-3 animate-spin" />
+                                                                    ) : (
+                                                                        <FaExternalLinkAlt className="w-3 h-3" />
+                                                                    )}
+                                                                    {handleChecks[item.name] === "checking" ? "Checking..." : "Check @Handle"}
+                                                                </button>
+                                                            )}
+                                                            <CopyButton text={item.name} />
+                                                        </div>
+                                                        {(() => {
+                                                            const slug = item.name.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+                                                            if (!slug) return null;
+                                                            return (
+                                                                <div className="flex items-center justify-between text-[10px] font-bold text-slate-500">
+                                                                    <span>Cross-check:</span>
+                                                                    <div className="flex items-center gap-2">
+                                                                        <a href={`https://www.instagram.com/${slug}/`} target="_blank" rel="noopener noreferrer" className="hover:text-purple-700">IG</a>
+                                                                        <a href={`https://www.tiktok.com/@${slug}`} target="_blank" rel="noopener noreferrer" className="hover:text-purple-700">TikTok</a>
+                                                                        <a href={`https://x.com/${slug}`} target="_blank" rel="noopener noreferrer" className="hover:text-purple-700">X</a>
+                                                                        <a href={`https://www.namecheap.com/domains/registration/results/?domain=${slug}.com`} target="_blank" rel="noopener noreferrer" className="hover:text-purple-700">.com</a>
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        })()}
                                                     </div>
                                                 </div>
                                             ))}

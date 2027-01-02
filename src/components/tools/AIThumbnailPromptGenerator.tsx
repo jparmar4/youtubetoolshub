@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, Suspense } from "react";
+import Link from "next/link";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
@@ -370,22 +371,36 @@ export default function AIThumbnailPromptGenerator() {
                     </h3>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {quickPromptTemplates.map((template, i) => (
-                        <div
-                            key={i}
-                            className="bg-white rounded-xl p-4 border border-slate-200 hover:border-purple-500 transition-colors"
-                        >
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="font-medium text-slate-900 text-sm">
-                                    {template.label}
-                                </span>
-                                <CopyButton text={template.prompt} variant="icon" />
+                    {quickPromptTemplates.map((template, i) => {
+                        const resolvedPrompt = template.prompt.replace(
+                            /\[TOPIC\]/g,
+                            videoTopic.trim() || "your video subject",
+                        );
+                        return (
+                            <div
+                                key={i}
+                                className="bg-white rounded-xl p-4 border border-slate-200 hover:border-purple-500 transition-colors flex flex-col justify-between gap-2"
+                            >
+                                <div>
+                                    <div className="flex items-center justify-between mb-2">
+                                        <span className="font-medium text-slate-900 text-sm">
+                                            {template.label}
+                                        </span>
+                                        <CopyButton text={resolvedPrompt} variant="icon" />
+                                    </div>
+                                    <p className="text-xs text-slate-500 line-clamp-3">
+                                        {resolvedPrompt}
+                                    </p>
+                                </div>
+                                <Link
+                                    href={`/tools/youtube-ai-thumbnail-generator?prompt=${encodeURIComponent(resolvedPrompt)}`}
+                                    className="text-[11px] font-bold text-purple-700 hover:underline"
+                                >
+                                    Generate Image →
+                                </Link>
                             </div>
-                            <p className="text-xs text-slate-500 line-clamp-3">
-                                {template.prompt}
-                            </p>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             </div>
 
@@ -434,8 +449,14 @@ export default function AIThumbnailPromptGenerator() {
                                             {prompt}
                                         </p>
                                     </div>
-                                    <div className="flex-shrink-0">
+                                    <div className="flex-shrink-0 flex flex-col gap-2">
                                         <CopyButton text={prompt} variant="button" label="Copy" />
+                                        <Link
+                                            href={`/tools/youtube-ai-thumbnail-generator?prompt=${encodeURIComponent(prompt)}`}
+                                            className="inline-flex items-center justify-center rounded-lg bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 text-xs font-bold transition-colors"
+                                        >
+                                            Generate Image →
+                                        </Link>
                                     </div>
                                 </div>
                             </div>

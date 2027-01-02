@@ -378,7 +378,7 @@ export default function ABPackagingStudio() {
                 className={`rounded-2xl p-4 sm:p-6 border transition-colors ${
                   feedTheme === "dark"
                     ? "bg-[#0f0f0f] border-slate-800 text-white"
-                    : "bg-slate-50 border-slate-200 text-slate-900"
+                    : "keep-light bg-slate-50 border-slate-200 text-slate-900"
                 }`}
               >
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -517,6 +517,12 @@ export default function ABPackagingStudio() {
                         <p className="text-[11px] font-mono text-slate-700 leading-relaxed">
                           {v.aiImagePrompt}
                         </p>
+                        <Link
+                          href={`/tools/youtube-ai-thumbnail-generator?prompt=${encodeURIComponent(v.aiImagePrompt)}&overlay=${encodeURIComponent(v.thumbnailTextOverlay)}`}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 text-[11px] font-bold transition-colors"
+                        >
+                          Generate Image + Overlay →
+                        </Link>
                       </div>
 
                       <div className="flex items-start gap-2 text-xs text-slate-600">

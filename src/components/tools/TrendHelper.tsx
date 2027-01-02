@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
@@ -11,7 +12,7 @@ import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
-import { FaChartLine, FaSpinner, FaFire, FaEye, FaLightbulb } from "react-icons/fa";
+import { FaChartLine, FaSpinner, FaFire, FaEye, FaLightbulb, FaBolt, FaExternalLinkAlt } from "react-icons/fa";
 import { saveHistory } from "@/lib/history";
 import YouTubeApiAttribution from "@/components/ui/YouTubeApiAttribution";
 
@@ -23,6 +24,9 @@ interface TrendingVideo {
     thumbnail: string;
     channel: string;
     views: string;
+    likes?: string;
+    comments?: string;
+    vph?: number;
     publishedAt: string;
     url: string;
 }
@@ -97,10 +101,32 @@ const regionOptions = [
     { value: "in", label: "India" },
     { value: "ca", label: "Canada" },
     { value: "au", label: "Australia" },
+    { value: "de", label: "Germany" },
+    { value: "fr", label: "France" },
+    { value: "jp", label: "Japan" },
+    { value: "kr", label: "South Korea" },
+    { value: "br", label: "Brazil" },
+    { value: "mx", label: "Mexico" },
+    { value: "es", label: "Spain" },
+    { value: "sg", label: "Singapore" },
+    { value: "ae", label: "UAE" },
+];
+
+const categoryOptions = [
+    { value: "", label: "All Categories" },
+    { value: "28", label: "Science & Tech" },
+    { value: "20", label: "Gaming" },
+    { value: "27", label: "Education" },
+    { value: "24", label: "Entertainment" },
+    { value: "10", label: "Music" },
+    { value: "17", label: "Sports" },
+    { value: "22", label: "People & Blogs" },
+    { value: "26", label: "Howto & Style" },
 ];
 
 export default function TrendHelper() {
     const [region, setRegion] = useState("us");
+    const [category, setCategory] = useState("");
     const [niche, setNiche] = useState("");
     const [trendingVideos, setTrendingVideos] = useState<TrendingVideo[]>([]);
     const [aiSuggestions, setAiSuggestions] = useState<AISuggestion[]>([]);
@@ -112,6 +138,15 @@ export default function TrendHelper() {
 
     const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
 
+    const buildTrendingUrl = useCallback(
+        (targetRegion: string, targetCategory: string) => {
+            const params = new URLSearchParams({ region: targetRegion });
+            if (targetCategory) params.set("category", targetCategory);
+            return `/api/trending?${params.toString()}`;
+        },
+        [],
+    );
+
     // Manual refresh for viral trending videos
     const fetchTrending = useCallback(async () => {
         setLoadingTrending(true);
@@ -119,7 +154,7 @@ export default function TrendHelper() {
         setIsDemo(false);
 
         try {
-            const response = await fetch(`/api/trending?region=${encodeURIComponent(region)}`);
+            const response = await fetch(buildTrendingUrl(region, category));
             const data = await response.json().catch(() => null);
 
             if (data?.demo) {
@@ -142,7 +177,7 @@ export default function TrendHelper() {
         } finally {
             setLoadingTrending(false);
         }
-    }, [region]);
+    }, [region, category, buildTrendingUrl]);
 
     // Fetch AI suggestions based on niche
     const fetchAISuggestions = async () => {
@@ -166,6 +201,9 @@ export default function TrendHelper() {
             const controller = new AbortController();
             timeoutId = setTimeout(() => controller.abort(), 30000);
 
+            const selectedRegionLabel =
+                regionOptions.find((r) => r.value === region)?.label || "United States";
+
             const response = await fetch("/api/generate", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -174,7 +212,7 @@ export default function TrendHelper() {
                     // API prompt uses `topic`; accept niche as the topic seed
                     topic: trimmedNiche,
                     niche: trimmedNiche,
-                    region: "Global",
+                    region: selectedRegionLabel,
                 }),
                 signal: controller.signal,
             });
@@ -246,13 +284,13 @@ export default function TrendHelper() {
         }
     };
 
-    // Load trending on mount and region change
+    // Load trending on mount and region/category change
     useEffect(() => {
         let cancelled = false;
 
         async function loadTrendingForRegion() {
             try {
-                const response = await fetch(`/api/trending?region=${encodeURIComponent(region)}`);
+                const response = await fetch(buildTrendingUrl(region, category));
                 const data = await response.json().catch(() => null);
                 if (cancelled) return;
 
@@ -286,11 +324,11 @@ export default function TrendHelper() {
         return () => {
             cancelled = true;
         };
-    }, [region]);
+    }, [region, category, buildTrendingUrl]);
 
-    const formatViews = (views: string) => {
-        const num = parseInt(views, 10);
-        if (!Number.isFinite(num) || num < 0) return views || "0";
+    const formatViews = (views: string | number) => {
+        const num = typeof views === "number" ? views : parseInt(views, 10);
+        if (!Number.isFinite(num) || num < 0) return String(views || "0");
         if (num >= 1000000) return (num / 1000000).toFixed(1) + "M";
         if (num >= 1000) return (num / 1000).toFixed(1) + "K";
         return num.toLocaleString();
@@ -306,16 +344,29 @@ export default function TrendHelper() {
                 <UsageBanner type="ai" toolSlug="youtube-trend-helper" />
                 <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
-                {/* Region Selector */}
+                {/* Region & Category Selectors */}
                 <div className="flex flex-wrap gap-4 items-end">
-
-                    <div className="w-64">
+                    <div className="w-56">
                         <Select
                             label="Select Region"
                             options={regionOptions}
                             value={region}
                             onChange={(e) => {
                                 setRegion(e.target.value);
+                                setLoadingTrending(true);
+                                setTrendingVideos([]);
+                                setError("");
+                                setIsDemo(false);
+                            }}
+                        />
+                    </div>
+                    <div className="w-52">
+                        <Select
+                            label="Category Filter"
+                            options={categoryOptions}
+                            value={category}
+                            onChange={(e) => {
+                                setCategory(e.target.value);
                                 setLoadingTrending(true);
                                 setTrendingVideos([]);
                                 setError("");
@@ -362,30 +413,69 @@ export default function TrendHelper() {
                                 <p className="text-slate-600">Loading trending videos...</p>
                             </div>
                         ) : trendingVideos.length > 0 ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {trendingVideos.slice(0, 10).map((video, i) => (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {trendingVideos.slice(0, 12).map((video, i) => (
                                     <div
                                         key={video.id}
-                                        className="bg-white border border-slate-200 rounded-xl p-4 hover:border-red-300 transition-colors"
+                                        className="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-purple-300 transition-all shadow-2xs flex flex-col"
                                     >
-                                        <div className="flex items-start gap-3">
-                                            <span className="flex-shrink-0 w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-xs">
-                                                {i + 1}
+                                        <div className="relative aspect-video w-full bg-slate-900 overflow-hidden">
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img
+                                                src={video.thumbnail || `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`}
+                                                alt={video.title}
+                                                loading="lazy"
+                                                className="w-full h-full object-cover"
+                                            />
+                                            <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-950/85 text-white font-black text-xs border border-white/15">
+                                                #{i + 1}
                                             </span>
-                                            <div className="flex-1 min-w-0">
-                                                <h4 className="font-medium text-slate-900 text-sm line-clamp-2">
-                                                    {video.title}
-                                                </h4>
-                                                <div className="flex items-center gap-3 mt-2 text-xs text-slate-500">
-                                                    <span>{video.channel}</span>
+                                            {typeof video.vph === "number" && video.vph > 0 && (
+                                                <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-600/95 text-white font-black text-[11px] shadow">
+                                                    <FaBolt className="w-2.5 h-2.5" />
+                                                    {formatViews(video.vph)} VPH
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                                            <div>
+                                                <a
+                                                    href={video.url || `https://www.youtube.com/watch?v=${video.id}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="font-bold text-slate-900 hover:text-purple-700 text-sm line-clamp-2 leading-snug inline-flex items-start gap-1"
+                                                >
+                                                    <span>{video.title}</span>
+                                                    <FaExternalLinkAlt className="w-2.5 h-2.5 mt-1 shrink-0 opacity-60" />
+                                                </a>
+                                                <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-slate-500">
+                                                    <span className="font-semibold text-slate-700">{video.channel}</span>
                                                     <span className="flex items-center gap-1">
                                                         <FaEye className="w-3 h-3" />
                                                         {formatViews(video.views)} views
                                                     </span>
                                                 </div>
-                                                <div className="mt-2">
-                                                    <CopyButton text={video.title} variant="button" label="Copy Title" />
-                                                </div>
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+                                                <CopyButton text={video.title} variant="button" label="Copy" />
+                                                <Link
+                                                    href={`/watch?v=${encodeURIComponent(video.id)}`}
+                                                    className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors"
+                                                >
+                                                    Video X-Ray
+                                                </Link>
+                                                <Link
+                                                    href={`/tools/thumbnail-critique?v=${encodeURIComponent(video.id)}&title=${encodeURIComponent(video.title)}`}
+                                                    className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+                                                >
+                                                    Critique
+                                                </Link>
+                                                <Link
+                                                    href={`/tools/youtube-title-generator?topic=${encodeURIComponent(video.title)}`}
+                                                    className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
+                                                >
+                                                    Remix Title
+                                                </Link>
                                             </div>
                                         </div>
                                     </div>
@@ -452,19 +542,30 @@ export default function TrendHelper() {
                             {aiSuggestions.map((suggestion, i) => (
                                 <div
                                     key={i}
-                                    className="bg-gradient-to-br from-yellow-50 to-orange-50 rounded-xl p-4"
+                                    className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/70 rounded-xl p-4"
                                 >
                                     <div className="flex items-start gap-3">
-                                        <span className="text-xl">🔥</span>
-                                        <div>
-                                            <h4 className="font-medium text-slate-900">
+                                        <span className="text-xl" aria-hidden="true">🔥</span>
+                                        <div className="flex-1 min-w-0">
+                                            <h4 className="font-bold text-slate-900">
                                                 {suggestion.topic}
                                             </h4>
-                                            <p className="text-sm text-slate-600 mt-1">
+                                            <p className="text-sm text-slate-700 mt-1">
                                                 {suggestion.angle}
                                             </p>
-                                            <div className="mt-2">
+                                            {suggestion.reason && suggestion.reason !== suggestion.angle && (
+                                                <p className="text-xs text-amber-800 mt-1.5 font-medium">
+                                                    Why now: {suggestion.reason}
+                                                </p>
+                                            )}
+                                            <div className="mt-3 flex flex-wrap items-center gap-2">
                                                 <CopyButton text={suggestion.topic} variant="button" label="Copy" />
+                                                <Link
+                                                    href={`/tools/youtube-title-generator?topic=${encodeURIComponent(suggestion.topic)}`}
+                                                    className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-amber-200 text-slate-800 hover:border-purple-300 hover:text-purple-700 transition-colors"
+                                                >
+                                                    Generate Titles →
+                                                </Link>
                                             </div>
                                         </div>
                                     </div>

@@ -220,7 +220,7 @@ const rawToolMeta: RawToolMeta[] = [
     {
         slug: "youtube-hashtag-generator",
         name: "YouTube Hashtag Generator",
-        description: "Generate relevant hashtags for your YouTube videos. Get broad and specific hashtag suggestions tailored to the 2026 discovery algorithm.",
+        description: "Generate relevant hashtags for your YouTube videos. Get broad and specific hashtag suggestions tailored to the 2027 discovery algorithm.",
         shortDescription: "Generate video hashtags",
         primaryCategory: "utilities",
         icon: FaHashtag,
@@ -240,7 +240,7 @@ const rawToolMeta: RawToolMeta[] = [
     {
         slug: "youtube-channel-id-finder",
         name: "YouTube Channel ID Finder",
-        description: "Find the unique Channel ID (UC...) and User ID for any YouTube channel. Essential for API integrations and advanced research in 2026.",
+        description: "Find the unique Channel ID (UC...), Uploads Playlist (UU...), and RSS feed for any YouTube channel. Essential for API integrations and creator research.",
         shortDescription: "Find any YouTube Channel ID",
         primaryCategory: "utilities",
         icon: FaIdCard,
@@ -310,11 +310,11 @@ const rawToolMeta: RawToolMeta[] = [
     {
         slug: "youtube-shorts-script-planner",
         name: "YouTube Shorts Script and Shot Planner",
-        description: "Build a YouTube Shorts script, shot timeline, and recording checklist without uploading your footage.",
+        description: "Build a YouTube Shorts script, shot timeline, and recording checklist with AI or local templates without uploading your footage.",
         shortDescription: "Plan a Shorts script and shot timeline",
         primaryCategory: "channel-growth",
         icon: FaVideo,
-        isAI: false,
+        isAI: true,
         isFeatured: true,
     },
     {
@@ -400,7 +400,7 @@ const rawToolMeta: RawToolMeta[] = [
     {
         slug: "patreon-vs-youtube-memberships-vs-fourthwall-fee-calculator",
         name: "Patreon vs YouTube Memberships vs Fourthwall Fee Calculator",
-        description: "Compare platform cuts and Stripe processing fees across YouTube Channel Memberships (30%), Patreon (8-12%), and Fourthwall (0%). Calculate creator take-home pay.",
+        description: "Compare platform fees, Stripe cuts, and Apple iOS fees across YouTube Memberships (30%), Patreon (10%/8%), Fourthwall (5%), and Skool. See real net pay.",
         shortDescription: "Compare platform fees and take-home pay across creator membership platforms",
         primaryCategory: "analytics-earnings",
         icon: FaStore,

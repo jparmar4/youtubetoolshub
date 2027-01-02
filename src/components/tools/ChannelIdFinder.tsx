@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
@@ -9,7 +11,7 @@ import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
-import { FaSearch, FaSpinner, FaIdCard, FaUser } from "react-icons/fa";
+import { FaSearch, FaSpinner, FaIdCard, FaUser, FaRss, FaListUl, FaDownload, FaGlobe, FaCalendarAlt } from "react-icons/fa";
 import Image from "next/image";
 import { saveHistory } from "@/lib/history";
 import YouTubeApiAttribution from "@/components/ui/YouTubeApiAttribution";
@@ -19,6 +21,10 @@ interface ChannelDetails {
     title: string;
     description?: string;
     customUrl?: string;
+    uploadsPlaylistId?: string;
+    rssFeedUrl?: string;
+    country?: string;
+    keywords?: string;
     publishedAt?: string;
     thumbnails?: {
         default?: { url?: string };
@@ -31,6 +37,18 @@ interface ChannelDetails {
         videoCount?: string | number | null;
         hiddenSubscriberCount?: boolean;
     };
+}
+
+function ChannelIdUrlSync({ onQuery }: { onQuery: (q: string) => void }) {
+    const sp = useSearchParams();
+    const q = (sp.get("query") || sp.get("handle") || "").trim();
+    const lastRef = useRef("");
+    useEffect(() => {
+        if (!q || lastRef.current === q) return;
+        lastRef.current = q;
+        onQuery(q);
+    }, [q, onQuery]);
+    return null;
 }
 
 const ALLOWED_IMAGE_HOSTS = new Set([
@@ -78,7 +96,7 @@ export default function ChannelIdFinder() {
     const [activePreset, setActivePreset] = useState<string | null>(null);
     const [avatarError, setAvatarError] = useState(false);
 
-    const handleSearch = async (overrideQuery?: string) => {
+    const handleSearch = useCallback(async (overrideQuery?: string) => {
         const target = (overrideQuery ?? query).trim();
         setError("");
         setChannelData(null);
@@ -139,6 +157,18 @@ export default function ChannelIdFinder() {
                         : "YouTube Channel",
                 description: typeof data.description === "string" ? data.description : undefined,
                 customUrl: resolvedHandle,
+                uploadsPlaylistId:
+                    typeof data.uploadsPlaylistId === "string" && data.uploadsPlaylistId.trim()
+                        ? data.uploadsPlaylistId.trim()
+                        : resolvedId.startsWith("UC")
+                          ? `UU${resolvedId.slice(2)}`
+                          : undefined,
+                rssFeedUrl:
+                    typeof data.rssFeedUrl === "string" && data.rssFeedUrl.trim()
+                        ? data.rssFeedUrl.trim()
+                        : `https://www.youtube.com/feeds/videos.xml?channel_id=${resolvedId}`,
+                country: typeof data.country === "string" && data.country.trim() ? data.country.trim() : undefined,
+                keywords: typeof data.keywords === "string" && data.keywords.trim() ? data.keywords.trim() : undefined,
                 publishedAt: typeof data.publishedAt === "string" ? data.publishedAt : undefined,
                 thumbnails: data.thumbnails && typeof data.thumbnails === "object" ? data.thumbnails : undefined,
                 statistics: data.statistics && typeof data.statistics === "object" ? data.statistics : undefined,
@@ -163,7 +193,12 @@ export default function ChannelIdFinder() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [query]);
+
+    const handleUrlAuto = useCallback((q: string) => {
+        setQuery(q);
+        void handleSearch(q);
+    }, [handleSearch]);
 
     const avatarUrl =
         channelData?.thumbnails?.high?.url ||
@@ -178,6 +213,9 @@ export default function ChannelIdFinder() {
             description="Find the unique Channel ID (UC...) and User ID for any YouTube channel instantly."
         >
             <div className="space-y-8">
+                <Suspense fallback={null}>
+                    <ChannelIdUrlSync onQuery={handleUrlAuto} />
+                </Suspense>
                 {/* Input Section */}
                 <div className="max-w-2xl mx-auto space-y-4">
                     <PresetPills
@@ -296,48 +334,129 @@ export default function ChannelIdFinder() {
                                             </span>{" "}
                                             Views
                                         </div>
+                                        {channelData.country && (
+                                            <div className="bg-slate-50 px-3 py-1 rounded-lg text-sm text-slate-600 inline-flex items-center gap-1.5">
+                                                <FaGlobe className="w-3 h-3 text-slate-400" />
+                                                <span className="font-bold text-slate-900">{channelData.country}</span>
+                                            </div>
+                                        )}
+                                        {channelData.publishedAt && (
+                                            <div className="bg-slate-50 px-3 py-1 rounded-lg text-sm text-slate-600 inline-flex items-center gap-1.5">
+                                                <FaCalendarAlt className="w-3 h-3 text-slate-400" />
+                                                <span>Joined {new Date(channelData.publishedAt).toLocaleDateString("en-US", { month: "short", year: "numeric" })}</span>
+                                            </div>
+                                        )}
                                     </div>
+                                    {avatarUrl && (
+                                        <div className="pt-2">
+                                            <a
+                                                href={`/api/download-image?url=${encodeURIComponent(avatarUrl)}&filename=${encodeURIComponent(`${channelData.id}-avatar.jpg`)}`}
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 text-xs font-bold text-slate-800 hover:text-purple-800 transition-colors"
+                                            >
+                                                <FaDownload className="w-3 h-3" /> Download HD Avatar
+                                            </a>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="bg-blue-50 border border-blue-100 rounded-2xl p-6">
-                                <div className="flex items-center gap-3 mb-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div className="bg-blue-50 border border-blue-100 rounded-2xl p-5">
+                                <div className="flex items-center gap-3 mb-3">
                                     <div className="p-2 bg-blue-100 rounded-lg">
-                                        <FaIdCard className="w-6 h-6 text-blue-600" />
+                                        <FaIdCard className="w-5 h-5 text-blue-600" />
                                     </div>
-                                    <h3 className="text-lg font-bold text-slate-900">Channel ID</h3>
+                                    <h3 className="text-base font-bold text-slate-900">Permanent Channel ID (UC...)</h3>
                                 </div>
-                                <div className="bg-white rounded-xl p-4 flex items-center justify-between gap-4 shadow-sm">
-                                    <code className="text-lg font-mono text-blue-600 break-all">
+                                <div className="bg-white rounded-xl p-3.5 flex items-center justify-between gap-3 shadow-sm">
+                                    <code className="text-sm sm:text-base font-mono text-blue-600 break-all">
                                         {channelData.id}
                                     </code>
                                     <CopyButton text={channelData.id} variant="icon" />
                                 </div>
-                                <p className="mt-3 text-sm text-blue-700 opacity-80">
-                                    This is the permanent unique identifier for the channel.
+                                <p className="mt-2.5 text-xs text-blue-800">
+                                    Never changes even if the creator renames their @handle.
                                 </p>
                             </div>
 
-                            <div className="bg-purple-50 border border-purple-100 rounded-2xl p-6">
-                                <div className="flex items-center gap-3 mb-4">
+                            <div className="bg-purple-50 border border-purple-100 rounded-2xl p-5">
+                                <div className="flex items-center gap-3 mb-3">
                                     <div className="p-2 bg-purple-100 rounded-lg">
-                                        <FaUser className="w-6 h-6 text-purple-600" />
+                                        <FaUser className="w-5 h-5 text-purple-600" />
                                     </div>
-                                    <h3 className="text-lg font-bold text-slate-900">Handle</h3>
+                                    <h3 className="text-base font-bold text-slate-900">Handle &amp; Subscribe Link</h3>
                                 </div>
-                                <div className="bg-white rounded-xl p-4 flex items-center justify-between gap-4 shadow-sm">
-                                    <code className="text-lg font-mono text-purple-600 break-all">
-                                        {channelData.customUrl || "Not set"}
+                                <div className="bg-white rounded-xl p-3.5 flex items-center justify-between gap-3 shadow-sm">
+                                    <code className="text-sm sm:text-base font-mono text-purple-600 break-all">
+                                        {channelData.customUrl || `https://youtube.com/channel/${channelData.id}`}
                                     </code>
-                                    {channelData.customUrl && <CopyButton text={channelData.customUrl} variant="icon" />}
+                                    <CopyButton
+                                        text={`https://www.youtube.com/channel/${channelData.id}?sub_confirmation=1`}
+                                        variant="button"
+                                        label="Copy Sub Link"
+                                    />
                                 </div>
-                                <p className="mt-3 text-sm text-purple-700 opacity-80">
-                                    This is the custom handle for the channel.
+                                <p className="mt-2.5 text-xs text-purple-800">
+                                    One-click subscribe popup URL ready for bios &amp; descriptions.
                                 </p>
                             </div>
+
+                            {channelData.uploadsPlaylistId && (
+                                <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-5">
+                                    <div className="flex items-center justify-between gap-2 mb-3">
+                                        <div className="flex items-center gap-2.5">
+                                            <div className="p-2 bg-emerald-100 rounded-lg">
+                                                <FaListUl className="w-5 h-5 text-emerald-700" />
+                                            </div>
+                                            <h3 className="text-base font-bold text-slate-900">All-Uploads Playlist ID (UU...)</h3>
+                                        </div>
+                                        <Link
+                                            href={`/tools/youtube-playlist-length-calculator?list=${encodeURIComponent(channelData.uploadsPlaylistId)}`}
+                                            className="text-xs font-extrabold text-emerald-700 hover:underline"
+                                        >
+                                            Calc Total Hours →
+                                        </Link>
+                                    </div>
+                                    <div className="bg-white rounded-xl p-3.5 flex items-center justify-between gap-3 shadow-sm">
+                                        <code className="text-sm font-mono text-emerald-700 break-all">
+                                            {channelData.uploadsPlaylistId}
+                                        </code>
+                                        <CopyButton text={channelData.uploadsPlaylistId} variant="icon" />
+                                    </div>
+                                </div>
+                            )}
+
+                            {channelData.rssFeedUrl && (
+                                <div className="bg-amber-50 border border-amber-100 rounded-2xl p-5">
+                                    <div className="flex items-center gap-2.5 mb-3">
+                                        <div className="p-2 bg-amber-100 rounded-lg">
+                                            <FaRss className="w-5 h-5 text-amber-700" />
+                                        </div>
+                                        <h3 className="text-base font-bold text-slate-900">Live XML RSS Feed (Zero-API)</h3>
+                                    </div>
+                                    <div className="bg-white rounded-xl p-3.5 flex items-center justify-between gap-3 shadow-sm">
+                                        <code className="text-xs font-mono text-amber-900 break-all">
+                                            {channelData.rssFeedUrl}
+                                        </code>
+                                        <CopyButton text={channelData.rssFeedUrl} variant="icon" />
+                                    </div>
+                                </div>
+                            )}
                         </div>
+
+                        {channelData.keywords && (
+                            <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-2.5">
+                                <h3 className="text-sm font-bold text-slate-900">Channel Branding Keywords</h3>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {(channelData.keywords.match(/"[^"]+"|\S+/g) || []).slice(0, 24).map((kw, idx) => (
+                                        <span key={idx} className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
+                                            {kw.replace(/^"|"$/g, "")}
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
 
                         {/* Channel Description */}
                         {channelData.description && (

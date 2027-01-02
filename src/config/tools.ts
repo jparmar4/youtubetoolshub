@@ -1457,7 +1457,7 @@ const rawTools: RawTool[] = [
         name: "YouTube Hashtag Generator",
         seoTitle: "Free YouTube Hashtag Generator — Trending Tags Finder",
         seoDescription: "Generate viral YouTube hashtags with AI. Get broad reach and niche-specific hashtags. Optimize discoverability with trending hashtags. Free creator tool!",
-        description: "Generate relevant hashtags for your YouTube videos. Get broad and specific hashtag suggestions tailored to the 2026 discovery algorithm.",
+        description: "Generate relevant hashtags for your YouTube videos. Get broad and specific hashtag suggestions tailored to the 2027 discovery algorithm.",
         shortDescription: "Generate video hashtags",
         primaryCategory: "utilities",
         icon: FaHashtag,
@@ -1639,7 +1639,7 @@ const rawTools: RawTool[] = [
         name: "YouTube Channel ID Finder",
         seoTitle: "YouTube Channel ID & Account Finder — Get UC ID Free",
         seoDescription: "Free YouTube Channel ID and account finder: convert any @handle, channel URL, or video link into its permanent 24-character UC ID and RSS feed instantly.",
-        description: "Find the unique Channel ID (UC...) and User ID for any YouTube channel. Essential for API integrations and advanced research in 2026.",
+        description: "Find the unique Channel ID (UC...), Uploads Playlist (UU...), and RSS feed for any YouTube channel. Essential for API integrations and creator research.",
         shortDescription: "Find any YouTube Channel ID",
         primaryCategory: "utilities",
         icon: FaIdCard,
@@ -2195,12 +2195,12 @@ const rawTools: RawTool[] = [
         slug: "youtube-shorts-script-planner",
         name: "YouTube Shorts Script and Shot Planner",
         seoTitle: "YouTube Shorts Script Maker and Shot Planner",
-        seoDescription: "Create a practical YouTube Shorts script, shot timeline, and recording checklist locally. Plan vertical videos without uploading footage.",
-        description: "Build a YouTube Shorts script, shot timeline, and recording checklist without uploading your footage.",
+        seoDescription: "Create a practical YouTube Shorts script, shot timeline, and recording checklist with AI or local templates. Plan vertical videos without uploading footage.",
+        description: "Build a YouTube Shorts script, shot timeline, and recording checklist with AI or local templates without uploading your footage.",
         shortDescription: "Plan a Shorts script and shot timeline",
         primaryCategory: "channel-growth",
         icon: FaVideo,
-        isAI: false,
+        isAI: true,
         isFeatured: true,
         keywords: ["youtube shorts maker", "youtube shorts script generator", "youtube shorts planner", "shorts editor planning", "youtube shorts ideas", "shorts hook script"],
         definitionBlock: {
@@ -2914,8 +2914,8 @@ const rawTools: RawTool[] = [
         slug: "patreon-vs-youtube-memberships-vs-fourthwall-fee-calculator",
         name: "Patreon vs YouTube Memberships vs Fourthwall Fee Calculator",
         seoTitle: "Patreon vs YouTube Memberships vs Fourthwall Fee Calculator",
-        seoDescription: "Compare platform cuts and Stripe processing fees across YouTube Channel Memberships (30%), Patreon (8-12%), and Fourthwall (0%). Calculate creator take-home pay.",
-        description: "Compare platform cuts and Stripe processing fees across YouTube Channel Memberships (30%), Patreon (8-12%), and Fourthwall (0%). Calculate creator take-home pay.",
+        seoDescription: "Compare platform fees, Stripe cuts, and Apple iOS fees across YouTube Memberships (30%), Patreon (10%/8%), Fourthwall (5%), and Skool. See real net pay.",
+        description: "Compare platform fees, Stripe cuts, and Apple iOS fees across YouTube Memberships (30%), Patreon (10%/8%), Fourthwall (5%), and Skool. See real net pay.",
         shortDescription: "Compare platform fees and take-home pay across creator membership platforms",
         primaryCategory: "analytics-earnings",
         icon: FaStore,
@@ -2941,12 +2941,12 @@ const rawTools: RawTool[] = [
                 content: "YouTube Channel Memberships offer seamless 1-click frictionless signups directly below your video player. However, YouTube takes a permanent 30% platform cut on every membership dollar. While YouTube absorbs credit card transaction fees, a channel grossing $5,000 monthly in memberships gives away $18,000 every year to YouTube."
             },
             {
-                title: "Patreon Pricing Breakdown: Platform Fees vs. Payment Processing",
-                content: "Patreon charges an 8% platform fee on its Pro plan (or 12% on Premium), plus merchant payment processing fees of 2.9% + $0.30 per pledge (or 5% + $0.10 for micro-pledges under $3). Additionally, creators withdrawing international payouts face currency conversion fees of roughly 2.5%, leading to an effective total fee take of 11% to 15%."
+                title: "Patreon Pricing Breakdown: 10% Standard vs. 8% Legacy & Apple iOS Cut",
+                content: "Patreon unified new creator accounts onto a 10% platform fee (while grandfathered legacy Pro creators remain on 8%), plus standard payment processing fees of 2.9% + $0.30 per pledge. On top of that, iOS in-app signups incur Apple's 30% App Store fee unless the creator passes the surcharge through to members or routes fans to web checkout."
             },
             {
-                title: "Why Fourthwall's 0% Membership Fee Model Changes Creator Economics",
-                content: "Fourthwall has disrupted fan subscriptions by charging a 0% platform fee on recurring memberships. Creators pay only standard Stripe/PayPal credit card processing fees (2.9% + $0.30 per transaction) and keep approximately 95% of every dollar earned from recurring supporters."
+                title: "Fourthwall's 5% Digital Membership Fee vs. 0% Physical Merch Model",
+                content: "Fourthwall charges a transparent 5% platform fee on recurring digital memberships and digital downloads (plus standard 2.9% + $0.30 Stripe processing), while taking 0% platform fee on physical print-on-demand merch and offering custom domains plus direct member email ownership. You can also compare Skool's flat monthly software fee ($9/mo Hobby or $99/mo Pro) which becomes the cheapest option once membership volume scales past $2,000+/month."
             },
             {
                 title: "Audience Ownership: Why Supporter Email CSVs Are Non-Negotiable",
@@ -2973,12 +2973,12 @@ const rawTools: RawTool[] = [
                 answer: "YouTube takes a flat 30% revenue share of all Channel Memberships revenue. Creators receive 70% of the gross subscription amount, and YouTube absorbs standard credit card merchant processing costs."
             },
             {
-                question: "What are the fees for Patreon in 2026?",
-                answer: "Patreon charges an 8% platform fee on the Pro plan or 12% on Premium, plus standard payment processing fees (2.9% + $0.30 per charge for pledges over $3, or 5% + $0.10 for micropayments), plus a payout fee depending on transfer method."
+                question: "What are the fees for Patreon in 2027?",
+                answer: "Patreon charges a 10% platform fee for new creator accounts (8% for grandfathered legacy Pro creators), plus standard payment processing fees (2.9% + $0.30 per charge), and Apple's 30% App Store cut on iOS in-app purchases unless billed via web."
             },
             {
-                question: "How does Fourthwall make money if memberships are 0% fee?",
-                answer: "Fourthwall offers 0% platform fees on recurring memberships and digital subscriptions. They monetize through a small margin on physical print-on-demand merchandise and a 5% fee on a la carte digital product catalog sales."
+                question: "What fees does Fourthwall charge on memberships vs. merch?",
+                answer: "Fourthwall charges a 5% platform fee on recurring digital memberships and digital products (plus standard Stripe/PayPal processing), while charging 0% platform fee on physical merchandise sourced through their catalog."
             },
             {
                 question: "Do I get to export my members' email addresses on YouTube?",

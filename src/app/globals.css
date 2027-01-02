@@ -1428,3 +1428,42 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb {
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
   background: #8b5cf6;
 }
+
+/* ==========================================================================
+   CLEAN WHITE-LABEL PDF PRINT MODE (Channel Audits, Media Kits, Rate Cards)
+   ========================================================================== */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  html[data-theme="dark"],
+  body,
+  html[data-theme="dark"] body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+  }
+
+  nav,
+  footer,
+  aside,
+  .announcement-bar,
+  .nebula-bg,
+  ins.adsbygoogle,
+  [data-ad-slot] {
+    display: none !important;
+  }
+
+  html[data-theme="dark"] :where(.bg-white, .bg-slate-50, .bg-slate-100, .card-3d, .studio-console-3d) {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-theme="dark"] :where(.text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600) {
+    color: #0f172a !important;
+  }
+}

@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
         // so exempting claimed "search bots" turned this image proxy into an
         // unlimited-bandwidth relay for anyone sending a Googlebot UA.
         const ip = getRequestIp(req.headers);
-        const rateLimit = enforceRateLimit(`download-image:${ip}`, 30, 60 * 60 * 1000);
+        const rateLimit = enforceRateLimit(`download-image:${ip}`, 120, 60 * 60 * 1000);
         if (!rateLimit.allowed) {
             return NextResponse.json(
                 { error: "Too many downloads. Please try again later." },
@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
 
         // SECURITY: Validate the URL domain to prevent SSRF attacks
         const ALLOWED_DOMAINS = [
-            "i.ytimg.com", "i3.ytimg.com", "i4.ytimg.com",
+            "i.ytimg.com", "i1.ytimg.com", "i2.ytimg.com", "i3.ytimg.com", "i4.ytimg.com",
             "img.youtube.com", "yt3.ggpht.com", "yt3.googleusercontent.com",
             "lh3.googleusercontent.com", "replicate.delivery",
             "pbxt.replicate.delivery", "placehold.co",

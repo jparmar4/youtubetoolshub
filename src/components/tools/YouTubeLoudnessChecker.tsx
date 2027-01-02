@@ -7,6 +7,7 @@ import {
   FaCheck,
   FaCheckCircle,
   FaCopy,
+  FaDownload,
   FaExclamationTriangle,
   FaFileAudio,
   FaPause,
@@ -37,6 +38,8 @@ interface AudioAnalysisResult {
   sampleRate: number;
   channels: number;
   integratedLufs: number;
+  shortTermMaxLufs: number;
+  loudnessRangeLu: number;
   rmsDb: number;
   truePeakDb: number;
   deltaFromYoutubeDb: number;
@@ -46,6 +49,53 @@ interface AudioAnalysisResult {
   needsLimiterIfBoosted: boolean;
   verdict: "optimal" | "quiet" | "loud";
   waveformBins: WaveformBin[];
+}
+
+const PLATFORM_TARGETS = [
+  { name: "YouTube", targetLufs: -14, boostsQuiet: false },
+  { name: "Spotify", targetLufs: -14, boostsQuiet: true },
+  { name: "Apple Podcasts", targetLufs: -16, boostsQuiet: false },
+  { name: "TikTok / Reels", targetLufs: -14, boostsQuiet: false },
+  { name: "Broadcast (EBU R128)", targetLufs: -23, boostsQuiet: true },
+] as const;
+
+function encodeWav16Bit(buffer: AudioBuffer): Blob {
+  const numChannels = buffer.numberOfChannels;
+  const sampleRate = buffer.sampleRate;
+  const length = buffer.length;
+  const bytesPerSample = 2;
+  const blockAlign = numChannels * bytesPerSample;
+  const dataSize = length * blockAlign;
+  const ab = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(ab);
+
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * blockAlign, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, dataSize, true);
+
+  const channelData = Array.from({ length: numChannels }, (_, ch) => buffer.getChannelData(ch));
+  let offset = 44;
+  for (let i = 0; i < length; i++) {
+    for (let ch = 0; ch < numChannels; ch++) {
+      const s = Math.max(-1, Math.min(1, channelData[ch][i]));
+      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      offset += 2;
+    }
+  }
+  return new Blob([ab], { type: "audio/wav" });
 }
 
 function toDb(linear: number): number {
@@ -207,6 +257,37 @@ async function analyzeAudioBuffer(
     integratedLufs = Math.max(-96, rmsDb);
   }
 
+  // 3. Short-Term (3s window) Max LUFS & Loudness Range (LRA = P95 - P10)
+  const stBlockSamples = Math.max(1, Math.floor(sampleRate * 3.0));
+  const stStepSamples = Math.max(1, Math.floor(sampleRate * 0.5));
+  const shortTermValues: number[] = [];
+
+  for (let start = 0; start < weightedBuffer.length; start += stStepSamples) {
+    const end = Math.min(weightedBuffer.length, start + stBlockSamples);
+    if (end - start < Math.min(weightedBuffer.length, sampleRate * 0.5) && shortTermValues.length > 0) break;
+    let powerSum = 0;
+    for (let ch = 0; ch < weightedBuffer.numberOfChannels; ch++) {
+      const chData = weightedBuffer.getChannelData(ch);
+      let sq = 0;
+      for (let i = start; i < end; i++) sq += chData[i] * chData[i];
+      powerSum += sq / Math.max(1, end - start);
+    }
+    if (powerSum > 1e-10) {
+      const lufs = -0.691 + 10 * Math.log10(powerSum);
+      if (lufs > -70) shortTermValues.push(lufs);
+    }
+  }
+
+  let shortTermMaxLufs = integratedLufs;
+  let loudnessRangeLu = 0;
+  if (shortTermValues.length > 0) {
+    shortTermValues.sort((a, b) => a - b);
+    shortTermMaxLufs = shortTermValues[shortTermValues.length - 1];
+    const p10 = shortTermValues[Math.floor(shortTermValues.length * 0.1)] ?? integratedLufs;
+    const p95 = shortTermValues[Math.floor(shortTermValues.length * 0.95)] ?? integratedLufs;
+    loudnessRangeLu = Math.max(0, p95 - p10);
+  }
+
   const roundedLufs = Number(integratedLufs.toFixed(1));
   const deltaFromYoutubeDb = Number((YOUTUBE_TARGET_LUFS - roundedLufs).toFixed(1));
   const clippedPercentage = Number(
@@ -230,6 +311,8 @@ async function analyzeAudioBuffer(
     sampleRate,
     channels: numChannels,
     integratedLufs: roundedLufs,
+    shortTermMaxLufs: Number(shortTermMaxLufs.toFixed(1)),
+    loudnessRangeLu: Number(loudnessRangeLu.toFixed(1)),
     rmsDb,
     truePeakDb,
     deltaFromYoutubeDb,
@@ -278,6 +361,8 @@ export default function YouTubeLoudnessChecker() {
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackMode, setPlaybackMode] = useState<"original" | "youtube">("original");
+  const [exportingWav, setExportingWav] = useState(false);
   const [copiedReport, setCopiedReport] = useState(false);
   const [copyError, setCopyError] = useState("");
 
@@ -286,6 +371,7 @@ export default function YouTubeLoudnessChecker() {
   const audioBufferRef = useRef<AudioBuffer | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null);
+  const gainNodeRef = useRef<GainNode | null>(null);
 
   const stopPlayback = useCallback(() => {
     if (sourceNodeRef.current) {
@@ -450,6 +536,18 @@ export default function YouTubeLoudnessChecker() {
     }
   };
 
+  const getYoutubePlaybackGainLinear = useCallback(
+    (mode: "original" | "youtube"): number => {
+      if (mode === "original" || !analysis) return 1.0;
+      // YouTube only attenuates loud videos (delta < 0); quiet videos stay unchanged
+      if (analysis.deltaFromYoutubeDb < 0) {
+        return Math.pow(10, analysis.deltaFromYoutubeDb / 20);
+      }
+      return 1.0;
+    },
+    [analysis],
+  );
+
   const togglePlayback = () => {
     if (!audioBufferRef.current) return;
     if (isPlaying) {
@@ -459,11 +557,85 @@ export default function YouTubeLoudnessChecker() {
     const ctx = getOrCreateAudioContext();
     const src = ctx.createBufferSource();
     src.buffer = audioBufferRef.current;
-    src.connect(ctx.destination);
+    const gain = ctx.createGain();
+    gain.gain.value = getYoutubePlaybackGainLinear(playbackMode);
+    src.connect(gain);
+    gain.connect(ctx.destination);
     src.onended = () => setIsPlaying(false);
     sourceNodeRef.current = src;
+    gainNodeRef.current = gain;
     src.start(0);
     setIsPlaying(true);
+  };
+
+  const switchPlaybackMode = (nextMode: "original" | "youtube") => {
+    setPlaybackMode(nextMode);
+    if (gainNodeRef.current && audioCtxRef.current) {
+      gainNodeRef.current.gain.setTargetAtTime(
+        getYoutubePlaybackGainLinear(nextMode),
+        audioCtxRef.current.currentTime,
+        0.02,
+      );
+    }
+  };
+
+  const handleExportNormalizedWav = async () => {
+    if (!audioBufferRef.current || !analysis || exportingWav) return;
+    setExportingWav(true);
+    try {
+      const rawBuf = audioBufferRef.current;
+      const gainLinear = Math.pow(10, analysis.deltaFromYoutubeDb / 20);
+      const ceilingLinear = Math.pow(10, SAFE_TRUE_PEAK_DB / 20); // -1.0 dBTP (~0.891)
+
+      const offline = new OfflineAudioContext(
+        rawBuf.numberOfChannels,
+        rawBuf.length,
+        rawBuf.sampleRate,
+      );
+      const src = offline.createBufferSource();
+      src.buffer = rawBuf;
+      const gainNode = offline.createGain();
+      gainNode.gain.value = gainLinear;
+
+      // Brickwall look-ahead-style dynamics compressor to prevent clipping above -1.0 dBTP
+      const limiter = offline.createDynamicsCompressor();
+      limiter.threshold.value = -1.5;
+      limiter.knee.value = 1.0;
+      limiter.ratio.value = 20.0;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.08;
+
+      src.connect(gainNode);
+      gainNode.connect(limiter);
+      limiter.connect(offline.destination);
+      src.start(0);
+
+      const rendered = await offline.startRendering();
+      // Final hard-ceiling safety clamp to guarantee <= -1.0 dBTP
+      for (let ch = 0; ch < rendered.numberOfChannels; ch++) {
+        const d = rendered.getChannelData(ch);
+        for (let i = 0; i < d.length; i++) {
+          if (d[i] > ceilingLinear) d[i] = ceilingLinear;
+          else if (d[i] < -ceilingLinear) d[i] = -ceilingLinear;
+        }
+      }
+
+      const wavBlob = encodeWav16Bit(rendered);
+      const url = URL.createObjectURL(wavBlob);
+      const baseName = analysis.fileName.replace(/\.[^.]+$/, "");
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${baseName}-youtube-14lufs.wav`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast.success("Exported -14 LUFS / -1.0 dBTP normalized WAV locally!");
+    } catch {
+      toast.error("Could not render normalized WAV in this browser.");
+    } finally {
+      setExportingWav(false);
+    }
   };
 
   const formatGainSigned = (db: number): string =>
@@ -590,14 +762,43 @@ Checked 100% locally at YouTubeToolsHub.com/tools/youtube-loudness-checker`;
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex rounded-xl bg-white/10 p-0.5 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => switchPlaybackMode("original")}
+                    className={`cursor-pointer px-2.5 py-1 rounded-lg transition-colors ${
+                      playbackMode === "original" ? "bg-white text-slate-950" : "text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    Original
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchPlaybackMode("youtube")}
+                    className={`cursor-pointer px-2.5 py-1 rounded-lg transition-colors ${
+                      playbackMode === "youtube" ? "bg-amber-400 text-slate-950" : "text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    YouTube ({analysis.deltaFromYoutubeDb < 0 ? `${analysis.deltaFromYoutubeDb.toFixed(1)} dB` : "0 dB"})
+                  </button>
+                </div>
                 <button
                   type="button"
                   onClick={togglePlayback}
                   className="cursor-pointer inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-extrabold transition-colors"
                 >
                   {isPlaying ? <FaPause className="w-3 h-3" /> : <FaPlay className="w-3 h-3" />}
-                  <span>{isPlaying ? "Pause Preview" : "Play Audio"}</span>
+                  <span>{isPlaying ? "Pause" : "Play A/B"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleExportNormalizedWav()}
+                  disabled={exportingWav}
+                  className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold transition-colors disabled:opacity-60"
+                >
+                  <FaDownload className="w-3 h-3" />
+                  <span>{exportingWav ? "Mastering..." : "Export -14 LUFS WAV"}</span>
                 </button>
                 <button
                   type="button"
@@ -630,7 +831,7 @@ Checked 100% locally at YouTubeToolsHub.com/tools/youtube-loudness-checker`;
                   {analysis.integratedLufs} LUFS
                 </span>
                 <span className="text-xs font-semibold block mt-1">
-                  RMS avg: {analysis.rmsDb} dBFS
+                  3s Max: {analysis.shortTermMaxLufs} LUFS · LRA: {analysis.loudnessRangeLu} LU
                 </span>
               </div>
 
@@ -719,6 +920,49 @@ Checked 100% locally at YouTubeToolsHub.com/tools/youtube-loudness-checker`;
                 aria-label="Audio waveform preview highlighting clipped peaks in red"
                 className="w-full h-40 rounded-xl block"
               />
+            </div>
+
+            {/* Multi-Platform Loudness Penalty Table (YouTube vs Spotify vs Apple vs TikTok vs Broadcast) */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-base font-black text-slate-900 font-outfit">
+                  Multi-Platform Loudness Penalty Simulator
+                </h3>
+                <span className="text-xs font-semibold text-slate-500">
+                  Exact automatic gain adjustment applied by major streaming platforms
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                {PLATFORM_TARGETS.map((plat) => {
+                  const diff = +(plat.targetLufs - analysis.integratedLufs).toFixed(1);
+                  const applied = diff < 0 ? diff : plat.boostsQuiet ? diff : 0;
+                  const label =
+                    Math.abs(diff) <= 0.5
+                      ? "0.0 dB (Ideal)"
+                      : applied < 0
+                        ? `${applied.toFixed(1)} dB cut`
+                        : applied > 0
+                          ? `+${applied.toFixed(1)} dB lift`
+                          : `0.0 dB (${Math.abs(diff).toFixed(1)} dB quiet)`;
+                  return (
+                    <div key={plat.name} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+                      <span className="text-xs font-extrabold text-slate-800 block">{plat.name}</span>
+                      <span className="text-[11px] text-slate-500 block">Target {plat.targetLufs} LUFS</span>
+                      <span
+                        className={`mt-1.5 inline-block text-xs font-black px-2 py-0.5 rounded-full ${
+                          Math.abs(diff) <= 0.5
+                            ? "bg-emerald-100 text-emerald-800"
+                            : applied < 0
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-indigo-100 text-indigo-800"
+                        }`}
+                      >
+                        {label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Exact DAW Fix Prescription (Premiere Pro / DaVinci Resolve / CapCut) */}

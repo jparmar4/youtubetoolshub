@@ -245,6 +245,7 @@ export async function POST(request: Request) {
             case "title-ab-tester": {
                 const titleA = str(params.titleA).trim();
                 const titleB = str(params.titleB).trim();
+                const titleC = str(params.titleC).trim();
                 if (!titleA || !titleB) {
                     return NextResponse.json(
                         { error: "Both Title A and Title B are required" },
@@ -255,6 +256,7 @@ export async function POST(request: Request) {
                     titleA,
                     titleB,
                     str(params.context),
+                    titleC || undefined,
                 );
                 break;
             }
@@ -390,9 +392,31 @@ export async function POST(request: Request) {
             }
 
             case "video-repurposer": {
-                const videoTitle = (str(params.videoTitle) || str(params.title) || topic || "YouTube Video").trim();
-                const channelTitle = (str(params.channelTitle) || "YouTube Creator").trim();
-                const transcriptText = (str(params.transcriptText) || str(params.transcript) || "").trim();
+                const nested =
+                    params.data && typeof params.data === "object" && !Array.isArray(params.data)
+                        ? (params.data as Record<string, unknown>)
+                        : {};
+                const videoTitle = (
+                    str(params.videoTitle) ||
+                    str(nested.videoTitle) ||
+                    str(params.title) ||
+                    topic ||
+                    "YouTube Video"
+                ).trim();
+                const channelTitle = (
+                    str(params.channelTitle) ||
+                    str(nested.channelTitle) ||
+                    "YouTube Creator"
+                ).trim();
+                const transcriptText = (
+                    str(params.transcriptText) ||
+                    str(params.transcript) ||
+                    str(nested.transcriptText) ||
+                    str(nested.transcript) ||
+                    ""
+                ).trim();
+                const tone =
+                    str(params.tone) || str(nested.tone) || "Insightful & Practical";
                 if (!transcriptText && !videoTitle) {
                     return NextResponse.json(
                         { error: "Provide a YouTube URL or transcript notes to repurpose." },
@@ -403,7 +427,7 @@ export async function POST(request: Request) {
                     videoTitle,
                     channelTitle,
                     transcriptText || `Repurpose key ideas from the YouTube video "${videoTitle}".`,
-                    str(params.tone, "Direct & Practical"),
+                    tone,
                 );
                 break;
             }

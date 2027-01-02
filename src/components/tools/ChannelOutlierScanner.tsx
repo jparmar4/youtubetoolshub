@@ -9,13 +9,17 @@ import {
   FaBalanceScale,
   FaChartLine,
   FaCrown,
+  FaDownload,
   FaExternalLinkAlt,
+  FaEye,
   FaFire,
   FaImage,
+  FaList,
   FaMagic,
   FaSearch,
   FaSortAmountDown,
   FaSpinner,
+  FaThLarge,
   FaTrophy,
 } from "react-icons/fa";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
@@ -28,6 +32,8 @@ import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton
 import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 import { useVideoPack } from "@/context/VideoPackContext";
+import { useExport } from "@/hooks/useExport";
+import { generateCSV } from "@/lib/utils";
 import { saveHistory } from "@/lib/history";
 import YouTubeApiAttribution from "@/components/ui/YouTubeApiAttribution";
 import type {
@@ -158,8 +164,11 @@ export default function ChannelOutlierScanner() {
   const [error, setError] = useState("");
   const [excludeShorts, setExcludeShorts] = useState(true);
   const [sortBy, setSortBy] = useState<SortMode>("outlier");
+  const [tierFilter, setTierFilter] = useState<"all" | "2x" | "5x" | "flop">("all");
+  const [viewMode, setViewMode] = useState<"list" | "wall">("list");
   const [activePreset, setActivePreset] = useState<string | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const { downloadCsv } = useExport();
 
   // Head-to-head Channel Battle state
   const [battleA, setBattleA] = useState("@mkbhd");
@@ -199,13 +208,21 @@ export default function ChannelOutlierScanner() {
 
   const summarizeForBattle = (scan: ChannelScanResult) => {
     const longForm = scan.videos.filter((v) => !v.isShort);
-    const pool = longForm.length >= 3 ? longForm : scan.videos;
+    const pool = excludeShorts && longForm.length >= 3 ? longForm : scan.videos;
     const median = computeMedianViews(pool);
     const div = Math.max(1, median);
     const peak = pool.reduce((m, v) => Math.max(m, v.views / div), 0);
     const outliers = pool.filter((v) => v.views / div >= 2).length;
-    const totalRecent = pool.slice(0, 8).reduce((s, v) => s + v.views, 0);
-    const estMonthlyRev = Math.round((totalRecent / 1000) * 4.5);
+    // Normalize recent views to a 30-day cadence so daily uploaders vs monthly filmmakers compare fairly
+    const dates = pool
+      .map((v) => Date.parse(v.publishedAt))
+      .filter((t) => Number.isFinite(t))
+      .sort((a, b) => b - a);
+    const spanDays =
+      dates.length >= 2 ? Math.max(14, (dates[0] - dates[dates.length - 1]) / 86_400_000) : 30;
+    const uploadsPerMonth = Math.max(0.5, Math.min(30, (pool.length / spanDays) * 30));
+    const estMonthlyViews = Math.round(median * uploadsPerMonth);
+    const estMonthlyRev = Math.round((estMonthlyViews / 1000) * 4.5);
     return { median, peak, outliers, estMonthlyRev, sampleSize: pool.length };
   };
 
@@ -569,9 +586,9 @@ export default function ChannelOutlierScanner() {
           </form>
         </div>
 
-        {error && <ErrorNotice message={error} onRetry={() => void handleScan()} />}
+        {scannerMode === "single" && error && <ErrorNotice message={error} onRetry={() => void handleScan()} />}
 
-        {!scanResult && !loading && !error && (
+        {scannerMode === "single" && !scanResult && !loading && !error && (
           <ToolEmptyState
             icon={<FaFire />}
             title="Scan any YouTube channel's recent uploads"
@@ -579,7 +596,7 @@ export default function ChannelOutlierScanner() {
           />
         )}
 
-        {scanResult && (
+        {scannerMode === "single" && scanResult && (
           <div className="space-y-6">
             {/* Channel Header & Metrics */}
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
@@ -690,67 +707,288 @@ export default function ChannelOutlierScanner() {
                 </div>
               </div>
 
-              {/* Controls: Exclude Shorts Toggle + Sort Controls */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-                <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={excludeShorts}
-                    onChange={(e) => setExcludeShorts(e.target.checked)}
-                    className="w-4 h-4 rounded accent-purple-600 cursor-pointer"
-                  />
-                  <span className="text-sm font-bold text-slate-800">
-                    Exclude Shorts (&le;60s)
-                  </span>
-                  {shortsCount > 0 && (
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                      {analyzed.shortsOnlyFallback
-                        ? "Only Shorts found — showing all"
-                        : excludeShorts
-                          ? `${shortsCount} hidden`
-                          : `${shortsCount} included`}
+              {/* Controls: Exclude Shorts Toggle + Tier Filters + View Mode + CSV Export */}
+              <div className="flex flex-col gap-3 pt-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={excludeShorts}
+                      onChange={(e) => setExcludeShorts(e.target.checked)}
+                      className="w-4 h-4 rounded accent-purple-600 cursor-pointer"
+                    />
+                    <span className="text-sm font-bold text-slate-800">
+                      Exclude Shorts (&le;60s)
                     </span>
-                  )}
-                </label>
+                    {shortsCount > 0 && (
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                        {analyzed.shortsOnlyFallback
+                          ? "Only Shorts found — showing all"
+                          : excludeShorts
+                            ? `${shortsCount} hidden`
+                            : `${shortsCount} included`}
+                      </span>
+                    )}
+                  </label>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold text-slate-500 inline-flex items-center gap-1 mr-1">
-                    <FaSortAmountDown className="w-3 h-3" /> Sort:
-                  </span>
-                  {(
-                    [
-                      { id: "outlier", label: "Outlier Score" },
-                      { id: "views", label: "Views" },
-                      { id: "newest", label: "Newest" },
-                    ] as const
-                  ).map((option) => (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold text-slate-500 inline-flex items-center gap-1 mr-1">
+                      <FaSortAmountDown className="w-3 h-3" /> Sort:
+                    </span>
+                    {(
+                      [
+                        { id: "outlier", label: "Outlier Score" },
+                        { id: "views", label: "Views" },
+                        { id: "newest", label: "Newest" },
+                      ] as const
+                    ).map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setSortBy(option.id)}
+                        className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                          sortBy === option.id
+                            ? "bg-slate-900 text-white border-slate-900"
+                            : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Outlier Filter Pills + Wall/List Toggle + CSV */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        ["all", `All (${analyzed.items.length})`],
+                        ["2x", `2x+ Outliers (${analyzed.items.filter((v) => v.multiplier >= 2).length})`],
+                        ["5x", `5x+ Mega (${analyzed.items.filter((v) => v.multiplier >= 5).length})`],
+                        ["flop", `<0.5x Underperformers (${analyzed.items.filter((v) => v.multiplier < 0.5).length})`],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setTierFilter(id)}
+                        className={`cursor-pointer px-3 py-1 rounded-full text-xs font-bold border transition-colors ${
+                          tierFilter === id
+                            ? "bg-purple-600 text-white border-purple-600"
+                            : "bg-white text-slate-700 border-slate-200 hover:border-purple-300"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setViewMode("list")}
+                        className={`cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${
+                          viewMode === "list" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600"
+                        }`}
+                      >
+                        <FaList className="w-3 h-3" /> List
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setViewMode("wall")}
+                        className={`cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${
+                          viewMode === "wall" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600"
+                        }`}
+                      >
+                        <FaThLarge className="w-3 h-3" /> Thumbnail Wall
+                      </button>
+                    </div>
                     <button
-                      key={option.id}
                       type="button"
-                      onClick={() => setSortBy(option.id)}
-                      className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
-                        sortBy === option.id
-                          ? "bg-slate-900 text-white border-slate-900"
-                          : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
-                      }`}
+                      onClick={() => {
+                        const csv = generateCSV(
+                          analyzed.items.map((v) => ({
+                            Title: v.title,
+                            Views: v.views,
+                            MedianBaseline: analyzed.medianViews,
+                            Multiplier: `${v.multiplier.toFixed(2)}x`,
+                            Published: formatPublishedDate(v.publishedAt),
+                            Duration: v.durationFormatted,
+                            URL: v.url,
+                          })),
+                          ["Title", "Views", "MedianBaseline", "Multiplier", "Published", "Duration", "URL"],
+                        );
+                        downloadCsv(
+                          `outliers-${(scanResult.channel.handle || "channel").replace(/[^a-z0-9]+/gi, "-")}.csv`,
+                          csv,
+                        );
+                      }}
+                      className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-purple-300 hover:text-purple-700"
                     >
-                      {option.label}
+                      <FaDownload className="w-3 h-3" /> CSV
                     </button>
-                  ))}
+                  </div>
                 </div>
               </div>
+
+              {/* SVG Outlier Velocity Chart (Recent Uploads vs Median Baseline) */}
+              {analyzed.items.length >= 3 && (() => {
+                const chartItems = [...analyzed.items]
+                  .sort((a, b) => Date.parse(a.publishedAt || "") - Date.parse(b.publishedAt || ""))
+                  .slice(-16);
+                const maxViews = Math.max(analyzed.medianViews * 2, ...chartItems.map((v) => v.views), 1);
+                const medianY = 120 - Math.round((analyzed.medianViews / maxViews) * 100);
+                return (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                    <div className="flex items-center justify-between gap-2 mb-2 text-xs">
+                      <span className="font-extrabold text-slate-800 uppercase tracking-wider">
+                        Recent Upload Distribution vs Median Baseline ({formatCompactCount(analyzed.medianViews)})
+                      </span>
+                      <span className="text-[11px] font-bold text-emerald-700">
+                        Green/Amber = 2x+ Breakout Outliers
+                      </span>
+                    </div>
+                    <svg viewBox="0 0 640 140" className="w-full h-36 overflow-visible" role="img" aria-label="Channel upload outlier bar chart">
+                      {/* Median reference line */}
+                      <line
+                        x1="0"
+                        y1={medianY}
+                        x2="640"
+                        y2={medianY}
+                        stroke="#7c3aed"
+                        strokeWidth="1.5"
+                        strokeDasharray="6 4"
+                      />
+                      <text x="4" y={Math.max(12, medianY - 5)} fill="#7c3aed" fontSize="10" fontWeight="700">
+                        1.0x Median ({formatCompactCount(analyzed.medianViews)})
+                      </text>
+                      {chartItems.map((item, idx) => {
+                        const slotW = 640 / chartItems.length;
+                        const barW = Math.max(10, slotW - 8);
+                        const barH = Math.max(4, Math.round((item.views / maxViews) * 100));
+                        const x = idx * slotW + 4;
+                        const y = 120 - barH;
+                        const fill =
+                          item.multiplier >= 5
+                            ? "#f59e0b"
+                            : item.multiplier >= 2
+                              ? "#10b981"
+                              : item.multiplier < 0.5
+                                ? "#94a3b8"
+                                : "#6366f1";
+                        return (
+                          <g key={item.id}>
+                            <rect x={x} y={y} width={barW} height={barH} rx="4" fill={fill}>
+                              <title>{`${item.title} — ${item.views.toLocaleString()} views (${item.multiplier.toFixed(1)}x)`}</title>
+                            </rect>
+                            {item.multiplier >= 2 && (
+                              <text
+                                x={x + barW / 2}
+                                y={Math.max(10, y - 4)}
+                                textAnchor="middle"
+                                fill="#0f172a"
+                                fontSize="9"
+                                fontWeight="800"
+                              >
+                                {item.multiplier.toFixed(1)}x
+                              </text>
+                            )}
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+                );
+              })()}
             </div>
 
-            {/* Video Outlier Rows */}
-            {analyzed.items.length === 0 ? (
-              <ToolEmptyState
-                icon={<FaFire />}
-                title="No public videos found for this channel"
-                description="This channel has no public uploads returned right now. Try scanning another @handle or channel URL."
-              />
-            ) : (
+            {/* Video Outlier Rows / Thumbnail Wall */}
+            {(() => {
+              const filteredItems = analyzed.items.filter((v) => {
+                if (tierFilter === "2x") return v.multiplier >= 2;
+                if (tierFilter === "5x") return v.multiplier >= 5;
+                if (tierFilter === "flop") return v.multiplier < 0.5;
+                return true;
+              });
+
+              if (filteredItems.length === 0) {
+                return (
+                  <ToolEmptyState
+                    icon={<FaFire />}
+                    title="No videos match this outlier filter"
+                    description="Switch back to All uploads above to view the complete channel breakdown."
+                  />
+                );
+              }
+
+              if (viewMode === "wall") {
+                return (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {filteredItems.map((video) => {
+                      const isMega = video.multiplier >= 5;
+                      const isOut = video.multiplier >= 2;
+                      return (
+                        <article
+                          key={video.id}
+                          className={`rounded-2xl overflow-hidden bg-white border shadow-2xs flex flex-col ${
+                            isMega ? "border-amber-300" : isOut ? "border-emerald-300" : "border-slate-200"
+                          }`}
+                        >
+                          <div className="relative aspect-video bg-slate-900">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={video.thumbnail || "/placeholder-thumbnail.svg"}
+                              alt={video.title}
+                              className="w-full h-full object-cover"
+                            />
+                            <span
+                              className={`absolute top-2 left-2 px-2 py-0.5 rounded-full text-xs font-black shadow ${
+                                isMega
+                                  ? "bg-amber-500 text-slate-950"
+                                  : isOut
+                                    ? "bg-emerald-600 text-white"
+                                    : "bg-slate-900/85 text-white"
+                              }`}
+                            >
+                              {video.multiplier.toFixed(1)}x
+                            </span>
+                            <span className="absolute bottom-1.5 right-1.5 bg-black/85 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                              {video.durationFormatted}
+                            </span>
+                          </div>
+                          <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                            <div>
+                              <h3 className="text-sm font-extrabold text-slate-900 line-clamp-2 leading-snug">
+                                {video.title}
+                              </h3>
+                              <p className="text-xs text-slate-500 mt-1">
+                                {formatCompactCount(video.views)} views · {formatPublishedDate(video.publishedAt)}
+                              </p>
+                            </div>
+                            <div className="flex items-center justify-between text-[11px] font-extrabold pt-2 border-t border-slate-100">
+                              <Link href={`/watch?v=${encodeURIComponent(video.id)}`} className="text-purple-700 hover:underline">
+                                Video X-Ray
+                              </Link>
+                              <Link href={`/tools/thumbnail-critique?v=${encodeURIComponent(video.id)}&title=${encodeURIComponent(video.title)}`} className="text-indigo-700 hover:underline">
+                                Critique
+                              </Link>
+                              <Link href={`/tools/youtube-title-generator?topic=${encodeURIComponent(video.title)}`} className="text-emerald-700 hover:underline">
+                                Remix
+                              </Link>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                );
+              }
+
+              return (
             <div className="space-y-3">
-              {analyzed.items.map((video) => {
+              {filteredItems.map((video) => {
                 const isMegaOutlier = video.multiplier >= 5;
                 const isOutlier = video.multiplier >= 2;
                 const multiplierText = `${video.multiplier.toFixed(1)}x`;
@@ -837,6 +1075,14 @@ export default function ChannelOutlierScanner() {
                           </Link>
 
                           <Link
+                            href={`/watch?v=${encodeURIComponent(video.id)}`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition-colors"
+                          >
+                            <FaEye className="w-3 h-3" />
+                            <span>Video X-Ray</span>
+                          </Link>
+
+                          <Link
                             href={`/tools/thumbnail-critique?v=${encodeURIComponent(video.id)}&title=${encodeURIComponent(video.title)}`}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors"
                           >
@@ -874,7 +1120,8 @@ export default function ChannelOutlierScanner() {
                 );
               })}
             </div>
-            )}
+              );
+            })()}
 
             <WorkflowBridgeCard
               subtitle={`Turn ${scanResult.channel.title}'s winning topics into AdSense projections, custom titles, or sponsorship rate benchmarks.`}
@@ -885,7 +1132,7 @@ export default function ChannelOutlierScanner() {
                   description: "Project monthly and yearly RPM revenue for this channel handle.",
                 },
                 {
-                  href: `/tools/youtube-title-generator?topic=${encodeURIComponent(scanResult.videos[0]?.title || scanResult.channel.title)}`,
+                  href: `/tools/youtube-title-generator?topic=${encodeURIComponent(analyzed.items[0]?.title || scanResult.videos[0]?.title || scanResult.channel.title)}`,
                   label: "Generate Titles From Top Outlier",
                   description: "Remix this channel's #1 breakout topic into 10 clickable title hooks.",
                 },

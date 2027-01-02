@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
@@ -9,11 +10,20 @@ import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
-import { FaSpinner, FaListUl, FaPlayCircle, FaForward } from "react-icons/fa";
+import { useExport } from "@/hooks/useExport";
+import { generateCSV } from "@/lib/utils";
+import { FaSpinner, FaListUl, FaPlayCircle, FaForward, FaDownload, FaClock } from "react-icons/fa";
 
 import Image from "next/image";
 import { saveHistory } from "@/lib/history";
 import YouTubeApiAttribution from "@/components/ui/YouTubeApiAttribution";
+
+interface PlaylistVideoItem {
+    index: number;
+    videoId: string;
+    title: string;
+    durationSeconds: number;
+}
 
 interface PlaylistResult {
     playlistInfo: {
@@ -24,6 +34,21 @@ interface PlaylistResult {
     videoCount: number;
     totalSeconds: number;
     averageSeconds: number;
+    videos: PlaylistVideoItem[];
+    unavailableCount: number;
+    partial: boolean;
+}
+
+function PlaylistUrlSync({ onList }: { onList: (q: string) => void }) {
+    const sp = useSearchParams();
+    const listParam = (sp.get("list") || sp.get("url") || "").trim();
+    const lastRef = useRef("");
+    useEffect(() => {
+        if (!listParam || lastRef.current === listParam) return;
+        lastRef.current = listParam;
+        onList(listParam.includes("http") ? listParam : `https://www.youtube.com/playlist?list=${listParam}`);
+    }, [listParam, onList]);
+    return null;
 }
 
 const ALLOWED_IMAGE_HOSTS = new Set([
@@ -98,12 +123,19 @@ export default function PlaylistLengthCalculator() {
     const [error, setError] = useState("");
     const [activePreset, setActivePreset] = useState<string | null>(null);
     const [thumbError, setThumbError] = useState(false);
+    const [rangeFrom, setRangeFrom] = useState<number>(1);
+    const [rangeTo, setRangeTo] = useState<number>(500);
+    const [watchedIndices, setWatchedIndices] = useState<Set<number>>(new Set());
+    const [customSpeed, setCustomSpeed] = useState<number>(1.5);
+    const [dailyStudyMins, setDailyStudyMins] = useState<number>(60);
+    const { downloadCsv } = useExport();
 
-    const handleCalculate = async (overrideQuery?: string) => {
+    const handleCalculate = useCallback(async (overrideQuery?: string) => {
         const target = normalizePlaylistQuery(overrideQuery ?? query);
         setError("");
         setResult(null);
         setThumbError(false);
+        setWatchedIndices(new Set());
 
         if (!target) {
             setError("Please enter a playlist URL");
@@ -138,6 +170,15 @@ export default function PlaylistLengthCalculator() {
                 return;
             }
 
+            const videos: PlaylistVideoItem[] = Array.isArray(data.videos)
+                ? data.videos.map((v: Record<string, unknown>, idx: number) => ({
+                      index: Number(v.index) || idx + 1,
+                      videoId: typeof v.videoId === "string" ? v.videoId : "",
+                      title: typeof v.title === "string" && v.title.trim() ? v.title.trim() : `Video #${idx + 1}`,
+                      durationSeconds: Math.max(0, Math.round(Number(v.durationSeconds) || 0)),
+                  }))
+                : [];
+
             const normalized: PlaylistResult = {
                 playlistInfo: {
                     title:
@@ -154,14 +195,19 @@ export default function PlaylistLengthCalculator() {
                             ? data.playlistInfo.channelTitle.trim()
                             : "YouTube Creator",
                 },
-                videoCount: Number.isFinite(Number(data.videoCount)) ? Number(data.videoCount) : 0,
+                videoCount: Number.isFinite(Number(data.videoCount)) ? Number(data.videoCount) : videos.length,
                 totalSeconds: Math.max(0, Math.round(Number(data.totalSeconds))),
                 averageSeconds: Number.isFinite(Number(data.averageSeconds))
                     ? Math.max(0, Math.round(Number(data.averageSeconds)))
                     : 0,
+                videos,
+                unavailableCount: Number.isFinite(Number(data.unavailableCount)) ? Number(data.unavailableCount) : 0,
+                partial: Boolean(data.partial),
             };
 
             setResult(normalized);
+            setRangeFrom(1);
+            setRangeTo(Math.max(1, normalized.videos.length || normalized.videoCount));
 
             // Save to Cloud History
             try {
@@ -180,7 +226,36 @@ export default function PlaylistLengthCalculator() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [query]);
+
+    const handleUrlAuto = useCallback((urlVal: string) => {
+        setQuery(urlVal);
+        void handleCalculate(urlVal);
+    }, [handleCalculate]);
+
+    const slicedStats = useMemo(() => {
+        if (!result) return null;
+        if (result.videos.length === 0) {
+            return {
+                activeVideos: [] as PlaylistVideoItem[],
+                remainingSeconds: result.totalSeconds,
+                activeCount: result.videoCount,
+                avgSeconds: result.averageSeconds,
+            };
+        }
+        const safeFrom = Math.max(1, Math.min(rangeFrom, result.videos.length));
+        const safeTo = Math.max(safeFrom, Math.min(rangeTo, result.videos.length));
+        const activeVideos = result.videos.slice(safeFrom - 1, safeTo);
+        const remainingVideos = activeVideos.filter((v) => !watchedIndices.has(v.index));
+        const remainingSeconds = remainingVideos.reduce((acc, v) => acc + v.durationSeconds, 0);
+        const avgSeconds = remainingVideos.length > 0 ? Math.round(remainingSeconds / remainingVideos.length) : 0;
+        return {
+            activeVideos,
+            remainingSeconds,
+            activeCount: remainingVideos.length,
+            avgSeconds,
+        };
+    }, [result, rangeFrom, rangeTo, watchedIndices]);
 
     const formatFullDuration = (seconds: number) => {
         if (!Number.isFinite(seconds) || seconds <= 0) return "0 seconds";
@@ -219,6 +294,9 @@ export default function PlaylistLengthCalculator() {
             description="Find out exactly how long a YouTube playlist is. See total duration and time at different playback speeds."
         >
             <div className="space-y-8">
+                <Suspense fallback={null}>
+                    <PlaylistUrlSync onList={handleUrlAuto} />
+                </Suspense>
                 {/* Input Section */}
                 <div className="max-w-2xl mx-auto space-y-4">
                     <PresetPills
@@ -286,8 +364,24 @@ export default function PlaylistLengthCalculator() {
                 )}
 
                 {/* Results Section */}
-                {result && !loading && (
+                {result && slicedStats && !loading && (() => {
+                    const effectiveSeconds = slicedStats.remainingSeconds;
+                    const customSpeedSeconds = Math.round(effectiveSeconds / Math.max(0.5, customSpeed));
+                    const studyDaysNeeded = Math.max(1, Math.ceil((customSpeedSeconds / 60) / Math.max(5, dailyStudyMins)));
+                    const finishDate = new Date();
+                    finishDate.setDate(finishDate.getDate() + studyDaysNeeded);
+                    const finishLabel = finishDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+                    return (
                     <div className="animate-fade-in space-y-6">
+                        {(result.partial || result.unavailableCount > 0) && (
+                            <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs font-semibold text-amber-900">
+                                {result.partial && "Large playlist capped at first 500 videos. "}
+                                {result.unavailableCount > 0 &&
+                                    `${result.unavailableCount} private or deleted video(s) skipped.`}
+                            </div>
+                        )}
+
                         {/* Playlist Info */}
                         <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -315,35 +409,129 @@ export default function PlaylistLengthCalculator() {
                                             {result.playlistInfo.title}
                                         </h2>
                                         <div className="text-sm text-slate-600">
-                                            by {result.playlistInfo.channelTitle || "YouTube Creator"} • {result.videoCount} videos
+                                            by {result.playlistInfo.channelTitle || "YouTube Creator"} • {slicedStats.activeCount} remaining of {result.videoCount} videos
                                         </div>
                                     </div>
                                 </div>
-                                <CopyButton
-                                    text={`YouTube Playlist: ${result.playlistInfo.title}\n• Videos: ${result.videoCount} (Avg ${formatFullDuration(result.averageSeconds)})\n• 1.00x: ${formatFullDuration(result.totalSeconds)}\n• 1.25x: ${formatConcise(Math.round(result.totalSeconds / 1.25))}\n• 1.50x: ${formatConcise(Math.round(result.totalSeconds / 1.5))}\n• 2.00x: ${formatConcise(Math.round(result.totalSeconds / 2))}\nCalculated at https://www.youtubetoolshub.com/tools/youtube-playlist-length-calculator`}
-                                    variant="button"
-                                    label="Copy Watch Plan"
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {result.videos.length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const csv = generateCSV(
+                                                    slicedStats.activeVideos.map((v) => ({
+                                                        Index: v.index,
+                                                        Title: v.title,
+                                                        Duration: formatConcise(v.durationSeconds),
+                                                        Seconds: v.durationSeconds,
+                                                        Status: watchedIndices.has(v.index) ? "Watched" : "Unwatched",
+                                                        URL: v.videoId ? `https://www.youtube.com/watch?v=${v.videoId}` : "",
+                                                    })),
+                                                    ["Index", "Title", "Duration", "Seconds", "Status", "URL"],
+                                                );
+                                                downloadCsv("youtube-playlist-study-plan.csv", csv);
+                                            }}
+                                            className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:border-purple-300"
+                                        >
+                                            <FaDownload className="w-3 h-3" /> CSV
+                                        </button>
+                                    )}
+                                    <CopyButton
+                                        text={`YouTube Playlist: ${result.playlistInfo.title}\n• Active Videos: ${slicedStats.activeCount} (Avg ${formatFullDuration(slicedStats.avgSeconds)})\n• 1.00x: ${formatFullDuration(effectiveSeconds)}\n• ${customSpeed.toFixed(2)}x: ${formatConcise(customSpeedSeconds)}\n• At ${dailyStudyMins}m/day: Finish in ${studyDaysNeeded} day(s) (${finishLabel})`}
+                                        variant="button"
+                                        label="Copy Watch Plan"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Range Slicer + Custom Speed + Study Pace Planner */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+                            {result.videos.length > 1 && (
+                                <div className="space-y-1.5">
+                                    <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 block">
+                                        Range Slicer (Video # to #)
+                                    </span>
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="number"
+                                            min={1}
+                                            max={result.videos.length}
+                                            value={rangeFrom}
+                                            onChange={(e) => setRangeFrom(Math.max(1, Number(e.target.value) || 1))}
+                                            aria-label="From video index"
+                                            className="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900"
+                                        />
+                                        <span className="text-xs font-bold text-slate-500">to</span>
+                                        <input
+                                            type="number"
+                                            min={rangeFrom}
+                                            max={result.videos.length}
+                                            value={rangeTo}
+                                            onChange={(e) => setRangeTo(Math.min(result.videos.length, Number(e.target.value) || result.videos.length))}
+                                            aria-label="To video index"
+                                            className="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900"
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="space-y-1.5">
+                                <div className="flex justify-between text-xs font-extrabold text-slate-700">
+                                    <span>Custom Speed</span>
+                                    <span className="text-purple-700">{customSpeed.toFixed(2)}x ({formatConcise(customSpeedSeconds)})</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    min={0.5}
+                                    max={3}
+                                    step={0.05}
+                                    value={customSpeed}
+                                    onChange={(e) => setCustomSpeed(Number(e.target.value))}
+                                    className="w-full accent-purple-600 cursor-pointer"
+                                />
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <div className="flex justify-between text-xs font-extrabold text-slate-700">
+                                    <span className="inline-flex items-center gap-1"><FaClock className="w-3 h-3 text-emerald-600" /> Daily Study Pace</span>
+                                    <span className="text-emerald-700">{dailyStudyMins} min/day → {finishLabel}</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    min={15}
+                                    max={240}
+                                    step={15}
+                                    value={dailyStudyMins}
+                                    onChange={(e) => setDailyStudyMins(Number(e.target.value))}
+                                    className="w-full accent-emerald-600 cursor-pointer"
                                 />
                             </div>
                         </div>
 
                         {/* Main Result */}
                         <div className="bg-gradient-to-br from-emerald-700 to-emerald-800 rounded-2xl p-8 text-center text-white shadow-lg shadow-emerald-500/20">
-                            <div className="text-emerald-50 mb-2 font-medium">Total Duration</div>
-                            <div className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 tracking-tight">
-                                {formatFullDuration(result.totalSeconds)}
+                            <div className="text-emerald-50 mb-2 font-medium">
+                                {watchedIndices.size > 0 || rangeFrom > 1 || rangeTo < result.videos.length
+                                    ? "Selected Remaining Watch Time"
+                                    : "Total Duration"}
                             </div>
-                            <div className="inline-flex items-center gap-2 bg-white/20 px-4 py-1.5 rounded-full text-sm backdrop-blur-sm">
+                            <div className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 tracking-tight">
+                                {formatFullDuration(effectiveSeconds)}
+                            </div>
+                            <div className="inline-flex flex-wrap items-center justify-center gap-2 bg-white/20 px-4 py-1.5 rounded-full text-sm backdrop-blur-sm">
                                 <span className="text-white/95">Average video length:</span>
-                                <span className="font-bold">{formatFullDuration(result.averageSeconds)}</span>
+                                <span className="font-bold">{formatFullDuration(slicedStats.avgSeconds)}</span>
+                                <span className="opacity-60">•</span>
+                                <span className="font-bold">{studyDaysNeeded} day(s) at {dailyStudyMins}m/day ({customSpeed.toFixed(2)}x)</span>
                             </div>
                         </div>
 
                         {/* Speed Grid */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             {SPEED_OPTIONS.map((item) => {
-                                const speedSeconds = Math.round(result.totalSeconds / item.speed);
-                                const savedSeconds = Math.max(0, result.totalSeconds - speedSeconds);
+                                const speedSeconds = Math.round(effectiveSeconds / item.speed);
+                                const savedSeconds = Math.max(0, effectiveSeconds - speedSeconds);
                                 return (
                                     <div key={item.speed} className={`border rounded-xl p-5 ${item.cardClass}`}>
                                         <div className={`flex items-center gap-2 mb-2 ${item.titleClass}`}>
@@ -361,6 +549,60 @@ export default function PlaylistLengthCalculator() {
                             })}
                         </div>
 
+                        {/* Interactive Watched-Video Progress Checklist */}
+                        {slicedStats.activeVideos.length > 0 && (
+                            <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+                                <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                                        Interactive Course Progress Checklist ({watchedIndices.size} checked off)
+                                    </span>
+                                    {watchedIndices.size > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setWatchedIndices(new Set())}
+                                            className="cursor-pointer text-xs font-bold text-purple-700 hover:underline"
+                                        >
+                                            Reset Checked
+                                        </button>
+                                    )}
+                                </div>
+                                <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                                    {slicedStats.activeVideos.map((v) => {
+                                        const isDone = watchedIndices.has(v.index);
+                                        return (
+                                            <label
+                                                key={`${v.index}-${v.videoId}`}
+                                                className={`flex items-center justify-between gap-3 px-4 py-2.5 text-xs cursor-pointer hover:bg-slate-50 ${
+                                                    isDone ? "opacity-55 line-through" : ""
+                                                }`}
+                                            >
+                                                <span className="flex items-center gap-2.5 min-w-0">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={isDone}
+                                                        onChange={() => {
+                                                            setWatchedIndices((prev) => {
+                                                                const next = new Set(prev);
+                                                                if (next.has(v.index)) next.delete(v.index);
+                                                                else next.add(v.index);
+                                                                return next;
+                                                            });
+                                                        }}
+                                                        className="rounded accent-emerald-600"
+                                                    />
+                                                    <span className="font-mono text-slate-400 w-7 shrink-0">#{v.index}</span>
+                                                    <span className="font-semibold text-slate-800 truncate">{v.title}</span>
+                                                </span>
+                                                <span className="font-mono font-bold text-slate-600 shrink-0">
+                                                    {formatConcise(v.durationSeconds)}
+                                                </span>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+
                         <WorkflowBridgeCard
                             subtitle="Turn playlist binge duration into YPP watch hours or study transcripts."
                             actions={[
@@ -377,7 +619,8 @@ export default function PlaylistLengthCalculator() {
                             ]}
                         />
                     </div>
-                )}
+                    );
+                })()}
 
                 <YouTubeApiAttribution />
             </div>

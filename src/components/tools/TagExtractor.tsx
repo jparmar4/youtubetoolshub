@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
@@ -8,9 +9,11 @@ import PresetPills from "@/components/ui/PresetPills";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
+import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
 import { useExport } from "@/hooks/useExport";
+import { useVideoPack } from "@/context/VideoPackContext";
 import { extractVideoId, generateCSV } from "@/lib/utils";
 import { FaSearch, FaExclamationTriangle, FaSpinner, FaVideo, FaUser, FaCalendar, FaDownload, FaFileAlt } from "react-icons/fa";
 import Link from "next/link";
@@ -32,6 +35,19 @@ const TAG_EXTRACT_PRESETS = [
     { label: "⚡ YouTube Dev Demo", url: "https://www.youtube.com/watch?v=M7lc1UVf-VE" },
 ];
 
+function TagExtractorUrlSync({ onVideoUrl }: { onVideoUrl: (u: string) => void }) {
+    const sp = useSearchParams();
+    const v = (sp.get("v") || sp.get("url") || "").trim();
+    const lastRef = useRef("");
+    useEffect(() => {
+        if (!v || lastRef.current === v) return;
+        lastRef.current = v;
+        const normalized = v.includes("http") ? v : `https://www.youtube.com/watch?v=${v}`;
+        onVideoUrl(normalized);
+    }, [v, onVideoUrl]);
+    return null;
+}
+
 export default function TagExtractor() {
     const [url, setUrl] = useState("");
     const [tags, setTags] = useState<string[]>([]);
@@ -46,8 +62,9 @@ export default function TagExtractor() {
 
     const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
     const { downloadText, downloadCsv } = useExport();
+    const { pack, saveTags } = useVideoPack();
 
-    const handleExtract = async (overrideUrl?: string) => {
+    const handleExtract = useCallback(async (overrideUrl?: string) => {
         const targetUrl = (overrideUrl ?? url).trim();
         setError("");
         setFallbackNotice("");
@@ -112,20 +129,20 @@ export default function TagExtractor() {
             setVideoInfo(info);
             setExtractedVideoId(videoId);
 
-            if (data.fallback === true) {
-                setTags([]);
-                setNoTagsFound(false);
-                setFallbackNotice(
-                    "Public video preview loaded, but live YouTube tag lookup is temporarily unavailable right now. You can still generate SEO tag ideas for this topic using our AI Tag Generator below.",
-                );
-                return;
-            }
-
             const extractedTags = Array.isArray(data.tags)
                 ? data.tags
                       .filter((t: unknown): t is string => typeof t === "string" && t.trim().length > 0)
                       .map((t: string) => t.trim())
                 : [];
+
+            if (data.fallback === true && extractedTags.length === 0) {
+                setTags([]);
+                setNoTagsFound(false);
+                setFallbackNotice(
+                    "Public video preview loaded, but this video has no public tags exposed or live API lookup is temporarily rate-limited. Generate fresh SEO tags for this topic below.",
+                );
+                return;
+            }
 
             increment("youtube-tag-extractor");
             setTags(extractedTags);
@@ -149,7 +166,12 @@ export default function TagExtractor() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [checkLimit, increment, url]);
+
+    const handleUrlAuto = useCallback((normalizedUrl: string) => {
+        setUrl(normalizedUrl);
+        void handleExtract(normalizedUrl);
+    }, [handleExtract]);
     const csvFormat = tags.join(", ");
     const lineFormat = tags.join("\n");
     const hasResults = tags.length > 0 || noTagsFound || Boolean(fallbackNotice);
@@ -187,6 +209,9 @@ export default function TagExtractor() {
             description="Extract real tags from any YouTube video using the official API"
         >
             <div className="space-y-6">
+                <Suspense fallback={null}>
+                    <TagExtractorUrlSync onVideoUrl={handleUrlAuto} />
+                </Suspense>
                 <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
                 {/* Input Section */}
@@ -357,10 +382,16 @@ export default function TagExtractor() {
                                     Extracted Tags <span className="text-purple-600 font-semibold">({tags.length})</span>
                                 </h3>
                                 <p className="text-xs text-slate-500 mt-0.5">
-                                    Official tags fetched directly from the YouTube Data API
+                                    {csvFormat.length} / 500 YouTube Studio characters used
                                 </p>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
+                                <SaveToVideoPackButton
+                                    compact
+                                    toastMessage={`Saved ${tags.length} competitor tags to Active Video Pack!`}
+                                    isAlreadySaved={tags.length > 0 && tags.every((t) => pack.tags.includes(t))}
+                                    onSave={() => saveTags(tags, videoInfo?.videoTitle || "")}
+                                />
                                 <CopyButton text={csvFormat} variant="button" label="Copy CSV" />
                                 <button
                                     type="button"
@@ -391,6 +422,13 @@ export default function TagExtractor() {
                                 >
                                     {tag}
                                     <CopyButton text={tag} className="!p-0.5 opacity-60 hover:opacity-100" />
+                                    <Link
+                                        href={`/tools/youtube-keyword-difficulty-checker?q=${encodeURIComponent(tag)}`}
+                                        className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white text-purple-700 border border-purple-200 hover:bg-purple-600 hover:text-white transition-colors"
+                                        title={`Inspect live SERP difficulty for "${tag}"`}
+                                    >
+                                        SERP
+                                    </Link>
                                 </span>
                             ))}
                         </div>

@@ -360,16 +360,21 @@ export default function WatchBridgeClient({
       };
 
       try {
-        const proxyUrl = `/api/download-image?url=${encodeURIComponent(
-          `https://i.ytimg.com/vi/${xray.videoId}/hqdefault.jpg`,
-        )}`;
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        await new Promise<void>((resolve, reject) => {
-          img.onload = () => resolve();
-          img.onerror = () => reject(new Error("thumb load failed"));
-          img.src = proxyUrl;
-        });
+        const loadProxyImage = (url: string) =>
+          new Promise<HTMLImageElement>((resolve, reject) => {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error("thumb load failed"));
+            img.src = `/api/download-image?url=${encodeURIComponent(url)}`;
+          });
+
+        let img: HTMLImageElement;
+        try {
+          img = await loadProxyImage(`https://i.ytimg.com/vi/${xray.videoId}/maxresdefault.jpg`);
+        } catch {
+          img = await loadProxyImage(`https://i.ytimg.com/vi/${xray.videoId}/mqdefault.jpg`);
+        }
         ctx.drawImage(img, 48, 96, 440, 248);
         ctx.strokeStyle = "rgba(255,255,255,0.18)";
         ctx.lineWidth = 2;
@@ -676,6 +681,38 @@ export default function WatchBridgeClient({
                       <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">
                         {xray.video.title}
                       </h2>
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
+                        {xray.video.outlierRatio !== null && (
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black border ${
+                              xray.video.outlierRatio >= 2
+                                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                : "bg-slate-100 text-slate-700 border-slate-200"
+                            }`}
+                          >
+                            <FaFire className="w-2.5 h-2.5" />
+                            {xray.video.outlierRatio}x vs channel median
+                            {xray.video.channelMedianViews
+                              ? ` (${formatCompact(xray.video.channelMedianViews)})`
+                              : ""}
+                          </span>
+                        )}
+                        {xray.video.isShort && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800">
+                            Shorts (&le;60s)
+                          </span>
+                        )}
+                        {xray.video.definition && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-sky-50 text-sky-800 border border-sky-200">
+                            {xray.video.definition === "hd" ? "HD / 4K" : xray.video.definition}
+                          </span>
+                        )}
+                        {xray.video.license === "creativeCommon" && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">
+                            CC BY Reusable
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     {/* Score Pill */}
@@ -736,7 +773,7 @@ export default function WatchBridgeClient({
 
                     <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-3.5">
                       <div className="text-[11px] font-bold uppercase text-emerald-800">
-                        Tier-1 Est.
+                        {xray.revenueBand?.isShortsRate ? "Shorts Est." : "Tier-1 Est."}
                       </div>
                       <div className="text-base sm:text-lg font-black text-emerald-900 mt-0.5 leading-tight">
                         {xray.revenueBand
@@ -744,7 +781,9 @@ export default function WatchBridgeClient({
                           : "—"}
                       </div>
                       <div className="text-[10px] text-emerald-800 mt-0.5">
-                        Illustrative $5–$12 RPM
+                        {xray.revenueBand?.isShortsRate
+                          ? "Shorts RPM ($0.04–$0.14)"
+                          : "Category-calibrated RPM"}
                       </div>
                     </div>
                   </div>
@@ -930,19 +969,65 @@ export default function WatchBridgeClient({
                       </div>
                     )}
 
+                    {/* Extracted Sponsor / Affiliate Links & Hashtags */}
+                    {(xray.video.sponsorLinks.length > 0 || xray.video.hashtags.length > 0) && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {xray.video.sponsorLinks.length > 0 && (
+                          <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+                            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                              Detected Sponsor &amp; Outbound Links ({xray.video.sponsorLinks.length})
+                            </h3>
+                            <ul className="space-y-1.5 text-xs">
+                              {xray.video.sponsorLinks.map((linkUrl) => (
+                                <li key={linkUrl} className="truncate">
+                                  <a
+                                    href={linkUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer nofollow"
+                                    className="text-purple-700 hover:underline font-medium"
+                                  >
+                                    {linkUrl}
+                                  </a>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {xray.video.hashtags.length > 0 && (
+                          <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+                            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                              Description Hashtags ({xray.video.hashtags.length})
+                            </h3>
+                            <div className="flex flex-wrap gap-1.5">
+                              {xray.video.hashtags.map((ht) => (
+                                <span
+                                  key={ht}
+                                  className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200 text-xs font-bold"
+                                >
+                                  {ht}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     {/* Illustrative AdSense Range Disclaimer */}
                     {xray.revenueBand && (
                       <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                           <strong className="text-slate-900">
-                            Illustrative AdSense Planning Range:
+                            {xray.revenueBand.isShortsRate
+                              ? "Shorts Pool Planning Range:"
+                              : "Category-Calibrated AdSense Planning Range:"}
                           </strong>{" "}
-                          Global ($1.50–$4.00 RPM):{" "}
+                          Global:{" "}
                           <strong>
                             {formatMoney(xray.revenueBand.globalMin)}–
                             {formatMoney(xray.revenueBand.globalMax)}
                           </strong>{" "}
-                          · Tier-1 ($5–$12 RPM):{" "}
+                          · Tier-1:{" "}
                           <strong>
                             {formatMoney(xray.revenueBand.tier1Min)}–
                             {formatMoney(xray.revenueBand.tier1Max)}
@@ -1279,7 +1364,7 @@ export default function WatchBridgeClient({
                 {
                   title: "4K / HD Thumbnails",
                   desc: "Download MaxRes, SD, HQ & MQ image variants.",
-                  href: "/tools/youtube-thumbnail-downloader",
+                  href: `/tools/youtube-thumbnail-downloader?v=${encodeURIComponent(activeVideoId)}`,
                   icon: FaImage,
                   color: "text-pink-600 bg-pink-50 border-pink-200",
                 },
@@ -1295,21 +1380,27 @@ export default function WatchBridgeClient({
                 {
                   title: "3-Way Packaging Studio",
                   desc: "Brainstorm 3 competing title + thumbnail angles.",
-                  href: "/tools/ab-packaging-studio",
+                  href: xray
+                    ? `/tools/ab-packaging-studio?topic=${encodeURIComponent(xray.video.title)}`
+                    : "/tools/ab-packaging-studio",
                   icon: FaFlask,
                   color: "text-fuchsia-600 bg-fuchsia-50 border-fuchsia-200",
                 },
                 {
                   title: "Channel Outlier Scanner",
                   desc: "Find 2x–10x outlier topics on this parent channel.",
-                  href: "/tools/channel-outlier-scanner",
+                  href: xray?.video.channelId
+                    ? `/tools/channel-outlier-scanner?handle=${encodeURIComponent(xray.video.channelId)}`
+                    : "/tools/channel-outlier-scanner",
                   icon: FaFire,
                   color: "text-orange-600 bg-orange-50 border-orange-200",
                 },
                 {
                   title: "Channel ID & Stats",
                   desc: "Resolve parent channel ID, subs, and view totals.",
-                  href: "/tools/youtube-channel-id-finder",
+                  href: xray?.video.channelId
+                    ? `/tools/youtube-channel-id-finder?query=${encodeURIComponent(xray.video.channelId)}`
+                    : "/tools/youtube-channel-id-finder",
                   icon: FaIdCard,
                   color: "text-sky-600 bg-sky-50 border-sky-200",
                 },

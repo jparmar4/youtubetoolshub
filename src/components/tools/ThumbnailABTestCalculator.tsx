@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
+import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
 import { Input } from "@/components/ui/Input";
 import { parseCalculatorInput } from "@/lib/calculator-input";
 import { toast } from "@/components/ui/Toast";
@@ -13,6 +14,8 @@ import {
   FaTrophy,
 } from "react-icons/fa";
 
+type InputMode = "clicks" | "ctr" | "watchShare";
+
 // Standard normal cumulative distribution function approximation
 function normalCdf(z: number): number {
   const t = 1 / (1 + 0.2316419 * Math.abs(z));
@@ -23,42 +26,124 @@ function normalCdf(z: number): number {
 }
 
 export default function ThumbnailABTestCalculator() {
+  const [inputMode, setInputMode] = useState<InputMode>("clicks");
   const [includeVariantC, setIncludeVariantC] = useState<boolean>(false);
+  const [dailyImpressionsInput, setDailyImpressionsInput] = useState<string>("5000");
 
   // Variant A
   const [nameA, setNameA] = useState<string>("Thumbnail A (Expressive Face)");
   const [impAInput, setImpAInput] = useState<string>("24500");
   const [clicksAInput, setClicksAInput] = useState<string>("1180");
+  const [ctrAInput, setCtrAInput] = useState<string>("4.8");
+  const [shareAInput, setShareAInput] = useState<string>("36.8");
 
   // Variant B
   const [nameB, setNameB] = useState<string>("Thumbnail B (Bold Text Minimal)");
   const [impBInput, setImpBInput] = useState<string>("24200");
   const [clicksBInput, setClicksBInput] = useState<string>("1510");
+  const [ctrBInput, setCtrBInput] = useState<string>("6.2");
+  const [shareBInput, setShareBInput] = useState<string>("33.2");
 
   // Variant C
   const [nameC, setNameC] = useState<string>("Thumbnail C (Product Zoom)");
   const [impCInput, setImpCInput] = useState<string>("23800");
   const [clicksCInput, setClicksCInput] = useState<string>("1210");
+  const [ctrCInput, setCtrCInput] = useState<string>("5.1");
+  const [shareCInput, setShareCInput] = useState<string>("30.0");
 
+  const [totalTestViewsInput, setTotalTestViewsInput] = useState<string>("15000");
   const [copied, setCopied] = useState<boolean>(false);
 
   const calculation = useMemo(() => {
-    const impA = parseCalculatorInput(impAInput);
-    const clicksA = parseCalculatorInput(clicksAInput);
+    const dailyImps = parseCalculatorInput(dailyImpressionsInput);
+    const totalTestViews = parseCalculatorInput(totalTestViewsInput);
 
-    const impB = parseCalculatorInput(impBInput);
-    const clicksB = parseCalculatorInput(clicksBInput);
+    let activeInputs: Array<{ label: string; imp: number; clicks: number }>;
 
-    const impC = includeVariantC ? parseCalculatorInput(impCInput) : 0;
-    const clicksC = includeVariantC ? parseCalculatorInput(clicksCInput) : 0;
+    if (inputMode === "watchShare") {
+      const sA = parseCalculatorInput(shareAInput);
+      const sB = parseCalculatorInput(shareBInput);
+      const sC = includeVariantC ? parseCalculatorInput(shareCInput) : 0;
+      const shareSum = sA + sB + (includeVariantC ? sC : 0);
 
-    const activeInputs = [
-      { label: nameA.trim() || "Variant A", imp: impA, clicks: clicksA },
-      { label: nameB.trim() || "Variant B", imp: impB, clicks: clicksB },
-      ...(includeVariantC
-        ? [{ label: nameC.trim() || "Variant C", imp: impC, clicks: clicksC }]
-        : []),
-    ];
+      if (
+        !Number.isFinite(totalTestViews) ||
+        totalTestViews < 100 ||
+        !Number.isFinite(sA) ||
+        !Number.isFinite(sB) ||
+        (includeVariantC && !Number.isFinite(sC)) ||
+        sA <= 0 ||
+        sB <= 0 ||
+        (includeVariantC && sC <= 0)
+      ) {
+        return {
+          error: "Enter positive YouTube Studio Watch-Time Share percentages and at least 100 total test views.",
+          results: null,
+        };
+      }
+      if (Math.abs(shareSum - 100) > 2.5) {
+        return {
+          error: `Watch-Time Share percentages currently sum to ${shareSum.toFixed(1)}% (they should add up to ~100%).`,
+          results: null,
+        };
+      }
+      // Convert YouTube Studio Test & Compare watch-time share into effective equal-exposure sample trials
+      const nCount = includeVariantC ? 3 : 2;
+      const perVariantExposure = Math.round(totalTestViews / nCount);
+      activeInputs = [
+        { label: nameA.trim() || "Variant A", imp: totalTestViews, clicks: Math.round((sA / 100) * totalTestViews) },
+        { label: nameB.trim() || "Variant B", imp: totalTestViews, clicks: Math.round((sB / 100) * totalTestViews) },
+        ...(includeVariantC
+          ? [{ label: nameC.trim() || "Variant C", imp: totalTestViews, clicks: Math.round((sC / 100) * totalTestViews) }]
+          : []),
+      ];
+      void perVariantExposure;
+    } else if (inputMode === "ctr") {
+      const impA = parseCalculatorInput(impAInput);
+      const ctrA = parseCalculatorInput(ctrAInput);
+      const impB = parseCalculatorInput(impBInput);
+      const ctrB = parseCalculatorInput(ctrBInput);
+      const impC = includeVariantC ? parseCalculatorInput(impCInput) : 0;
+      const ctrC = includeVariantC ? parseCalculatorInput(ctrCInput) : 0;
+      if (
+        !Number.isFinite(ctrA) || ctrA < 0 || ctrA > 100 ||
+        !Number.isFinite(ctrB) || ctrB < 0 || ctrB > 100 ||
+        (includeVariantC && (!Number.isFinite(ctrC) || ctrC < 0 || ctrC > 100))
+      ) {
+        return {
+          error: "Enter valid CTR percentages between 0% and 100%.",
+          results: null,
+        };
+      }
+      activeInputs = [
+        { label: nameA.trim() || "Variant A", imp: impA, clicks: Math.round((ctrA / 100) * impA) },
+        { label: nameB.trim() || "Variant B", imp: impB, clicks: Math.round((ctrB / 100) * impB) },
+        ...(includeVariantC
+          ? [{ label: nameC.trim() || "Variant C", imp: impC, clicks: Math.round((ctrC / 100) * impC) }]
+          : []),
+      ];
+    } else {
+      const impA = parseCalculatorInput(impAInput);
+      const clicksA = parseCalculatorInput(clicksAInput);
+      const impB = parseCalculatorInput(impBInput);
+      const clicksB = parseCalculatorInput(clicksBInput);
+      const impC = includeVariantC ? parseCalculatorInput(impCInput) : 0;
+      const clicksC = includeVariantC ? parseCalculatorInput(clicksCInput) : 0;
+      activeInputs = [
+        { label: nameA.trim() || "Variant A", imp: impA, clicks: clicksA },
+        { label: nameB.trim() || "Variant B", imp: impB, clicks: clicksB },
+        ...(includeVariantC
+          ? [{ label: nameC.trim() || "Variant C", imp: impC, clicks: clicksC }]
+          : []),
+      ];
+    }
+
+    const impA = activeInputs[0].imp;
+    const clicksA = activeInputs[0].clicks;
+    const impB = activeInputs[1].imp;
+    const clicksB = activeInputs[1].clicks;
+    const impC = activeInputs[2]?.imp ?? 0;
+    const clicksC = activeInputs[2]?.clicks ?? 0;
 
     for (const v of activeInputs) {
       if (!Number.isFinite(v.imp) || !Number.isFinite(v.clicks)) {
@@ -107,12 +192,21 @@ export default function ThumbnailABTestCalculator() {
     let zScore = 0;
     let pValue = 1;
     let confidence = 0;
+    let bayesianProbBest = 50;
 
     if (se > 0) {
       zScore = (pLeader - pRunner) / se;
       const oneTailed = Math.max(0, 1 - normalCdf(Math.abs(zScore)));
-      pValue = Math.min(1, oneTailed * 2);
+      // Apply Bonferroni adjustment when comparing 3 variants to prevent false positives
+      const pairwiseTests = includeVariantC ? 3 : 1;
+      pValue = Math.min(1, oneTailed * 2 * pairwiseTests);
       confidence = +((1 - pValue) * 100).toFixed(1);
+      // Normal approximation to Bayesian P(leader > runner-up)
+      const unpooledSe = Math.sqrt(
+        (pLeader * (1 - pLeader)) / leader.imp + (pRunner * (1 - pRunner)) / runnerUp.imp,
+      );
+      bayesianProbBest =
+        unpooledSe > 0 ? +(normalCdf((pLeader - pRunner) / unpooledSe) * 100).toFixed(1) : 50;
     }
 
     const ctrDiff = +(leader.ctr - runnerUp.ctr).toFixed(2);
@@ -129,6 +223,12 @@ export default function ThumbnailABTestCalculator() {
       const currentMin = Math.min(leader.imp, runnerUp.imp);
       impressionsRemaining = Math.max(0, sampleSizeNeededPerVariant - currentMin);
     }
+
+    const variantCount = includeVariantC ? 3 : 2;
+    const daysTo95Pct =
+      impressionsRemaining > 0 && Number.isFinite(dailyImps) && dailyImps > 0
+        ? Math.ceil((impressionsRemaining * variantCount) / dailyImps)
+        : 0;
 
     // Verdict determination
     let verdict: "WINNER" | "TRENDING" | "INCONCLUSIVE" = "INCONCLUSIVE";
@@ -158,6 +258,8 @@ export default function ThumbnailABTestCalculator() {
         zScore: +zScore.toFixed(3),
         pValue: +pValue.toFixed(4),
         confidence,
+        bayesianProbBest,
+        daysTo95Pct,
         winnerName: leader.label,
         runnerUpName: runnerUp.label,
         verdict,
@@ -166,7 +268,27 @@ export default function ThumbnailABTestCalculator() {
         extraViewsPer100k,
       },
     };
-  }, [impAInput, clicksAInput, impBInput, clicksBInput, impCInput, clicksCInput, nameA, nameB, nameC, includeVariantC]);
+  }, [
+    inputMode,
+    impAInput,
+    clicksAInput,
+    ctrAInput,
+    shareAInput,
+    impBInput,
+    clicksBInput,
+    ctrBInput,
+    shareBInput,
+    impCInput,
+    clicksCInput,
+    ctrCInput,
+    shareCInput,
+    totalTestViewsInput,
+    dailyImpressionsInput,
+    nameA,
+    nameB,
+    nameC,
+    includeVariantC,
+  ]);
 
   const results = calculation.results;
   const validationError = calculation.error;
@@ -216,25 +338,73 @@ Calculated on youtubetoolshub.com`;
         className="space-y-8"
         onSubmit={(e) => e.preventDefault()}
       >
-        {/* Toggle 3rd Variant */}
-        <div className="flex items-center justify-between bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">
-              YouTube 3-Way &quot;Test & Compare&quot; Support
-            </h3>
-            <p className="text-xs text-slate-500">Enable if testing 3 thumbnail variants simultaneously</p>
+        {/* Input Mode Switcher + 3-Way Toggle */}
+        <div className="flex flex-col gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  ["clicks", "Clicks + Impressions"],
+                  ["ctr", "CTR % + Impressions"],
+                  ["watchShare", "YouTube Studio Watch-Time Share %"],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => {
+                    setInputMode(mode);
+                    if (mode === "watchShare") setIncludeVariantC(true);
+                  }}
+                  className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
+                    inputMode === mode
+                      ? "bg-slate-900 text-white"
+                      : "bg-white border border-slate-200 text-slate-700 hover:border-purple-300"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setIncludeVariantC(!includeVariantC)}
+              className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                includeVariantC
+                  ? "bg-purple-600 text-white"
+                  : "bg-slate-200 text-slate-700"
+              }`}
+            >
+              {includeVariantC ? "3 Variants Active (Bonferroni-Adjusted)" : "+ Add Variant C"}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setIncludeVariantC(!includeVariantC)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-              includeVariantC
-                ? "bg-purple-600 text-white"
-                :"bg-slate-200 text-slate-700"
-            }`}
-          >
-            {includeVariantC ? "3 Variants Active" : "+ Add Variant C"}
-          </button>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200/70">
+            {inputMode === "watchShare" && (
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Total Video Views During Test
+                </label>
+                <Input
+                  value={totalTestViewsInput}
+                  onChange={(e) => setTotalTestViewsInput(e.target.value)}
+                  placeholder="15000"
+                  className="text-xs font-bold"
+                />
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Daily Video Impressions (For Days-to-95% ETA)
+              </label>
+              <Input
+                value={dailyImpressionsInput}
+                onChange={(e) => setDailyImpressionsInput(e.target.value)}
+                placeholder="5000"
+                className="text-xs font-bold"
+              />
+            </div>
+          </div>
         </div>
 
         {/* Input Cards Grid */}
@@ -243,72 +413,76 @@ Calculated on youtubetoolshub.com`;
           <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-3.5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <span className="text-xs font-extrabold uppercase tracking-wider text-purple-600">Variant A</span>
-              <span className="text-xs font-bold text-slate-500">{results ? `${results.ctrA}% CTR` : "--"}</span>
+              <span className="text-xs font-bold text-slate-500">
+                {results ? `${results.ctrA}% ${inputMode === "watchShare" ? "Share" : "CTR"}` : "--"}
+              </span>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">Variant Name</label>
-              <Input
-                value={nameA}
-                onChange={(e) => setNameA(e.target.value)}
-                className="text-xs font-semibold"
-              />
+              <Input value={nameA} onChange={(e) => setNameA(e.target.value)} className="text-xs font-semibold" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            {inputMode === "watchShare" ? (
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Impressions</label>
-                <Input
-                  value={impAInput}
-                  onChange={(e) => setImpAInput(e.target.value)}
-                  placeholder="24500"
-                  className="font-bold text-slate-900"
-                />
+                <label className="block text-xs font-medium text-slate-600 mb-1">Watch-Time Share (%)</label>
+                <Input value={shareAInput} onChange={(e) => setShareAInput(e.target.value)} placeholder="36.8" className="font-bold text-slate-900" />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Clicks</label>
-                <Input
-                  value={clicksAInput}
-                  onChange={(e) => setClicksAInput(e.target.value)}
-                  placeholder="1180"
-                  className="font-bold text-slate-900"
-                />
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Impressions</label>
+                  <Input value={impAInput} onChange={(e) => setImpAInput(e.target.value)} placeholder="24500" className="font-bold text-slate-900" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    {inputMode === "ctr" ? "CTR (%)" : "Clicks"}
+                  </label>
+                  <Input
+                    value={inputMode === "ctr" ? ctrAInput : clicksAInput}
+                    onChange={(e) => (inputMode === "ctr" ? setCtrAInput(e.target.value) : setClicksAInput(e.target.value))}
+                    placeholder={inputMode === "ctr" ? "4.8" : "1180"}
+                    className="font-bold text-slate-900"
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Variant B */}
           <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-3.5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Variant B</span>
-              <span className="text-xs font-bold text-slate-500">{results ? `${results.ctrB}% CTR` : "--"}</span>
+              <span className="text-xs font-bold text-slate-500">
+                {results ? `${results.ctrB}% ${inputMode === "watchShare" ? "Share" : "CTR"}` : "--"}
+              </span>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">Variant Name</label>
-              <Input
-                value={nameB}
-                onChange={(e) => setNameB(e.target.value)}
-                className="text-xs font-semibold"
-              />
+              <Input value={nameB} onChange={(e) => setNameB(e.target.value)} className="text-xs font-semibold" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            {inputMode === "watchShare" ? (
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Impressions</label>
-                <Input
-                  value={impBInput}
-                  onChange={(e) => setImpBInput(e.target.value)}
-                  placeholder="24200"
-                  className="font-bold text-slate-900"
-                />
+                <label className="block text-xs font-medium text-slate-600 mb-1">Watch-Time Share (%)</label>
+                <Input value={shareBInput} onChange={(e) => setShareBInput(e.target.value)} placeholder="33.2" className="font-bold text-slate-900" />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Clicks</label>
-                <Input
-                  value={clicksBInput}
-                  onChange={(e) => setClicksBInput(e.target.value)}
-                  placeholder="1510"
-                  className="font-bold text-slate-900"
-                />
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Impressions</label>
+                  <Input value={impBInput} onChange={(e) => setImpBInput(e.target.value)} placeholder="24200" className="font-bold text-slate-900" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    {inputMode === "ctr" ? "CTR (%)" : "Clicks"}
+                  </label>
+                  <Input
+                    value={inputMode === "ctr" ? ctrBInput : clicksBInput}
+                    onChange={(e) => (inputMode === "ctr" ? setCtrBInput(e.target.value) : setClicksBInput(e.target.value))}
+                    placeholder={inputMode === "ctr" ? "6.2" : "1510"}
+                    className="font-bold text-slate-900"
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Optional Variant C */}
@@ -316,36 +490,38 @@ Calculated on youtubetoolshub.com`;
             <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-3.5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-sky-600">Variant C</span>
-                <span className="text-xs font-bold text-slate-500">{results ? `${results.ctrC}% CTR` : "--"}</span>
+                <span className="text-xs font-bold text-slate-500">
+                  {results ? `${results.ctrC}% ${inputMode === "watchShare" ? "Share" : "CTR"}` : "--"}
+                </span>
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">Variant Name</label>
-                <Input
-                  value={nameC}
-                  onChange={(e) => setNameC(e.target.value)}
-                  className="text-xs font-semibold"
-                />
+                <Input value={nameC} onChange={(e) => setNameC(e.target.value)} className="text-xs font-semibold" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              {inputMode === "watchShare" ? (
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Impressions</label>
-                  <Input
-                    value={impCInput}
-                    onChange={(e) => setImpCInput(e.target.value)}
-                    placeholder="23800"
-                    className="font-bold text-slate-900"
-                  />
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Watch-Time Share (%)</label>
+                  <Input value={shareCInput} onChange={(e) => setShareCInput(e.target.value)} placeholder="30.0" className="font-bold text-slate-900" />
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Clicks</label>
-                  <Input
-                    value={clicksCInput}
-                    onChange={(e) => setClicksCInput(e.target.value)}
-                    placeholder="1210"
-                    className="font-bold text-slate-900"
-                  />
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">Impressions</label>
+                    <Input value={impCInput} onChange={(e) => setImpCInput(e.target.value)} placeholder="23800" className="font-bold text-slate-900" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      {inputMode === "ctr" ? "CTR (%)" : "Clicks"}
+                    </label>
+                    <Input
+                      value={inputMode === "ctr" ? ctrCInput : clicksCInput}
+                      onChange={(e) => (inputMode === "ctr" ? setCtrCInput(e.target.value) : setClicksCInput(e.target.value))}
+                      placeholder={inputMode === "ctr" ? "5.1" : "1210"}
+                      className="font-bold text-slate-900"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>
@@ -417,21 +593,36 @@ Calculated on youtubetoolshub.com`;
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => void handleCopySummary()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 transition-colors shadow-2xs self-start sm:self-center shrink-0"
-                >
-                  <FaCopy className="w-3.5 h-3.5" />
-                  {copied ? "Copied Verdict!" : "Copy Report"}
-                </button>
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
+                  <ShareResultCardButton
+                    badgeText="Thumbnail A/B Significance"
+                    headline={`${results.winnerName} (${results.confidence}% Conf.)`}
+                    subtitle={`Bayesian Prob. Best: ${results.bayesianProbBest}% · p = ${results.pValue}`}
+                    accent={results.verdict === "WINNER" ? "emerald" : "amber"}
+                    filename="thumbnail-ab-significance.png"
+                    buttonLabel="PNG Card"
+                    metrics={[
+                      { label: "Relative Lift", value: `+${results.relativeLift}%` },
+                      { label: "Bayesian Prob.", value: `${results.bayesianProbBest}%` },
+                      { label: "Extra / 100K", value: `+${results.extraViewsPer100k.toLocaleString()}` },
+                    ]}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleCopySummary()}
+                    className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 transition-colors shadow-2xs"
+                  >
+                    <FaCopy className="w-3.5 h-3.5" />
+                    {copied ? "Copied Verdict!" : "Copy Report"}
+                  </button>
+                </div>
               </div>
             </div>
 
             {/* Metrics Breakdown Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
               <div className="p-4 rounded-xl bg-white border border-slate-200">
-                <span className="text-xs font-medium text-slate-500 block mb-1">Relative CTR Lift</span>
+                <span className="text-xs font-medium text-slate-500 block mb-1">Relative Lift</span>
                 <span className="text-2xl font-extrabold text-purple-600">
                   {results.relativeLift > 0
                     ? `+${results.relativeLift}%`
@@ -441,6 +632,16 @@ Calculated on youtubetoolshub.com`;
                 </span>
                 <span className="text-[11px] text-slate-500 block mt-0.5">
                   vs {results.runnerUpName}
+                </span>
+              </div>
+
+              <div className="p-4 rounded-xl bg-white border border-slate-200">
+                <span className="text-xs font-medium text-slate-500 block mb-1">Bayesian Prob. Best</span>
+                <span className="text-2xl font-extrabold text-indigo-600">
+                  {results.bayesianProbBest}%
+                </span>
+                <span className="text-[11px] text-slate-500 block mt-0.5">
+                  Chance leader is true winner
                 </span>
               </div>
 
@@ -455,7 +656,9 @@ Calculated on youtubetoolshub.com`;
               </div>
 
               <div className="p-4 rounded-xl bg-white border border-slate-200">
-                <span className="text-xs font-medium text-slate-500 block mb-1">P-Value</span>
+                <span className="text-xs font-medium text-slate-500 block mb-1">
+                  {includeVariantC ? "Adj. P-Value" : "P-Value"}
+                </span>
                 <span className="text-2xl font-extrabold text-slate-900">
                   {results.pValue}
                 </span>
@@ -465,12 +668,16 @@ Calculated on youtubetoolshub.com`;
               </div>
 
               <div className="p-4 rounded-xl bg-white border border-slate-200">
-                <span className="text-xs font-medium text-slate-500 block mb-1">Sample Size Required</span>
+                <span className="text-xs font-medium text-slate-500 block mb-1">Days to 95% ETA</span>
                 <span className="text-2xl font-extrabold text-sky-600">
-                  {results.sampleSizeNeededPerVariant.toLocaleString()}
+                  {results.verdict === "WINNER"
+                    ? "Done"
+                    : results.daysTo95Pct > 0
+                      ? `~${results.daysTo95Pct}d`
+                      : "—"}
                 </span>
                 <span className="text-[11px] text-slate-500 block mt-0.5">
-                  per thumbnail
+                  {results.sampleSizeNeededPerVariant.toLocaleString()} / variant
                 </span>
               </div>
             </div>

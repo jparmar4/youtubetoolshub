@@ -16,18 +16,23 @@ export interface UsStateCreatorTax {
   popularNeighborSlugs: string[];
 }
 
-export const IRS_2026_CONSTANTS = {
-  taxYear: 2026,
+export const IRS_2027_CONSTANTS = {
+  taxYear: 2027,
   selfEmploymentRate: 0.153, // 12.4% Social Security + 2.9% Medicare
   seNetEarningsMultiplier: 0.9235,
-  socialSecurityWageBase: 184500, // 2026 SSA cap
+  socialSecurityWageBase: 192300, // 2027 SSA projected wage cap
   socialSecurityRate: 0.124,
   medicareRate: 0.029,
   additionalMedicareThresholdSingle: 200000,
+  additionalMedicareThresholdMfj: 250000,
   additionalMedicareRate: 0.009,
-  standardDeductionSingle: 16100, // 2026 IRS single standard deduction
+  standardDeductionSingle: 16600, // 2027 IRS single standard deduction
+  standardDeductionMfj: 33200, // 2027 IRS MFJ standard deduction
   qbiDeductionRate: 0.2, // Section 199A 20% pass-through deduction
 } as const;
+
+/** Backwards-compatible alias referencing current 2027 IRS creator constants */
+export const IRS_2026_CONSTANTS = IRS_2027_CONSTANTS;
 
 export const US_STATE_CREATOR_TAXES: UsStateCreatorTax[] = [
   {

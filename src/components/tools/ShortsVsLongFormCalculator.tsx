@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
+import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
 import { parseCalculatorInput } from "@/lib/calculator-input";
 import {
   FaYoutube,
@@ -40,6 +41,8 @@ export default function ShortsVsLongformCalculator() {
 
   const [shortsCount, setShortsCount] = useState<number>(3);
   const [shortsViewsInput, setShortsViewsInput] = useState<string>("80000");
+  const [longEditHours, setLongEditHours] = useState<number>(12);
+  const [shortEditHoursEach, setShortEditHoursEach] = useState<number>(1.5);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState("");
 
@@ -76,11 +79,18 @@ export default function ShortsVsLongformCalculator() {
     const shortsWatchHours = Math.round((totalShortViews * shortsAvgWatchSecs) / 3600);
     const shortsSubscribers = Math.round(totalShortViews * 0.0014); // 0.14% sub rate
 
-    // Combined Totals
+    // Combined Totals (YouTube Policy: ONLY Long-Form watch hours count toward the 4,000h YPP threshold;
+    // Shorts qualify via the separate 10M Shorts views / 90 days path!)
     const totalRevenue = +(longRevenue + shortsRevenue).toFixed(2);
     const revenueMultiple = shortsRevenue > 0 ? (longRevenue / shortsRevenue).toFixed(1) : "N/A";
-    const totalWatchHours = longWatchHours + shortsWatchHours;
     const totalSubscribers = longSubscribers + shortsSubscribers;
+    const totalShortEditHours = Math.max(0.5, shortsCount * shortEditHoursEach);
+    const longHourlyWage = longEditHours > 0 ? +(longRevenue / longEditHours).toFixed(2) : 0;
+    const shortHourlyWage = totalShortEditHours > 0 ? +(shortsRevenue / totalShortEditHours).toFixed(2) : 0;
+    const shortsYppPct = Math.min(100, +((totalShortViews / 10_000_000) * 100).toFixed(2));
+    const shortsNeededToMatchLong = activeNiche.shortsRpm > 0
+      ? Math.round((longRevenue / activeNiche.shortsRpm) * 1000)
+      : 0;
 
     return {
       longViews,
@@ -91,12 +101,16 @@ export default function ShortsVsLongformCalculator() {
       revenueMultiple,
       longWatchHours,
       shortsWatchHours,
-      totalWatchHours,
       longSubscribers,
       shortsSubscribers,
       totalSubscribers,
+      longHourlyWage,
+      shortHourlyWage,
+      totalShortEditHours,
+      shortsYppPct,
+      shortsNeededToMatchLong,
     };
-  }, [longViewsInput, videoLengthMins, retentionPercent, shortsCount, shortsViewsInput, activeNiche]);
+  }, [longViewsInput, videoLengthMins, retentionPercent, shortsCount, shortsViewsInput, longEditHours, shortEditHoursEach, activeNiche]);
 
   const handleCopySummary = async () => {
     if (!calculations) return;
@@ -172,10 +186,10 @@ Generated on youtubetoolshub.com`;
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Video Duration (Mins)
+                  Length (Mins)
                 </label>
                 <input
                   type="number"
@@ -188,7 +202,20 @@ Generated on youtubetoolshub.com`;
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Avg Retention ({retentionPercent}%)
+                  Prod/Edit (Hrs)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="200"
+                  value={longEditHours}
+                  onChange={(e) => setLongEditHours(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Retention ({retentionPercent}%)
                 </label>
                 <input
                   type="range"
@@ -214,15 +241,15 @@ Generated on youtubetoolshub.com`;
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Shorts Produced
+                  Shorts Count
                 </label>
                 <input
                   type="number"
                   min="1"
-                  max="10"
+                  max="20"
                   value={shortsCount}
                   onChange={(e) => setShortsCount(Math.max(1, Number(e.target.value) || 1))}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900"
@@ -230,13 +257,27 @@ Generated on youtubetoolshub.com`;
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Avg Views Per Short
+                  Views / Short
                 </label>
                 <Input
                   value={shortsViewsInput}
                   onChange={(e) => setShortsViewsInput(e.target.value)}
-                  placeholder="e.g. 80000 or 80k"
+                  placeholder="80k"
                   className="font-semibold text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Edit Hrs / Short
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0.5"
+                  max="20"
+                  value={shortEditHoursEach}
+                  onChange={(e) => setShortEditHoursEach(Math.max(0.5, Number(e.target.value) || 1))}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900"
                 />
               </div>
             </div>
@@ -290,55 +331,82 @@ Generated on youtubetoolshub.com`;
                 </div>
               </div>
 
-              {/* Card 2: Watch Hours */}
+              {/* Card 2: YPP Eligible Watch Hours (Long-Form ONLY per YouTube Policy) */}
               <div className="p-5 rounded-2xl bg-gradient-to-br from-sky-50 to-indigo-50 border border-sky-200 shadow-sm">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-bold text-sky-800 uppercase tracking-wider flex items-center gap-1.5">
-                    <FaClock className="w-3.5 h-3.5" /> Watch Hours
+                    <FaClock className="w-3.5 h-3.5" /> YPP Watch Hours
                   </span>
                   <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-200/80 text-sky-800">
-                    YPP Fuel
+                    Long-Form Only
                   </span>
                 </div>
-                <div className="text-3xl font-extrabold text-slate-900 mb-1">
-                  {calculations.totalWatchHours.toLocaleString()} hrs
+                <div className="text-3xl font-extrabold text-slate-900 mb-1 tabular-figures">
+                  {calculations.longWatchHours.toLocaleString()} hrs
                 </div>
                 <div className="text-xs text-slate-600 space-y-1 mt-3 pt-3 border-t border-sky-200/60">
                   <div className="flex justify-between">
-                    <span>Long-Form:</span>
-                    <span className="font-bold text-slate-800">{calculations.longWatchHours.toLocaleString()} hrs</span>
+                    <span>Counts to 4K YPP:</span>
+                    <span className="font-bold text-emerald-700">{calculations.longWatchHours.toLocaleString()} hrs</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Shorts:</span>
-                    <span className="font-bold text-slate-800">{calculations.shortsWatchHours.toLocaleString()} hrs</span>
+                    <span>Shorts YPP (10M/90d):</span>
+                    <span className="font-bold text-slate-800">{calculations.shortsYppPct}%</span>
                   </div>
                 </div>
               </div>
 
-              {/* Card 3: Subscribers */}
+              {/* Card 3: Effective Hourly Wage ($/hr) + Subscribers */}
               <div className="p-5 rounded-2xl bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-200 shadow-sm">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-bold text-purple-800 uppercase tracking-wider flex items-center gap-1.5">
-                    <FaUserPlus className="w-3.5 h-3.5" /> Subscribers
+                    <FaUserPlus className="w-3.5 h-3.5" /> Effective Hourly Wage
                   </span>
                   <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-200/80 text-purple-800">
-                    Audience Growth
+                    +{calculations.totalSubscribers.toLocaleString()} subs
                   </span>
                 </div>
-                <div className="text-3xl font-extrabold text-slate-900 mb-1">
-                  +{calculations.totalSubscribers.toLocaleString()}
+                <div className="text-3xl font-extrabold text-slate-900 mb-1 tabular-figures">
+                  ${calculations.longHourlyWage.toLocaleString()}/hr
                 </div>
                 <div className="text-xs text-slate-600 space-y-1 mt-3 pt-3 border-t border-purple-200/60">
                   <div className="flex justify-between">
-                    <span>Long-Form:</span>
-                    <span className="font-bold text-slate-800">+{calculations.longSubscribers.toLocaleString()}</span>
+                    <span>Long-Form ({longEditHours}h):</span>
+                    <span className="font-bold text-slate-800">${calculations.longHourlyWage}/hr</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Shorts:</span>
-                    <span className="font-bold text-slate-800">+{calculations.shortsSubscribers.toLocaleString()}</span>
+                    <span>Shorts ({calculations.totalShortEditHours}h):</span>
+                    <span className="font-bold text-slate-800">${calculations.shortHourlyWage}/hr</span>
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div className="rounded-2xl bg-slate-900 text-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs sm:text-sm">
+                <span className="text-purple-300 font-bold uppercase tracking-wider block text-[11px]">
+                  Equivalence Benchmark ({activeNiche.name})
+                </span>
+                It takes{" "}
+                <strong className="text-emerald-300 tabular-figures">
+                  ~{calculations.shortsNeededToMatchLong.toLocaleString()} Shorts views
+                </strong>{" "}
+                to earn the same AdSense payout as{" "}
+                <strong className="tabular-figures">{calculations.longViews.toLocaleString()}</strong> Long-Form views.
+              </div>
+              <ShareResultCardButton
+                badgeText="Shorts vs Long-Form ROI"
+                headline={`Long-Form $${calculations.longHourlyWage}/hr vs Shorts $${calculations.shortHourlyWage}/hr`}
+                subtitle={`${activeNiche.name} · ${calculations.longWatchHours.toLocaleString()} YPP watch hours`}
+                accent="purple"
+                filename="shorts-vs-longform-roi.png"
+                buttonLabel="Share ROI PNG"
+                metrics={[
+                  { label: "Long-Form AdSense", value: `$${calculations.longRevenue.toLocaleString()}` },
+                  { label: "Shorts AdSense", value: `$${calculations.shortsRevenue.toLocaleString()}` },
+                  { label: "Est. Subscribers", value: `+${calculations.totalSubscribers.toLocaleString()}` },
+                ]}
+              />
             </div>
 
             {/* Strategy Roadmap Capsule */}
@@ -346,7 +414,7 @@ Generated on youtubetoolshub.com`;
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <h4 className="font-bold text-slate-900 text-base flex items-center gap-2">
                   <FaCheckCircle className="text-emerald-500" />
-                  Recommended 2026 Hybrid Publishing Strategy
+                  Recommended 2027 Hybrid Publishing Strategy
                 </h4>
                 <button
                   type="button"

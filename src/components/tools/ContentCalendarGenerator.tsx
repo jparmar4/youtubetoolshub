@@ -1,23 +1,55 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
-import { FaCalendarAlt, FaDownload } from "react-icons/fa";
+import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
+import { FaCalendarAlt, FaDownload, FaTable, FaTh, FaCopy } from "react-icons/fa";
 import { downloadAsFile, generateCSV } from "@/lib/utils";
 import UsageBanner from "@/components/ui/UsageBanner";
 import LimitReachedModal from "@/components/ui/LimitReachedModal";
 import { useUsage } from "@/hooks/useUsage";
+import { useVideoPack } from "@/context/VideoPackContext";
+import { toast } from "@/components/ui/Toast";
 import { saveHistory } from "@/lib/history";
 
 interface CalendarEntry {
     day: number;
     title: string;
     type: "Tutorial" | "Vlog" | "Short" | "Review" | "Other";
+    hook?: string;
+    thumbnailText?: string;
+}
+
+function getScheduledDate(startDateIso: string, index: number, frequency: string): Date {
+    const base = new Date(`${startDateIso}T14:00:00`);
+    const safeBase = Number.isNaN(base.getTime()) ? new Date() : base;
+    let offsetDays = index;
+    if (frequency === "weekly") {
+        offsetDays = index * 7;
+    } else if (frequency === "biweekly") {
+        // Alternate +3 / +4 days (e.g. Tue & Fri cadence)
+        offsetDays = Math.floor(index / 2) * 7 + (index % 2 === 1 ? 3 : 0);
+    } else if (frequency === "triweekly") {
+        // Mon / Wed / Fri cadence (+0, +2, +4 per week)
+        const week = Math.floor(index / 3);
+        const slot = index % 3;
+        offsetDays = week * 7 + slot * 2;
+    }
+    const result = new Date(safeBase);
+    result.setDate(safeBase.getDate() + offsetDays);
+    return result;
+}
+
+function formatIcsDate(d: Date): string {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}${m}${day}`;
 }
 
 function extractCalendarJson(text: string): unknown {
@@ -94,13 +126,16 @@ const frequencyOptions = [
 
 export default function ContentCalendarGenerator() {
     const [niche, setNiche] = useState("");
-    const [frequency, setFrequency] = useState("weekly");
+    const [frequency, setFrequency] = useState("biweekly");
     const [days, setDays] = useState("30");
+    const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+    const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
     const [calendar, setCalendar] = useState<CalendarEntry[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
     const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
+    const { pack, saveIdea } = useVideoPack();
 
     const handleGenerate = async () => {
         if (!niche.trim()) {
@@ -186,7 +221,7 @@ export default function ContentCalendarGenerator() {
             };
 
             const normalized: CalendarEntry[] = rawItems
-                .map((item: unknown, idx: number) => {
+                .map((item: unknown, idx: number): CalendarEntry | null => {
                     const obj = typeof item === "object" && item !== null ? (item as Record<string, unknown>) : {};
                     const title = typeof obj.title === "string" ? obj.title.trim() : "";
                     const rawDay =
@@ -203,6 +238,11 @@ export default function ContentCalendarGenerator() {
                         day,
                         title,
                         type: normalizeType(obj.type),
+                        hook: typeof obj.hook === "string" && obj.hook.trim() ? obj.hook.trim() : undefined,
+                        thumbnailText:
+                            typeof obj.thumbnailText === "string" && obj.thumbnailText.trim()
+                                ? obj.thumbnailText.trim()
+                                : undefined,
                     };
                 })
                 .filter((entry): entry is CalendarEntry => entry !== null);
@@ -240,14 +280,84 @@ export default function ContentCalendarGenerator() {
         }
     };
 
+    const scheduledEntries = useMemo(
+        () =>
+            calendar.map((entry, idx) => {
+                const dateObj = getScheduledDate(startDate, idx, frequency);
+                return {
+                    ...entry,
+                    dateObj,
+                    dateLabel: dateObj.toLocaleDateString("en-US", {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                    }),
+                    isoDate: dateObj.toISOString().slice(0, 10),
+                };
+            }),
+        [calendar, startDate, frequency],
+    );
+
     const handleDownloadCSV = () => {
-        const csvData = calendar.map(entry => ({
-            Day: entry.day,
+        const csvData = scheduledEntries.map((entry, idx) => ({
+            Slot: idx + 1,
+            PublishDate: entry.isoDate,
             Title: entry.title,
-            Type: entry.type
+            Type: entry.type,
+            ThumbnailText: entry.thumbnailText || "",
+            Hook: entry.hook || "",
         }));
-        const csv = generateCSV(csvData, ["Day", "Title", "Type"]);
-        downloadAsFile(csv, "content-calendar.csv", "text/csv");
+        const csv = generateCSV(csvData, ["Slot", "PublishDate", "Title", "Type", "ThumbnailText", "Hook"]);
+        downloadAsFile(csv, "youtube-content-calendar.csv", "text/csv");
+    };
+
+    const handleDownloadICS = () => {
+        const lines = [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//YouTubeToolsHub//ContentCalendar//EN",
+            ...scheduledEntries.flatMap((entry, idx) => {
+                const startStr = formatIcsDate(entry.dateObj);
+                const nextDay = new Date(entry.dateObj);
+                nextDay.setDate(nextDay.getDate() + 1);
+                const endStr = formatIcsDate(nextDay);
+                const desc = [
+                    `Format: ${entry.type}`,
+                    entry.thumbnailText ? `Thumbnail Text: ${entry.thumbnailText}` : "",
+                    entry.hook ? `Opening Hook: ${entry.hook}` : "",
+                ]
+                    .filter(Boolean)
+                    .join("\\n");
+                return [
+                    "BEGIN:VEVENT",
+                    `UID:yth-cal-${idx + 1}-${startStr}@youtubetoolshub.com`,
+                    `DTSTART;VALUE=DATE:${startStr}`,
+                    `DTEND;VALUE=DATE:${endStr}`,
+                    `SUMMARY:[YouTube ${entry.type}] ${entry.title.replace(/[\r\n,;]/g, " ")}`,
+                    `DESCRIPTION:${desc}`,
+                    "END:VEVENT",
+                ];
+            }),
+            "END:VCALENDAR",
+        ].join("\r\n");
+        downloadAsFile(lines, "youtube-content-calendar.ics", "text/calendar;charset=utf-8");
+    };
+
+    const handleCopyNotionMarkdown = async () => {
+        const md = [
+            `| Publish Date | Format | Video Title | Thumbnail Text | Opening Hook |`,
+            `| --- | --- | --- | --- | --- |`,
+            ...scheduledEntries.map(
+                (e) =>
+                    `| ${e.dateLabel} | ${e.type} | ${e.title.replace(/\|/g, "/")} | ${e.thumbnailText || "—"} | ${(e.hook || "—").replace(/\|/g, "/")} |`,
+            ),
+        ].join("\n");
+        try {
+            await navigator.clipboard.writeText(md);
+            toast.success("Copied Notion / Markdown schedule table!");
+        } catch {
+            toast.error("Clipboard blocked by browser.");
+        }
     };
 
     return (
@@ -269,7 +379,7 @@ export default function ContentCalendarGenerator() {
                     }}
                     className="space-y-4"
                 >
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                         <div className="md:col-span-2">
                             <Input
                                 label="Channel Niche"
@@ -285,8 +395,14 @@ export default function ContentCalendarGenerator() {
                             onChange={(e) => setFrequency(e.target.value)}
                         />
                         <Input
+                            type="date"
+                            label="Start Date"
+                            value={startDate}
+                            onChange={(e) => setStartDate(e.target.value)}
+                        />
+                        <Input
                             type="number"
-                            label="Number of Days"
+                            label="Horizon (Days)"
                             placeholder="30"
                             value={days}
                             onChange={(e) => setDays(e.target.value)}
@@ -313,26 +429,108 @@ export default function ContentCalendarGenerator() {
                 )}
 
                 {/* Results Section */}
-                {calendar.length > 0 && (
+                {scheduledEntries.length > 0 && (
                     <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-lg font-semibold text-slate-900">
-                                Content Calendar
-                            </h3>
-                            <Button variant="secondary" onClick={handleDownloadCSV}>
-                                <FaDownload className="mr-2" />
-                                Download as CSV
-                            </Button>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                                <h3 className="text-lg font-bold text-slate-900">
+                                    Publishing Schedule ({scheduledEntries.length} Uploads)
+                                </h3>
+                                <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-bold">
+                                    <button
+                                        type="button"
+                                        onClick={() => setViewMode("grid")}
+                                        className={`cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg ${viewMode === "grid" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600"}`}
+                                    >
+                                        <FaTh className="w-3 h-3" /> Cards
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setViewMode("table")}
+                                        className={`cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg ${viewMode === "table" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600"}`}
+                                    >
+                                        <FaTable className="w-3 h-3" /> Table
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Button variant="primary" onClick={handleDownloadICS}>
+                                    <FaCalendarAlt className="mr-1.5" />
+                                    Add to Google / Apple (.ics)
+                                </Button>
+                                <Button variant="outline" onClick={() => void handleCopyNotionMarkdown()}>
+                                    <FaCopy className="mr-1.5" />
+                                    Notion Markdown
+                                </Button>
+                                <Button variant="secondary" onClick={handleDownloadCSV}>
+                                    <FaDownload className="mr-1.5" />
+                                    CSV
+                                </Button>
+                            </div>
                         </div>
+
+                        {viewMode === "grid" ? (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                {scheduledEntries.map((entry, i) => (
+                                    <div key={i} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs flex flex-col justify-between gap-3">
+                                        <div className="space-y-2">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-xs font-extrabold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full">
+                                                    {entry.dateLabel}
+                                                </span>
+                                                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold
+                                                    ${entry.type === "Tutorial" ? "bg-blue-100 text-blue-700" :
+                                                        entry.type === "Vlog" ? "bg-purple-100 text-purple-700" :
+                                                            entry.type === "Short" ? "bg-rose-100 text-rose-700" :
+                                                                entry.type === "Review" ? "bg-green-100 text-green-700" :
+                                                                    "bg-slate-100 text-slate-700"
+                                                    }`}
+                                                >
+                                                    {entry.type}
+                                                </span>
+                                            </div>
+                                            <h4 className="font-bold text-slate-900 text-sm leading-snug">
+                                                {entry.title}
+                                            </h4>
+                                            {entry.thumbnailText && (
+                                                <p className="text-[11px] font-extrabold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 inline-block">
+                                                    Thumb Text: {entry.thumbnailText}
+                                                </p>
+                                            )}
+                                            {entry.hook && (
+                                                <p className="text-xs text-slate-600 leading-relaxed">
+                                                    <strong>Hook:</strong> {entry.hook}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <div className="pt-2 border-t border-slate-100 flex items-center justify-end">
+                                            <SaveToVideoPackButton
+                                                compact
+                                                label="Save to Pack"
+                                                isAlreadySaved={pack.titleVariants.includes(entry.title)}
+                                                toastMessage="Saved scheduled video to Active Video Pack!"
+                                                onSave={() =>
+                                                    saveIdea({
+                                                        title: entry.title,
+                                                        topic: niche.trim() || entry.title,
+                                                        notes: `[${entry.dateLabel} · ${entry.type}] ${entry.hook || ""}`,
+                                                    })
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full border-collapse">
                                 <thead>
                                     <tr className="bg-slate-100">
                                         <th scope="col" className="px-4 py-3 text-left text-sm font-semibold text-slate-900 rounded-tl-lg">
-                                            Day
+                                            Publish Date
                                         </th>
                                         <th scope="col" className="px-4 py-3 text-left text-sm font-semibold text-slate-900">
-                                            Video Title
+                                            Video Title &amp; Hook
                                         </th>
                                         <th scope="col" className="px-4 py-3 text-left text-sm font-semibold text-slate-900 rounded-tr-lg">
                                             Type
@@ -340,16 +538,17 @@ export default function ContentCalendarGenerator() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {calendar.map((entry, i) => (
+                                    {scheduledEntries.map((entry, i) => (
                                         <tr
                                             key={i}
                                             className="border-b border-slate-100 hover:bg-slate-50"
                                         >
-                                            <td className="px-4 py-3 text-slate-900 font-medium">
-                                                Day {entry.day}
+                                            <td className="px-4 py-3 text-slate-900 font-semibold whitespace-nowrap text-xs">
+                                                {entry.dateLabel}
                                             </td>
                                             <td className="px-4 py-3 text-slate-700">
-                                                {entry.title}
+                                                <div className="font-bold text-slate-900 text-sm">{entry.title}</div>
+                                                {entry.hook && <div className="text-xs text-slate-500 mt-0.5">{entry.hook}</div>}
                                             </td>
                                             <td className="px-4 py-3">
                                                 <span className={`px-3 py-1 rounded-full text-xs font-medium
@@ -368,6 +567,7 @@ export default function ContentCalendarGenerator() {
                                 </tbody>
                             </table>
                         </div>
+                        )}
                     </div>
                 )}
             </div>

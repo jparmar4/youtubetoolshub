@@ -62,6 +62,7 @@ export async function POST(req: Request) {
                 topLevelComment?: {
                     snippet?: {
                         textDisplay?: string;
+                        textOriginal?: string;
                         authorDisplayName?: string;
                         authorProfileImageUrl?: string;
                         authorChannelUrl?: string;
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
             const pageTokenQuery: string = nextPageToken || "";
             const apiRes: YouTubeApiResponse<CommentThreadsPage> =
                 await fetchYouTubeApiWithRotation<CommentThreadsPage>(
-                    `commentThreads?part=snippet&videoId=${encodeURIComponent(videoId)}&maxResults=100&order=${sortOrder}&pageToken=${encodeURIComponent(pageTokenQuery)}`,
+                    `commentThreads?part=snippet&videoId=${encodeURIComponent(videoId)}&maxResults=100&order=${sortOrder}&textFormat=plainText&pageToken=${encodeURIComponent(pageTokenQuery)}`,
                     { revalidate: 300 },
                 );
 
@@ -129,7 +130,7 @@ export async function POST(req: Request) {
                         if (!s) return null;
                         return {
                             id: item?.id ?? "",
-                            text: s.textDisplay ?? "",
+                            text: (s.textOriginal || s.textDisplay || "").trim(),
                             authorDisplayName: s.authorDisplayName ?? "YouTube User",
                             authorProfileImageUrl: s.authorProfileImageUrl ?? "",
                             authorChannelUrl: s.authorChannelUrl ?? "",

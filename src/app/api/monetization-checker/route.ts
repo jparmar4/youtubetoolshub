@@ -227,6 +227,7 @@ export async function POST(request: Request) {
     let channelHtml: string | null = null;
     let watchHtml: string | null = null;
 
+    let cachedRss: Awaited<ReturnType<typeof fetchChannelRssFeed>> = null;
     if (target.type === "video") {
       watchHtml = await fetchPublicHtml(`https://www.youtube.com/watch?v=${encodeURIComponent(target.id)}`);
       const apiVideo = await fetchYouTubeApiWithRotation<{
@@ -273,10 +274,10 @@ export async function POST(request: Request) {
       videoCount = ch.videoCount;
       channelHtml = ch.channelHtml;
 
-      // Inspect latest public video on the channel via RSS to check live watch-page ad signals
+      // Inspect latest public video on the channel via RSS (reused for revenue estimation below)
       if (channelId) {
-        const rss = await fetchChannelRssFeed(channelId);
-        const latest = rss?.entries?.[0];
+        cachedRss = await fetchChannelRssFeed(channelId);
+        const latest = cachedRss?.entries?.[0];
         if (latest) {
           videoId = latest.videoId;
           videoTitle = latest.title;
@@ -360,11 +361,15 @@ export async function POST(request: Request) {
     ];
 
     let confidenceScore = 0;
-    if (hasMonetizationFlag) confidenceScore += 42;
-    if (hasFanFundingSignal) confidenceScore += 32;
+    if (hasMonetizationFlag) confidenceScore += 44;
+    if (hasFanFundingSignal) confidenceScore += 34;
     if (hasYtAdSignal) confidenceScore += 16;
-    if (meetsYppSubs) confidenceScore += 24;
-    if (isEstablishedPartnerScale) confidenceScore += 34;
+    if (meetsYppSubs) confidenceScore += 22;
+    if (isEstablishedPartnerScale && (hasMonetizationFlag || hasFanFundingSignal || hasYtAdSignal)) {
+      confidenceScore += 18;
+    } else if (isEstablishedPartnerScale) {
+      confidenceScore += 12;
+    }
     confidenceScore = Math.min(96, confidenceScore);
 
     let status: MonetizationCheckResult["status"] = "unlikely_or_unconfirmed";
@@ -374,23 +379,27 @@ export async function POST(request: Request) {
     if (
       (hasMonetizationFlag && (meetsYppSubs || subscribers === null)) ||
       (hasFanFundingSignal && meetsYppSubs) ||
-      isEstablishedPartnerScale ||
-      confidenceScore >= 65
+      (isEstablishedPartnerScale && hasYtAdSignal) ||
+      confidenceScore >= 70
     ) {
       status = "likely_monetized";
       summary =
-        "Strong public monetization indicators detected across subscriber eligibility, channel activity scale, and public YPP/fan-funding signals.";
-    } else if (hasYtAdSignal || meetsYppSubs || hasFanFundingSignal) {
+        "Strong public monetization indicators detected across subscriber eligibility, ad/fan-funding signals, and channel metadata.";
+    } else if (hasYtAdSignal || meetsYppSubs || hasFanFundingSignal || isEstablishedPartnerScale) {
       status = "partially_detected";
-      summary =
-        "Partial signals detected — YouTube serves ads on both monetized and some non-YPP videos, so partner payout status cannot be confirmed from public HTML alone.";
+      summary = isEstablishedPartnerScale
+        ? "Eligible Partner Scale (100K+ subs), but no direct ad/fan-funding markers were exposed in this anonymous snapshot (note: brand, government, or demonetized channels can also show large subscriber counts)."
+        : "Partial signals detected — YouTube serves ads on both monetized and some non-YPP videos, so partner payout status cannot be confirmed from public HTML alone.";
     }
 
-    // Estimate rough monthly views & revenue using recent RSS or total views proxy
+    // Estimate rough monthly views & Shorts-aware revenue using cached RSS (no duplicate network fetch)
     let estimatedMonthlyViews: number | null = null;
+    let isShortsHeavy = false;
     if (channelId) {
-      const rss = await fetchChannelRssFeed(channelId);
+      const rss = cachedRss ?? (await fetchChannelRssFeed(channelId));
       if (rss && rss.entries.length > 0) {
+        const shortsCount = rss.entries.filter((e) => e.isShort).length;
+        isShortsHeavy = shortsCount / rss.entries.length >= 0.65;
         const recent30d = rss.entries.filter((e) => {
           const ts = Date.parse(e.publishedAt);
           return Number.isFinite(ts) && Date.now() - ts <= 35 * 24 * 60 * 60 * 1000;
@@ -405,11 +414,17 @@ export async function POST(request: Request) {
 
     const estimatedMonthlyRevenue =
       estimatedMonthlyViews && estimatedMonthlyViews > 0
-        ? {
-            low: Math.round((estimatedMonthlyViews / 1000) * 1.8),
-            mid: Math.round((estimatedMonthlyViews / 1000) * 4.5),
-            high: Math.round((estimatedMonthlyViews / 1000) * 11.0),
-          }
+        ? isShortsHeavy
+          ? {
+              low: Math.round((estimatedMonthlyViews / 1000) * 0.03),
+              mid: Math.round((estimatedMonthlyViews / 1000) * 0.07),
+              high: Math.round((estimatedMonthlyViews / 1000) * 0.14),
+            }
+          : {
+              low: Math.round((estimatedMonthlyViews / 1000) * 1.8),
+              mid: Math.round((estimatedMonthlyViews / 1000) * 4.5),
+              high: Math.round((estimatedMonthlyViews / 1000) * 11.0),
+            }
         : null;
 
     const result: MonetizationCheckResult = {

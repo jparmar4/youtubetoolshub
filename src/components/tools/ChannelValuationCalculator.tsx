@@ -302,7 +302,7 @@ export default function ChannelValuationCalculator() {
                     <div className="space-y-8 pt-4 border-t border-slate-200 animate-fade-in">
                         <div className="text-center">
                             <span className="inline-block text-xs font-black tracking-widest text-emerald-600 uppercase bg-emerald-100 px-3 py-1 rounded-full mb-2">
-                                2026 Asset Valuation Estimate
+                                2027 Asset Valuation Estimate
                             </span>
                             <h3 className="text-2xl font-black text-slate-900 font-outfit">
                                 Estimated Channel Enterprise Value
@@ -406,6 +406,46 @@ export default function ChannelValuationCalculator() {
                                     <div style={{ width: `${calculations.adsensePct}%` }} className="bg-red-500 h-full" title="AdSense" />
                                     <div style={{ width: `${calculations.sponsorPct}%` }} className="bg-purple-600 h-full" title="Sponsorships" />
                                     <div style={{ width: `${calculations.affiliatePct}%` }} className="bg-emerald-500 h-full" title="Affiliates" />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Broker Exit Net Proceeds Comparison */}
+                        <div className="p-6 bg-white rounded-2xl border border-slate-200 space-y-3">
+                            <h4 className="font-bold text-sm text-slate-900">
+                                Net Exit Proceeds After Marketplace Broker Fees
+                            </h4>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+                                <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 block">
+                                        Direct Private Sale (0% Fee)
+                                    </span>
+                                    <span className="text-xl font-black text-emerald-900 font-outfit tabular-nums block mt-1">
+                                        {activeCurrency.symbol}{calculations.fairMarketValue.toLocaleString()}
+                                    </span>
+                                    <span className="text-[11px] text-emerald-800">Use Escrow.com (~1–2%)</span>
+                                </div>
+                                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 block">
+                                        Flippa Marketplace (10% Fee)
+                                    </span>
+                                    <span className="text-xl font-black text-slate-900 font-outfit tabular-nums block mt-1">
+                                        {activeCurrency.symbol}{Math.round(calculations.fairMarketValue * 0.9).toLocaleString()}
+                                    </span>
+                                    <span className="text-[11px] text-slate-500">
+                                        -{activeCurrency.symbol}{Math.round(calculations.fairMarketValue * 0.1).toLocaleString()} broker commission
+                                    </span>
+                                </div>
+                                <div className="p-4 rounded-xl bg-purple-50/60 border border-purple-200">
+                                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-purple-700 block">
+                                        Empire Flippers (15% Fee)
+                                    </span>
+                                    <span className="text-xl font-black text-purple-900 font-outfit tabular-nums block mt-1">
+                                        {activeCurrency.symbol}{Math.round(calculations.fairMarketValue * 0.85).toLocaleString()}
+                                    </span>
+                                    <span className="text-[11px] text-purple-800">
+                                        -{activeCurrency.symbol}{Math.round(calculations.fairMarketValue * 0.15).toLocaleString()} vetted broker fee
+                                    </span>
                                 </div>
                             </div>
                         </div>

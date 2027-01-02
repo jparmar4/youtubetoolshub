@@ -460,7 +460,7 @@ CRITICAL DATE CONTEXT:
 - Current date: ${month} ${year}
 - ${isLateYear ? `We are in late ${year}, heading into ${nextYear}` : `We are actively in ${year}`}
 - ALWAYS use ${isLateYear ? `${year} or ${nextYear}` : `${year}`} for year references
-- NEVER reference 2023 or 2024 - they are outdated
+- NEVER reference ${year - 2} or ${year - 3} - they are outdated
 - Focus on current trends, not outdated information
 
 Your expertise includes:
@@ -778,31 +778,35 @@ If this breakdown saved you hours of trial and error, leaving a like helps more 
         ]);
     }
     if (trimmed.startsWith("You're a branding expert.")) {
+        const nicheMatch = prompt.match(/for\s+"([^"]+)"/i);
+        const rawNiche = nicheMatch?.[1] || "Creator";
+        const rootWord = rawNiche.replace(/[^a-zA-Z0-9\s]/g, "").trim().split(/\s+/)[0] || "Creator";
+        const cap = rootWord.charAt(0).toUpperCase() + rootWord.slice(1).toLowerCase();
         return JSON.stringify({
             personalBrand: [
-                { name: "Alex Builds", vibe: "Approachable & Clear", score: 92, reason: "Easy to remember and signals hands-on tutorials immediately." },
-                { name: "Studio With Sam", vibe: "Warm & Relatable", score: 88, reason: "Personal phrasing builds loyal community connection." },
-                { name: "Jordan Craft", vibe: "Clean & Authoritative", score: 85, reason: "Short two-word structure works across handles and merch." },
+                { name: `Alex ${cap}`, vibe: "Approachable & Clear", score: 92, reason: `Pairs a friendly host name with ${rawNiche} immediately.` },
+                { name: `${cap} With Sam`, vibe: "Warm & Relatable", score: 88, reason: "Personal phrasing builds loyal community connection." },
+                { name: `Jordan ${cap} Lab`, vibe: "Clean & Authoritative", score: 85, reason: "Short structure works cleanly across handles and merch." },
             ],
             creativeCompound: [
-                { name: "FrameForge", vibe: "Modern & Punchy", score: 94, reason: "Alliterative compound that evokes production and mastery." },
-                { name: "SignalLab", vibe: "Smart & Analytical", score: 90, reason: "Positions the channel as a data-backed testing hub." },
-                { name: "BrightScale", vibe: "Optimistic & Sharp", score: 87, reason: "Memorable rhythm with strong brandability." },
+                { name: `${cap}Forge`, vibe: "Modern & Punchy", score: 94, reason: "Memorable compound that evokes craft and mastery." },
+                { name: `${cap}Signal`, vibe: "Smart & Analytical", score: 90, reason: "Positions the channel as a data-backed hub." },
+                { name: `Bright${cap}`, vibe: "Optimistic & Sharp", score: 87, reason: "Punchy rhythm with strong brand recall." },
             ],
             actionBased: [
-                { name: "ShipItDaily", vibe: "Energetic & Driven", score: 91, reason: "Action verb inspires momentum and consistent uploads." },
-                { name: "MakeItClick", vibe: "Clever & Playful", score: 89, reason: "Double meaning ties learning clarity to YouTube clicks." },
-                { name: "BuildBeyond", vibe: "Ambitious & Bold", score: 86, reason: "Scales smoothly as your channel expands topics." },
+                { name: `Master${cap}`, vibe: "Energetic & Driven", score: 91, reason: "Action verb communicates clear viewer transformation." },
+                { name: `Build${cap}`, vibe: "Clever & Practical", score: 89, reason: "Hands-on positioning ideal for tutorials and teardowns." },
+                { name: `Scale${cap}`, vibe: "Ambitious & Bold", score: 86, reason: "Scales smoothly as your audience expands." },
             ],
             abstractCool: [
-                { name: "Veloce", vibe: "Sleek & Minimal", score: 88, reason: "One-word identity stands out cleanly in mobile feeds." },
-                { name: "Kinetix", vibe: "Dynamic & Techy", score: 85, reason: "High visual energy suitable for motion and tech content." },
-                { name: "Nuvora", vibe: "Distinctive & Fresh", score: 83, reason: "Unique coined word with high handle availability." },
+                { name: `${cap}ly`, vibe: "Sleek & Minimal", score: 88, reason: "One-word identity stands out cleanly in mobile feeds." },
+                { name: `${cap}ix`, vibe: "Dynamic & Techy", score: 85, reason: "High visual energy suitable for thumbnails and banners." },
+                { name: `Nuv${cap}`, vibe: "Distinctive & Fresh", score: 83, reason: "Unique coined word with high handle availability." },
             ],
             descriptive: [
-                { name: "Creator Playbook", vibe: "Trustworthy & Practical", score: 93, reason: "Viewers know the exact value proposition before clicking." },
-                { name: "Everyday Systems", vibe: "Organized & Calm", score: 89, reason: "Strong search alignment for evergreen how-to audiences." },
-                { name: "Practical Studio", vibe: "Clear & Grounded", score: 87, reason: "Signals actionable tutorials without hype." },
+                { name: `${cap} Playbook`, vibe: "Trustworthy & Practical", score: 93, reason: "Viewers know the exact value proposition before clicking." },
+                { name: `Everyday ${cap}`, vibe: "Organized & Calm", score: 89, reason: "Strong search alignment for evergreen how-to audiences." },
+                { name: `Practical ${cap}`, vibe: "Clear & Grounded", score: 87, reason: "Signals actionable videos without clickbait hype." },
             ],
         });
     }
@@ -816,25 +820,32 @@ If this breakdown saved you hours of trial and error, leaving a like helps more 
             transition: `Let's jump straight into step one so you can see how it works on screen.`,
         });
     }
-    if (trimmed.startsWith("# Task: Advanced YouTube Title A/B Simulation")) {
+    if (
+        trimmed.startsWith("# Task: YouTube Home Browse & Search Title Packaging Comparison") ||
+        trimmed.startsWith("# Task: Advanced YouTube Title A/B Simulation")
+    ) {
         const optAMatch = prompt.match(/\*\*Option A\*\*:\s*"([^"]*)"/);
         const optBMatch = prompt.match(/\*\*Option B\*\*:\s*"([^"]*)"/);
+        const optCMatch = prompt.match(/\*\*Option C\*\*:\s*"([^"]*)"/);
         const titleAText = optAMatch?.[1] || "Option A";
         const titleBText = optBMatch?.[1] || "Option B";
+        const titleCText = optCMatch?.[1] || "";
         const aScore = titleAText.length >= 25 && titleAText.length <= 65 ? 87 : 79;
-        const bScore = titleBText.length >= 25 && titleBText.length <= 65 ? 81 : 74;
-        const winner = aScore >= bScore ? "A" : "B";
+        const bScore = titleBText.length >= 25 && titleBText.length <= 65 ? 83 : 74;
+        const cScore = titleCText ? (titleCText.length >= 25 && titleCText.length <= 65 ? 85 : 76) : 0;
+        const winner =
+            cScore > aScore && cScore > bScore ? "C" : aScore >= bScore ? "A" : "B";
         return JSON.stringify({
             winner,
             confidence: 84,
-            analysis: `Option ${winner} wins the 1,000-impression simulation because it balances feed legibility with a sharper curiosity gap and clearer viewer payoff.`,
+            analysis: `Option ${winner} wins the feed simulation because it balances mobile legibility with a sharper curiosity gap and clearer viewer payoff.`,
             titleA: {
                 score: aScore,
-                ctr_prediction: `${(aScore * 0.095).toFixed(1)}%`,
+                ctr_prediction: `${(aScore * 0.08).toFixed(1)}%–${(aScore * 0.095).toFixed(1)}% est.`,
                 impulse_rating: aScore >= 85 ? "High" : "Medium",
                 strengths: [
                     "Clear premise that communicates the viewer payoff quickly on mobile.",
-                    "Natural phrasing avoids overused clickbait while keeping intrigue intact.",
+                    "Natural phrasing avoids clickbait bounce while keeping intrigue intact.",
                 ],
                 weaknesses: [
                     "Could pair with a contrasting 2-word thumbnail overlay to boost curiosity even further.",
@@ -842,15 +853,123 @@ If this breakdown saved you hours of trial and error, leaving a like helps more 
             },
             titleB: {
                 score: bScore,
-                ctr_prediction: `${(bScore * 0.092).toFixed(1)}%`,
+                ctr_prediction: `${(bScore * 0.08).toFixed(1)}%–${(bScore * 0.095).toFixed(1)}% est.`,
                 impulse_rating: bScore >= 82 ? "High" : "Medium",
                 strengths: [
                     "Direct topic clarity helps search-driven viewers immediately confirm relevance.",
                 ],
                 weaknesses: [
-                    "Slightly weaker emotional urgency or specific numerical proof compared to the winner.",
+                    "Slightly weaker emotional urgency or concrete proof compared to the winner.",
                 ],
             },
+            ...(titleCText
+                ? {
+                      titleC: {
+                          score: cScore,
+                          ctr_prediction: `${(cScore * 0.08).toFixed(1)}%–${(cScore * 0.095).toFixed(1)}% est.`,
+                          impulse_rating: cScore >= 84 ? "High" : "Medium",
+                          strengths: [
+                              "Strong pattern interrupt phrasing that stands out in Home Browse feeds.",
+                          ],
+                          weaknesses: [
+                              "Ensure the first 10 seconds confirm this angle immediately.",
+                          ],
+                      },
+                  }
+                : {}),
+        });
+    }
+    if (trimmed.startsWith("# Task: Repurpose One YouTube Video Into a Complete Multi-Platform Content Pack")) {
+        const titleMatch = prompt.match(/\*\*Video Title\*\*:\s*"([^"]+)"/);
+        const videoTitle = titleMatch?.[1] || "YouTube Creator Workflow";
+        return JSON.stringify({
+            blogPost: {
+                seoTitle: `${videoTitle}: Complete Practical Breakdown (${year})`,
+                metaDescription: `Key strategies, takeaways, and step-by-step playbook distilled from ${videoTitle}.`,
+                intro: `Most creators spend hours guessing what drives consistent results. Breaking down ${videoTitle} reveals a practical, repeatable system you can implement right away.`,
+                sections: [
+                    {
+                        heading: "Core Bottleneck Most People Miss",
+                        bullets: [
+                            "Confirm the core viewer promise in the opening seconds before adding background context.",
+                            "Eliminate low-value filler that stalls pacing and triggers early drop-offs.",
+                            "Anchor every section around one concrete proof point or visual demo.",
+                        ],
+                    },
+                    {
+                        heading: "Step-by-Step Implementation Checklist",
+                        bullets: [
+                            "Benchmark baseline metrics before changing packaging or pacing.",
+                            "Apply one high-leverage change per upload so you can isolate what moved the needle.",
+                            "Document winning patterns into a reusable pre-publish checklist.",
+                        ],
+                    },
+                ],
+            },
+            xThread: [
+                `1/ I broke down "${videoTitle}" so you don't have to spend an hour taking notes. Here are the 4 insights worth bookmarking:`,
+                "2/ Most people optimize secondary polish before fixing their first 15 seconds. Lead with proof immediately.",
+                "3/ Specific numbers and visible contrast beat vague promises every single time.",
+                "4/ Turn your best upload into a checklist—consistency compounds faster than chasing one-off hacks.",
+                "5/ Watch the full video breakdown and save this thread for your next upload.",
+            ],
+            linkedinPost: `Most teams overcomplicate growth when 80% of the lift comes from three fundamentals.\n\nAfter breaking down "${videoTitle}", here is what stood out:\n\n• Clarity beats complexity — state the exact payoff in sentence one.\n• Show proof before theory — audiences trust concrete before/after evidence.\n• Build repeatable systems — turn one outlier win into a documented workflow.\n\nWhich of these three is your biggest bottleneck right now?`,
+            newsletter: {
+                subject: `The 3-minute breakdown: ${videoTitle}`,
+                previewText: "Skip the fluff—here are the exact takeaways you can apply today.",
+                body: `Hey creator,\n\nThis week we distilled "${videoTitle}" into three quick actions you can ship before your next upload:\n\n• Cut slow greetings and validate your title promise in under 8 seconds.\n• Replace vague claims with one measurable result or concrete visual proof.\n• Repurpose your top section into 3 short vertical clips.\n\nReply and tell me which step you're testing first.`,
+            },
+            shortsHooks: [
+                { angle: "Contrarian clip", hook: "Stop doing the first 10 seconds the way everyone teaches—here is why it tanks retention.", timestamp: "0:45" },
+                { angle: "Proof / Stat clip", hook: "One small tweak doubled results in 7 days. Watch this side-by-side comparison.", timestamp: "3:15" },
+                { angle: "Quick Tutorial clip", hook: "Steal this 3-step pre-publish checklist before you upload your next video.", timestamp: "6:20" },
+            ],
+        });
+    }
+    if (trimmed.startsWith("# Task: Generate SEO-Optimized YouTube Chapters From Real Transcript Timestamps")) {
+        return JSON.stringify([
+            { time: "0:00", title: "Opening Hook & Core Promise" },
+            { time: "1:15", title: "Why The Standard Approach Fails" },
+            { time: "3:40", title: "Step-by-Step Workflow Walkthrough" },
+            { time: "6:25", title: "Real Results & Benchmarks" },
+            { time: "8:50", title: "Common Mistakes & Final Checklist" },
+        ]);
+    }
+    if (trimmed.startsWith("# Task: Write a High-Retention")) {
+        const topicMatch = prompt.match(/\*\*Topic\*\*:\s*"([^"]+)"/);
+        const topicLabel = topicMatch?.[1] || "this creator trick";
+        return JSON.stringify({
+            title: `The 30-Second ${topicLabel.slice(0, 32)} Fix`,
+            estimatedDuration: "38 seconds",
+            hook: {
+                timing: "0:00 - 0:03",
+                visual: "Fast zoom-in holding up a clear before/after result card on screen",
+                spoken: `Most creators completely miss this one ${topicLabel} trick—and it takes thirty seconds.`,
+            },
+            beats: [
+                {
+                    timing: "0:03 - 0:14",
+                    visual: "Screen capture highlighting the common mistake in red",
+                    spoken: "First, stop overcomplicating the setup. Ninety percent of people lose viewers right here before the payoff even starts.",
+                },
+                {
+                    timing: "0:14 - 0:28",
+                    visual: "Quick 3-step animated overlay showing the clean fix",
+                    spoken: "Instead, tighten your opening line to under eight seconds, show immediate visual proof, and cut every pause over half a second.",
+                },
+                {
+                    timing: "0:28 - 0:36",
+                    visual: "Split comparison showing lifted retention curve in emerald green",
+                    spoken: "Watch what happens to your stayed-to-watch graph on the very next upload.",
+                },
+            ],
+            loopCta: {
+                timing: "0:36 - 0:40",
+                visual: "Snap back to frame one motion for seamless loop",
+                spoken: "Try this on your next Short because that is exactly why...",
+            },
+            hashtags: ["#Shorts", "#YouTubeTips", "#CreatorGrowth"],
+            swipeFixTip: "Add a bold 2-word on-screen caption at 0:00 so muted scrollers stop swiping immediately.",
         });
     }
     if (trimmed.startsWith("# Task: Generate Professional AI Image Prompts for YouTube Thumbnails")) {
@@ -1230,35 +1349,46 @@ OUTPUT: Return ONLY JSON array, no markdown:
 ]`;
     },
 
-    calendarGenerator: (niche: string, frequency: string, days: number) => `
+    calendarGenerator: (niche: string, frequency: string, days: number) => {
+        const lowerFreq = frequency.toLowerCase();
+        const postsPerWeek = lowerFreq.includes("daily")
+            ? 7
+            : lowerFreq.includes("tri") || lowerFreq.includes("3")
+              ? 3
+              : lowerFreq.includes("bi") || lowerFreq.includes("2")
+                ? 2
+                : 1;
+        const targetVideos = Math.max(4, Math.min(35, Math.round((days / 7) * postsPerWeek)));
+        return `
 # Task: Generate Strategic Content Calendar
 
 ## Input Details
 - **Niche**: "${niche}"
-- **Posting Frequency**: ${frequency}
+- **Posting Frequency**: ${frequency} (~${postsPerWeek} upload(s)/week)
 - **Duration**: ${days} days
+- **Exact Number of Scheduled Uploads to Generate**: ${targetVideos}
 
 ## Requirements
-Create a ${days}-day content calendar with strategic variety:
+Create a ${days}-day YouTube publishing schedule containing **exactly ${targetVideos} uploads** spaced to match ${frequency}:
 
 ### Content Mix
 - 40% Educational (How-to, Tutorials, Tips)
-- 30% Entertainment (Stories, Challenges, Reactions)
-- 20% Community (Q&A, Collaborations, Behind-scenes)
-- 10% Trending (News, Current events)
+- 30% Entertainment / Experiment (Stories, Challenges, Teardowns)
+- 20% Community / Opinion (Q&A, Hot Takes, Behind-scenes)
+- 10% Trending / Timely News
 
 ### Optimization Rules
-- Alternate between high-effort and quick-turnaround content
-- Include Shorts ideas (mark as "Short")
-- Consider optimal posting days (Tue-Thu typically best)
-- Build content series for retention
+- Alternate between high-effort long-form uploads and quick Shorts ideas (mark as "Short")
+- Include a punchy 2-4 word thumbnailText overlay and a 1-line opening hook for every slot
+- Build connected mini-series for binge retention
 
 ## Output Format
-Return ONLY valid JSON array:
+Return ONLY valid JSON array of ${targetVideos} objects:
 [
-  {"day": 1, "title": "Video Title", "type": "Tutorial/Vlog/Short/etc"},
+  {"day": 1, "title": "Video Title", "type": "Tutorial", "hook": "Opening 1-sentence hook", "thumbnailText": "2-3 WORDS"},
   ...
-]`,
+]`;
+    },
 
     thumbnailTextGenerator: (topic: string, style: string, emotion: string) => `
 # Task: Generate Viral YouTube Thumbnail Text & Design Concepts
@@ -1337,15 +1467,16 @@ Return ONLY valid JSON:
   "transition": "Leading into content"
 }`,
 
-    titleABTester: (titleA: string, titleB: string, context?: string) => `
+    titleABTester: (titleA: string, titleB: string, context?: string, titleC?: string) => `
 # Task: YouTube Home Browse & Search Title Packaging Comparison (${new Date().getFullYear()})
 ## Input
 - **Option A**: "${titleA}"
 - **Option B**: "${titleB}"
+${titleC ? `- **Option C**: "${titleC}"` : ''}
 ${context ? `- **Context**: ${context}` : ''}
 
 ## Analysis Task
-Act as a senior YouTube packaging strategist evaluating how real viewers react on Home Browse and Search feeds. Compare both titles on:
+Act as a senior YouTube packaging strategist evaluating how real viewers react on Home Browse and Search feeds. Compare ${titleC ? "all three titles (A, B, and C)" : "both titles"} on:
 1. **Curiosity Gap & Clarity** (Does it earn a click without causing clickbait bounce?)
 2. **Stakes / Urgency** (Clear value or mistake avoidance?)
 3. **Specifics & Mobile Economy** (Numbers, concrete outcomes, key phrase inside first 55 chars?)
@@ -1355,7 +1486,7 @@ Note: Keep \`ctr_prediction\` as a directional planning band (e.g. "5.0%–6.5% 
 ## Output Format
 Return ONLY valid JSON:
 {
-  "winner": "A" or "B",
+  "winner": ${titleC ? '"A" or "B" or "C"' : '"A" or "B"'},
   "confidence": 0-100,
   "analysis": "Why the winner outperforms in 1 clear sentence.",
   "titleA": {
@@ -1371,7 +1502,14 @@ Return ONLY valid JSON:
     "impulse_rating": "High/Medium/Low",
     "strengths": ["list", "of", "strengths"],
     "weaknesses": ["list", "of", "weaknesses"]
-  }
+  }${titleC ? `,
+  "titleC": {
+    "score": 0-100,
+    "ctr_prediction": "Directional range e.g. 5.2%–6.8% est.",
+    "impulse_rating": "High/Medium/Low",
+    "strengths": ["list", "of", "strengths"],
+    "weaknesses": ["list", "of", "weaknesses"]
+  }` : ""}
 }`,
 
     sponsorshipEstimator: (niche: string, subscribers: string, views: string) => `
@@ -1654,7 +1792,24 @@ Generate a crisp, structured, creator-ready summary using clean human-readable s
 
 Formatting rules: Output readable headings and bullet points directly. NEVER return JSON objects, key-value braces, or wrap the response inside markdown code fences. Strictly stay grounded in the provided video context and transcript—do not invent unrelated facts.`,
 
-    chaptersFromTranscript: (videoTitle: string, transcriptText: string, maxChapters = 10) => `
+    chaptersFromTranscript: (videoTitle: string, transcriptText: string, maxChapters = 10) => {
+        // Uniformly sample long transcripts (>28K chars) across the full video duration
+        // so 1-3 hour podcasts/tutorials produce chapters from start to finish instead of cutting off at ~25 min.
+        let sampled = transcriptText;
+        if (transcriptText.length > 28000) {
+            const lines = transcriptText.split(/\n+/).filter(Boolean);
+            if (lines.length > 160) {
+                const step = Math.max(1, Math.ceil(lines.length / 260));
+                sampled = lines.filter((_, i) => i === 0 || i === lines.length - 1 || i % step === 0).join("\n").slice(0, 28000);
+            } else {
+                const head = transcriptText.slice(0, 12000);
+                const midStart = Math.floor(transcriptText.length * 0.45);
+                const mid = transcriptText.slice(midStart, midStart + 8000);
+                const tail = transcriptText.slice(-8000);
+                sampled = `${head}\n...\n${mid}\n...\n${tail}`;
+            }
+        }
+        return `
 # Task: Generate SEO-Optimized YouTube Chapters From Real Transcript Timestamps
 
 ## Input
@@ -1662,12 +1817,12 @@ Formatting rules: Output readable headings and bullet points directly. NEVER ret
 - **Target Chapter Count**: 5 to ${maxChapters} crisp chapters
 - **Timed Transcript**:
 """
-${transcriptText.slice(0, 28000)}
+${sampled}
 """
 
 ## Rules
 1. The FIRST chapter MUST start at \`0:00\`.
-2. Every subsequent timestamp MUST correspond to real topic transitions present in the timed transcript above (strictly ascending order, formatted \`M:SS\` or \`H:MM:SS\`).
+2. Every subsequent timestamp MUST correspond to real topic transitions present in the timed transcript above (strictly ascending order, at least 10 seconds apart, formatted \`M:SS\` or \`H:MM:SS\`).
 3. Keep each chapter title punchy (25–52 characters), front-loaded with real viewer search phrases for Google Key Moments & YouTube Search.
 4. No clickbait fluff, no numbering prefixes.
 
@@ -1676,7 +1831,8 @@ Return ONLY a valid JSON array:
 [
   { "time": "0:00", "title": "Opening Hook & Core Promise" },
   { "time": "1:18", "title": "Step 1: ..." }
-]`,
+]`;
+    },
 
     shortsScriptGenerator: (topic: string, durationMode: string, tone: string, audience: string = "YouTube viewers") => `
 # Task: Write a High-Retention ${new Date().getFullYear()} YouTube Shorts Script
@@ -1708,7 +1864,17 @@ Return ONLY valid JSON:
   "swipeFixTip": "1-sentence tip to maximize Stayed-to-Watch %"
 }`,
 
-    videoRepurposer: (videoTitle: string, channelTitle: string, transcriptText: string, tone: string = "Direct & Practical") => `
+    videoRepurposer: (videoTitle: string, channelTitle: string, transcriptText: string, tone: string = "Direct & Practical") => {
+        // Uniformly sample long transcripts (>28K chars) so key points from the entire video are preserved
+        let sampled = transcriptText;
+        if (transcriptText.length > 28000) {
+            const head = transcriptText.slice(0, 12000);
+            const midStart = Math.floor(transcriptText.length * 0.45);
+            const mid = transcriptText.slice(midStart, midStart + 8000);
+            const tail = transcriptText.slice(-8000);
+            sampled = `${head}\n...\n${mid}\n...\n${tail}`;
+        }
+        return `
 # Task: Repurpose One YouTube Video Into a Complete Multi-Platform Content Pack
 
 ## Input
@@ -1717,18 +1883,23 @@ Return ONLY valid JSON:
 - **Desired Voice**: ${tone}
 - **Transcript / Notes**:
 """
-${transcriptText.slice(0, 28000)}
+${sampled}
 """
 
 ## Output Requirements
 Ground every asset strictly in the transcript above. Write in natural, human language (no AI clichés like "delve", "game-changer", or "in today's digital landscape").
 
-Return ONLY valid JSON matching this schema:
+Return ONLY valid JSON matching this exact schema:
 {
   "blogPost": {
-    "title": "SEO-friendly blog headline (55-70 chars)",
+    "seoTitle": "SEO-friendly blog headline (55-70 chars)",
     "metaDescription": "Under 155 characters",
-    "outlineMarkdown": "Crisp 400-600 word structured Markdown article with H2 headings and actionable bullets"
+    "intro": "Punchy 2-3 sentence opening paragraph hooking readers",
+    "sections": [
+      { "heading": "H2 Section Title 1", "bullets": ["Concrete point 1", "Concrete point 2", "Concrete point 3"] },
+      { "heading": "H2 Section Title 2", "bullets": ["Concrete point 1", "Concrete point 2", "Concrete point 3"] },
+      { "heading": "H2 Section Title 3", "bullets": ["Concrete point 1", "Concrete point 2", "Concrete point 3"] }
+    ]
   },
   "xThread": [
     "Tweet 1 (strong hook <= 260 chars)",
@@ -1738,14 +1909,16 @@ Return ONLY valid JSON matching this schema:
     "Tweet 5 (CTA pointing back to the video)"
   ],
   "linkedinPost": "150-220 word authority post formatted with crisp short lines and zero cringe hashtags",
-  "newsletterBlurbs": {
-    "subjectLine": "High-open-rate email subject",
+  "newsletter": {
+    "subject": "High-open-rate email subject",
+    "previewText": "Compelling 70-100 char inbox preview line",
     "body": "120-160 word newsletter breakdown with 3 bullet takeaways"
   },
   "shortsHooks": [
-    { "angle": "Contrarian clip", "hook": "Opening 2-second line", "timestampHint": "e.g. 2:15" },
-    { "angle": "Proof / Stat clip", "hook": "Opening 2-second line", "timestampHint": "e.g. 5:40" },
-    { "angle": "Quick Tutorial clip", "hook": "Opening 2-second line", "timestampHint": "e.g. 8:10" }
+    { "angle": "Contrarian clip", "hook": "Opening 2-second line", "timestamp": "2:15" },
+    { "angle": "Proof / Stat clip", "hook": "Opening 2-second line", "timestamp": "5:40" },
+    { "angle": "Quick Tutorial clip", "hook": "Opening 2-second line", "timestamp": "8:10" }
   ]
-}`,
+}`;
+    },
 };
