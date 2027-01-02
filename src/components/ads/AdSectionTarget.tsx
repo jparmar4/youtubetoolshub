@@ -1,15 +1,17 @@
 import React from "react";
 
 /**
- * Legacy wrapper retained for import compatibility across tool and pillar pages.
- * Google retired `google_ad_section_start/end` years ago, and placing comments
- * inside separate `<div className="contents">` nodes added empty DOM wrappers
- * without enclosing sibling content, so these now render children directly.
+ * AdSense content-boundary helpers:
+ * - `AdSectionPrioritize` renders children directly (no extra wrapper bloat).
+ * - `AdSectionIgnore` applies Google AdSense's official `google-anno-skip`
+ *   class so Auto Ads "Ad Intents" never inject blue pills or underlined ad
+ *   links inside hero headlines, navigation, tool controls, Quick Answers,
+ *   or checkout/pricing funnels while keeping legitimate display units active.
  */
 export function AdSectionPrioritize({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
 export function AdSectionIgnore({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return <div className="google-anno-skip">{children}</div>;
 }

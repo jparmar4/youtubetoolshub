@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   FaArrowRight,
   FaCheckCircle,
@@ -27,6 +28,22 @@ const SAMPLE_TARGETS = [
   { id: "ytcreators", label: "@YouTubeCreators", value: "@YouTubeCreators" },
 ];
 
+const CHECK_STAGES = [
+  "Resolving YouTube channel & subscriber threshold...",
+  "Inspecting public watch page & fan-funding shelves...",
+  "Computing confidence & 30-day AdSense RPM bands...",
+];
+
+function MonetizationUrlSync({ onTarget }: { onTarget: (val: string) => void }) {
+  const sp = useSearchParams();
+  const q = (sp.get("handle") || sp.get("v") || sp.get("q") || "").trim();
+  useEffect(() => {
+    if (!q) return;
+    onTarget(q);
+  }, [q, onTarget]);
+  return null;
+}
+
 function formatCompact(n: number | null): string {
   if (n === null || !Number.isFinite(n)) return "Hidden / N/A";
   if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B`;
@@ -39,11 +56,12 @@ export default function MonetizationChecker() {
   const [input, setInput] = useState("");
   const [activePreset, setActivePreset] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadingStage, setLoadingStage] = useState(0);
   const [error, setError] = useState("");
   const [result, setResult] = useState<MonetizationCheckResult | null>(null);
   const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
 
-  const handleCheck = async (targetOverride?: string) => {
+  const handleCheck = useCallback(async (targetOverride?: string) => {
     const query = (targetOverride ?? input).trim();
     if (!query) {
       setError("Paste a YouTube video URL, @handle, or channel link first.");
@@ -53,6 +71,10 @@ export default function MonetizationChecker() {
 
     setError("");
     setLoading(true);
+    setLoadingStage(0);
+    const timer = setInterval(() => {
+      setLoadingStage((prev) => (prev < CHECK_STAGES.length - 1 ? prev + 1 : prev));
+    }, 1500);
     try {
       const resp = await fetch("/api/monetization-checker", {
         method: "POST",
@@ -69,9 +91,14 @@ export default function MonetizationChecker() {
     } catch {
       setError("Network error while checking monetization signals. Please retry.");
     } finally {
+      clearInterval(timer);
       setLoading(false);
     }
-  };
+  }, [checkLimit, increment, input]);
+
+  const handleUrlAuto = useCallback((val: string) => {
+    setInput(val);
+  }, []);
 
   return (
     <ToolPageLayout
@@ -80,6 +107,9 @@ export default function MonetizationChecker() {
       description="Check whether a YouTube channel or video shows public YouTube Partner Program (YPP) monetization signals, ad markers, fan-funding cues, and estimated monthly AdSense ranges."
     >
       <div className="space-y-6">
+        <Suspense fallback={null}>
+          <MonetizationUrlSync onTarget={handleUrlAuto} />
+        </Suspense>
         <UsageBanner toolSlug="youtube-monetization-checker" />
         <LimitReachedModal
           isOpen={!!limitReachedTool}
@@ -131,7 +161,22 @@ export default function MonetizationChecker() {
 
         {error && <ErrorNotice message={error} onRetry={() => void handleCheck()} />}
 
-        {result && (
+        {loading && (
+          <div className="rounded-3xl border border-purple-200 bg-purple-50/60 p-6 space-y-3">
+            <div className="flex items-center gap-3">
+              <span className="w-3 h-3 rounded-full bg-purple-600 animate-ping shrink-0" />
+              <p className="text-sm font-extrabold text-purple-950">
+                {CHECK_STAGES[loadingStage]}
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="h-16 rounded-2xl bg-white/80 border border-purple-100 animate-pulse" />
+              <div className="h-16 rounded-2xl bg-white/80 border border-purple-100 animate-pulse" />
+            </div>
+          </div>
+        )}
+
+        {!loading && result && (
           <div className="space-y-6">
             {/* Status Banner */}
             <div

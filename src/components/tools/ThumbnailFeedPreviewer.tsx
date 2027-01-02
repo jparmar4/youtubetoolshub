@@ -41,7 +41,7 @@ const SAMPLE_THUMBNAILS = [
   {
     name: "Tech Review",
     url: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&auto=format&fit=crop&q=80",
-    title: "Why Everyone Is Quitting The M4 MacBook Pro in 2026",
+    title: "Why Everyone Is Quitting The M4 MacBook Pro in 2027",
     niche: "tech" },
   {
     name: "Personal Finance",
@@ -76,7 +76,7 @@ const COMPETITORS_BY_NICHE: Record<string, CompetitorCard[]> = {
       duration: "11:42",
       avatarBg: "bg-blue-600",
       thumbBg: "from-blue-900 to-indigo-950",
-      thumbLabel: "APPLE LEAK 2026" },
+      thumbLabel: "APPLE LEAK 2027" },
     {
       id: "c2",
       title: "The $40 AI Hardware Device You Actually Need",
@@ -157,6 +157,9 @@ export default function ThumbnailFeedPreviewer() {
   const [duration, setDuration] = useState<string>("14:22");
   const [viewCount, setViewCount] = useState<string>("184K views");
   const [timeAgo, setTimeAgo] = useState<string>("3 hours ago");
+  const [descriptionHook, setDescriptionHook] = useState<string>(
+    "I benchmarked battery life, 4K export thermals, and real creator workflow speed over 30 days—here is the honest verdict nobody mentioned.",
+  );
   const [selectedNiche, setSelectedNiche] = useState<string>("tech");
   const [activePreset, setActivePreset] = useState<string | null>(null);
 
@@ -374,22 +377,30 @@ export default function ThumbnailFeedPreviewer() {
         <div className="rounded-2xl border border-red-200/80 bg-gradient-to-r from-red-50/80 via-white to-orange-50/60 p-5 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-xs font-black text-red-700">
-                <FaShieldAlt /> 2026 YouTube UI Guidelines
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-100 px-3 py-1 text-xs font-black text-purple-800">
+                <FaShieldAlt /> 2027 Pre-Publish Packaging Simulator
               </span>
               <h2 className="mt-2 text-xl font-black text-slate-900">
-                Never Let the Timestamp Block Your Thumbnail Text Again
+                Test Thumbnail, Title &amp; Search Description Hook Before Publishing
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-slate-600">
-                Over 38% of amateur thumbnails place essential words in the bottom-right corner where the video length badge (14:22) completely blocks them. Test in real feeds before you publish.
+                Catch bottom-right timestamp collisions, mobile title truncation (&gt;48 chars), and weak first-150-character search snippets across realistic Desktop, Mobile, and Shorts feeds.
               </p>
             </div>
-            <Link
-              href="/tools/youtube-title-ab-tester"
-              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-red-700 transition-all"
-            >
-              <span>Test Title A/B Score →</span>
-            </Link>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <Link
+                href={`/tools/thumbnail-critique?title=${encodeURIComponent(videoTitle)}`}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-purple-700 transition-all"
+              >
+                <span>Run Vision AI Critique →</span>
+              </Link>
+              <Link
+                href="/tools/youtube-title-ab-tester"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-800 hover:border-purple-300 transition-all"
+              >
+                <span>Test Title A/B →</span>
+              </Link>
+            </div>
           </div>
         </div>
 
@@ -468,6 +479,28 @@ export default function ThumbnailFeedPreviewer() {
                     placeholder="e.g. 3 hours ago"
                   />
                 </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    First 2 Lines of Description (YouTube Search Snippet)
+                  </label>
+                  <span
+                    className={`text-[11px] font-bold ${
+                      descriptionHook.length > 155 ? "text-amber-600" : "text-emerald-600"
+                    }`}
+                  >
+                    {descriptionHook.length}/155 chars
+                  </span>
+                </div>
+                <textarea
+                  rows={2}
+                  value={descriptionHook}
+                  onChange={(e) => setDescriptionHook(e.target.value)}
+                  placeholder="First 150 characters shown in YouTube Search & Google video snippets..."
+                  className="w-full rounded-xl border-2 border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-purple-500 focus:outline-none"
+                />
               </div>
 
               <div className="flex items-center gap-4 pt-1">
@@ -681,6 +714,49 @@ export default function ThumbnailFeedPreviewer() {
               {themeMode === "dark" ? <FaSun className="text-amber-400" /> : <FaMoon />}
               <span>{themeMode === "dark" ? "Light" : "Dark"} Mode</span>
             </button>
+          </div>
+        </div>
+
+        {/* =========================================================================
+            YOUTUBE SEARCH SNIPPET & DESCRIPTION HOOK PREVIEW (2027)
+           ========================================================================= */}
+        <div
+          className={`rounded-2xl border p-4 sm:p-5 transition-colors ${
+            themeMode === "dark"
+              ? "border-slate-800 bg-[#0f0f0f] text-white"
+              : "border-slate-200 bg-white text-slate-900"
+          }`}
+        >
+          <div className="text-[11px] font-extrabold uppercase tracking-wider opacity-70 mb-3">
+            YouTube Search Result Preview (Title + First 2 Lines of Description)
+          </div>
+          <div className="flex flex-col sm:flex-row gap-4 items-start">
+            <div className="relative w-full sm:w-64 aspect-video rounded-xl overflow-hidden bg-slate-800 shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={thumbnailUrl.trim() || "/placeholder-thumbnail.svg"}
+                alt="Search result thumbnail preview"
+                onError={handlePreviewImageError}
+                className={`w-full h-full object-cover ${isGrayscale ? "grayscale" : ""} ${
+                  isBlurred ? "blur-[2.5px]" : ""
+                }`}
+              />
+              <span className="absolute bottom-1.5 right-1.5 rounded bg-black/85 px-1.5 py-0.5 text-[11px] font-bold text-white">
+                {duration}
+              </span>
+            </div>
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <h4 className="text-base sm:text-lg font-bold leading-snug line-clamp-2">
+                {videoTitle || "Untitled Video"}
+              </h4>
+              <p className="text-xs opacity-70">
+                {viewCount} · {timeAgo} · {channelName} {verifiedBadge ? "✓" : ""}
+              </p>
+              <p className="text-xs sm:text-sm opacity-80 line-clamp-2 leading-relaxed pt-1">
+                {descriptionHook.trim().slice(0, 160) ||
+                  "Add a compelling 150-character search hook above to preview how your snippet appears in YouTube Search."}
+              </p>
+            </div>
           </div>
         </div>
 

@@ -59,9 +59,9 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Main Footer */}
+        {/* Main Footer — 6-col desktop grid gives the richer Resources directory 2 balanced columns */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-12 sm:pb-16">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8">
             {/* Brand Section */}
             <div className="lg:col-span-1">
               <Link href="/" className="flex items-center gap-2 mb-4 group">
@@ -163,10 +163,10 @@ export default function Footer() {
               </ul>
             </div>
 
-            {/* Resources Links */}
-            <div>
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-white mb-4">Resources</h3>
-              <ul className="space-y-2">
+            {/* Resources Links — balanced 2-column subgrid so footer height stays compact */}
+            <div className="lg:col-span-2">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-white mb-4">Resources &amp; Alternatives</h3>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
                 {siteConfig.footerLinks.resources?.map((item) => (
                   <li key={item.name}>
                     <Link

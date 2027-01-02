@@ -24,16 +24,22 @@ const DEMO_QUERIES = [
 
 const QUICK_TRIGGER_CHIPS = [
   {
-    label: "Download 4K Thumbnail",
-    href: "/tools/youtube-thumbnail-downloader",
-    icon: FaImage,
-    accent: "text-pink-600",
+    label: "Live Keyword SERP",
+    href: "/tools/youtube-keyword-difficulty-checker",
+    icon: FaSearch,
+    accent: "text-purple-600",
   },
   {
     label: "Video X-Ray Audit",
     href: "/watch",
     icon: FaYoutube,
     accent: "text-red-600",
+  },
+  {
+    label: "Download 4K Thumbnail",
+    href: "/tools/youtube-thumbnail-downloader",
+    icon: FaImage,
+    accent: "text-pink-600",
   },
   {
     label: "52-Country CPMs",
@@ -45,7 +51,7 @@ const QUICK_TRIGGER_CHIPS = [
     label: "4,000 Watch Hours",
     href: "/tools/youtube-watch-hours-calculator",
     icon: FaClock,
-    accent: "text-purple-600",
+    accent: "text-indigo-600",
   },
 ] as const;
 
@@ -141,22 +147,40 @@ export default function OmniInputCommandBar() {
           </button>
         </div>
 
-        {/* Live intent indicator (fixed height to avoid layout shift) */}
+        {/* Live intent indicator + instant secondary tool jump */}
         <div className="min-h-6 px-3.5 pt-1.5 pb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 border-t border-slate-100/90 mt-1">
           {resolution.mode === "empty" ? (
             <span>
-              Smart routing: Video/Shorts URL → X-Ray Audit · @Handle → Outlier Scanner · Topic → Video Ideas
+              Smart routing: Video/Shorts URL → X-Ray · @Handle → Outlier Scanner · Keyword → Live SERP or Ideas
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-purple-700 font-bold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-              <span>
-                Detected {resolution.label}:{" "}
-                <code className="font-mono text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">
-                  {resolution.extracted}
-                </code>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-purple-700 font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                <span>
+                  {resolution.label}:{" "}
+                  <code className="font-mono text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">
+                    {resolution.extracted}
+                  </code>
+                </span>
               </span>
-            </span>
+              {resolution.mode === "topic" && (
+                <Link
+                  href={`/tools/youtube-keyword-difficulty-checker?q=${encodeURIComponent(resolution.extracted)}`}
+                  className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 hover:bg-purple-200 font-extrabold transition-colors"
+                >
+                  Or Check Live SERP Difficulty →
+                </Link>
+              )}
+              {resolution.mode === "channel" && (
+                <Link
+                  href={`/tools/youtube-monetization-checker?handle=${encodeURIComponent(resolution.extracted)}`}
+                  className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 hover:bg-emerald-200 font-extrabold transition-colors"
+                >
+                  Or Check Monetization →
+                </Link>
+              )}
+            </div>
           )}
           <span className="hidden sm:inline text-slate-400 font-medium">
             Press Enter ↵

@@ -1,10 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { isLikelyGdprTimezone } from "@/config/index-policy";
 import { isProductionAdHost } from "@/lib/adsense";
 import { useOptionalUsageContext } from "@/context/UsageContext";
+
+const AD_FREE_ROUTE_PREFIXES = [
+  "/pricing",
+  "/upgrade",
+  "/sign-in",
+  "/dashboard",
+  "/history",
+  "/auth",
+];
+
+function isAdFreeRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return AD_FREE_ROUTE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
 
 declare global {
   interface Window {
@@ -71,8 +88,10 @@ function denyConsent() {
  * GDPR visitors stay denied until they accept.
  */
 export default function ConsentAnalytics() {
+  const pathname = usePathname();
   const usageCtx = useOptionalUsageContext();
   const isPro = Boolean(usageCtx?.isPro);
+  const suppressAdsOnRoute = isAdFreeRoute(pathname);
   const [consent, setConsent] = useState<Consent>(null);
   const [isProdHost, setIsProdHost] = useState(false);
 
@@ -157,7 +176,7 @@ export default function ConsentAnalytics() {
 
   return (
     <>
-      {isProdHost && !isPro && (
+      {isProdHost && !isPro && !suppressAdsOnRoute && (
         <Script
           id="google-adsense"
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1328083083403070"

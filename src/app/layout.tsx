@@ -324,12 +324,14 @@ export default function RootLayout({
         />
         <script defer src="/webmcp-registry.js" />
 
-        {/* Grow by Mediavine (renders in SSR <head> so Grow's verifier detects it immediately while main.js loads deferred; skipped automatically for Pro ad-free members) */}
+        {/* Grow by Mediavine (renders in SSR <head> so Grow's verifier detects it immediately;
+            defers DOM script injection until after window load so React 19 <head> hydration never
+            hits mismatch #418; automatically skipped for Pro members and checkout/account routes) */}
         {growSiteId && (
           <script
             data-grow-initializer=""
             dangerouslySetInnerHTML={{
-              __html: `!(function(){if(document.cookie.indexOf("yt_is_pro=1")!==-1)return;window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));var e=document.createElement("script");(e.type="text/javascript"),(e.src="https://faves.grow.me/main.js"),(e.defer=!0),e.setAttribute("data-grow-faves-site-id",${JSON.stringify(growSiteId)});var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t);})();`,
+              __html: `!(function(){if(document.cookie.indexOf("yt_is_pro=1")!==-1)return;var p=location.pathname||"";if(/^\\/(pricing|upgrade|sign-in|dashboard|history|auth)(\\/|$)/.test(p))return;window.growMe||((window.growMe=function(e){window.growMe._.push(e);}),(window.growMe._=[]));function loadGrow(){if(document.querySelector('script[data-grow-faves-site-id]'))return;var e=document.createElement("script");e.type="text/javascript";e.src="https://faves.grow.me/main.js";e.defer=!0;e.setAttribute("data-grow-faves-site-id",${JSON.stringify(growSiteId)});document.body&&document.body.appendChild(e);}if(document.readyState==="complete"){setTimeout(loadGrow,400);}else{window.addEventListener("load",function(){setTimeout(loadGrow,400);},{once:!0});}})();`,
             }}
           />
         )}

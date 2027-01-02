@@ -45,13 +45,7 @@ export default function UserMenu() {
         return () => document.removeEventListener("keydown", handleKeyDown);
     }, [isOpen, closeMenu]);
 
-    if (status === "loading") {
-        return (
-            <div className="w-[84px] sm:w-[92px] h-8 sm:h-9 rounded-full bg-slate-200 animate-pulse shrink-0" />
-        );
-    }
-
-    if (!session?.user) {
+    if (status === "loading" || !session?.user) {
         return (
             <Link
                 href={signInHref}

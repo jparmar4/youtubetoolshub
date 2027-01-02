@@ -61,6 +61,8 @@ const PRESET_CHROME: Record<AdSlotPreset, string> = {
  * AdSense unit on the site. When AdSense marks the unit unfilled (or
  * unfill-optimized), the whole container collapses cleanly.
  */
+const AD_FREE_ROUTES = ["/pricing", "/upgrade", "/sign-in", "/dashboard", "/history", "/auth"];
+
 export default function AdSlot({
     slot,
     preset = "leaderboard",
@@ -76,6 +78,10 @@ export default function AdSlot({
     const pathname = usePathname();
     const usageCtx = useOptionalUsageContext();
     const isPro = Boolean(usageCtx?.isPro);
+    const isExcludedRoute = Boolean(
+        pathname &&
+            AD_FREE_ROUTES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)),
+    );
     const [consentRev, setConsentRev] = useState(0);
     const currentKey = `${pathname ?? ""}:${slot}:${consentRev}`;
     const [unfilledKey, setUnfilledKey] = useState<string | null>(null);
@@ -141,13 +147,18 @@ export default function AdSlot({
         }
     }, [unfilled, effectiveLazy]);
 
-    if (isPro || collapseBelowFold) return null;
+    if (isPro || isExcludedRoute || collapseBelowFold) return null;
 
     return (
         <div
             ref={containerRef}
-            className={`${PRESET_CHROME[preset]} ${className}`}
+            className={
+                unfilled
+                    ? "h-0 min-h-0 my-0 py-0 px-0 border-0 shadow-none overflow-hidden opacity-0 pointer-events-none"
+                    : `${PRESET_CHROME[preset]} ${className}`
+            }
             data-ad-slot-container={preset}
+            data-unfilled={unfilled ? "true" : undefined}
             aria-hidden={unfilled ? true : undefined}
         >
             {!unfilled && label && preset !== "bare" && (

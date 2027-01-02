@@ -88,13 +88,18 @@ function HeaderUtilityMenu() {
           {currency}
         </span>
         {savedTools.length > 0 && (
-          <span
-            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
-              isOpen ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
-            }`}
-          >
-            {savedTools.length}
-          </span>
+          <>
+            <span className={`h-3 w-px ${isOpen ? "bg-white/25" : "bg-slate-200"}`} aria-hidden="true" />
+            <span
+              title={`${savedTools.length} pinned tools`}
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                isOpen ? "bg-white/20 text-white" : "bg-amber-50 text-amber-800 border border-amber-200/70"
+              }`}
+            >
+              <FaStar className={`w-2.5 h-2.5 ${isOpen ? "text-amber-300" : "text-amber-500"}`} aria-hidden="true" />
+              {savedTools.length}
+            </span>
+          </>
         )}
         <span className="sr-only">
           Saved tools, {symbol} {currency} currency, and account menu

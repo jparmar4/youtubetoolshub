@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import {
   FaArrowRight,
   FaAt,
+  FaBalanceScale,
   FaChartLine,
   FaCrown,
   FaExternalLinkAlt,
@@ -15,6 +16,7 @@ import {
   FaSearch,
   FaSortAmountDown,
   FaSpinner,
+  FaTrophy,
 } from "react-icons/fa";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import { Input } from "@/components/ui/Input";
@@ -23,6 +25,7 @@ import PresetPills from "@/components/ui/PresetPills";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import ToolEmptyState from "@/components/ui/ToolEmptyState";
 import SaveToVideoPackButton from "@/components/video-pack/SaveToVideoPackButton";
+import ShareResultCardButton from "@/components/tools/ShareResultCardButton";
 import WorkflowBridgeCard from "@/components/tools/WorkflowBridgeCard";
 import { useVideoPack } from "@/context/VideoPackContext";
 import { saveHistory } from "@/lib/history";
@@ -39,6 +42,11 @@ const CHANNEL_PRESETS = [
   { label: "@Veritasium", handle: "@veritasium" },
   { label: "@MrBeast", handle: "@MrBeast" },
   { label: "@AliAbdaal", handle: "@aliabdaal" },
+];
+
+const BATTLE_PRESETS = [
+  { label: "@mkbhd vs @mrwhosetheboss", a: "@mkbhd", b: "@mrwhosetheboss" },
+  { label: "@veritasium vs @markrober", a: "@veritasium", b: "@markrober" },
 ];
 
 function computeMedianViews(videos: ScannedChannelVideo[]): number {
@@ -143,6 +151,7 @@ function ChannelOutlierQuerySync({
 }
 
 export default function ChannelOutlierScanner() {
+  const [scannerMode, setScannerMode] = useState<"single" | "battle">("single");
   const [query, setQuery] = useState("");
   const [scanResult, setScanResult] = useState<ChannelScanResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -151,6 +160,54 @@ export default function ChannelOutlierScanner() {
   const [sortBy, setSortBy] = useState<SortMode>("outlier");
   const [activePreset, setActivePreset] = useState<string | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
+
+  // Head-to-head Channel Battle state
+  const [battleA, setBattleA] = useState("@mkbhd");
+  const [battleB, setBattleB] = useState("@mrwhosetheboss");
+  const [battleLoading, setBattleLoading] = useState(false);
+  const [battleError, setBattleError] = useState("");
+  const [battleResA, setBattleResA] = useState<ChannelScanResult | null>(null);
+  const [battleResB, setBattleResB] = useState<ChannelScanResult | null>(null);
+
+  const runChannelBattle = async (overrideA?: string, overrideB?: string) => {
+    const hA = (overrideA ?? battleA).trim();
+    const hB = (overrideB ?? battleB).trim();
+    if (!hA || !hB) {
+      setBattleError("Enter two YouTube @handles or channel URLs to compare head-to-head.");
+      return;
+    }
+    setBattleLoading(true);
+    setBattleError("");
+    try {
+      const [resA, resB] = await Promise.all([fetchChannelScan(hA), fetchChannelScan(hB)]);
+      if (resA.error || !resA.data) {
+        setBattleError(`Channel A (${hA}): ${resA.error || "Unable to scan"}`);
+        return;
+      }
+      if (resB.error || !resB.data) {
+        setBattleError(`Channel B (${hB}): ${resB.error || "Unable to scan"}`);
+        return;
+      }
+      setBattleResA(resA.data);
+      setBattleResB(resB.data);
+    } catch {
+      setBattleError("Network error while comparing both channels. Please retry.");
+    } finally {
+      setBattleLoading(false);
+    }
+  };
+
+  const summarizeForBattle = (scan: ChannelScanResult) => {
+    const longForm = scan.videos.filter((v) => !v.isShort);
+    const pool = longForm.length >= 3 ? longForm : scan.videos;
+    const median = computeMedianViews(pool);
+    const div = Math.max(1, median);
+    const peak = pool.reduce((m, v) => Math.max(m, v.views / div), 0);
+    const outliers = pool.filter((v) => v.views / div >= 2).length;
+    const totalRecent = pool.slice(0, 8).reduce((s, v) => s + v.views, 0);
+    const estMonthlyRev = Math.round((totalRecent / 1000) * 4.5);
+    return { median, peak, outliers, estMonthlyRev, sampleSize: pool.length };
+  };
 
   const { saveIdea, pack } = useVideoPack();
 
@@ -276,8 +333,189 @@ export default function ChannelOutlierScanner() {
         />
       </Suspense>
       <div className="space-y-8">
-        {/* Input Card */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
+        {/* Mode Switcher: Single Scanner vs Head-to-Head Channel Battle */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setScannerMode("single")}
+            className={`cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
+              scannerMode === "single"
+                ? "bg-slate-900 text-white shadow-sm"
+                : "bg-white border border-slate-200 text-slate-700 hover:border-purple-300"
+            }`}
+          >
+            <FaFire className="w-3.5 h-3.5 text-amber-400" />
+            <span>Single Channel Outlier Scan</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setScannerMode("battle")}
+            className={`cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
+              scannerMode === "battle"
+                ? "bg-purple-600 text-white shadow-sm"
+                : "bg-white border border-slate-200 text-slate-700 hover:border-purple-300"
+            }`}
+          >
+            <FaBalanceScale className="w-3.5 h-3.5" />
+            <span>Compare 2 Channels (Head-to-Head Battle)</span>
+          </button>
+        </div>
+
+        {scannerMode === "battle" && (
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xl font-black text-slate-900 font-outfit">
+                  Head-to-Head Channel Battle (A vs B)
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Benchmark true median long-form views, breakout multiplier velocity, and estimated AdSense run-rate side by side.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {BATTLE_PRESETS.map((bp) => (
+                  <button
+                    key={bp.label}
+                    type="button"
+                    onClick={() => {
+                      setBattleA(bp.a);
+                      setBattleB(bp.b);
+                      void runChannelBattle(bp.a, bp.b);
+                    }}
+                    className="cursor-pointer px-3 py-1 rounded-full text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200 hover:bg-purple-100"
+                  >
+                    {bp.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void runChannelBattle();
+              }}
+              className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto] items-center gap-3"
+            >
+              <Input
+                value={battleA}
+                onChange={(e) => setBattleA(e.target.value)}
+                placeholder="Channel A (@mkbhd)"
+                aria-label="Channel A handle"
+              />
+              <span className="text-center font-black text-xs uppercase tracking-widest text-purple-600">
+                VS
+              </span>
+              <Input
+                value={battleB}
+                onChange={(e) => setBattleB(e.target.value)}
+                placeholder="Channel B (@mrwhosetheboss)"
+                aria-label="Channel B handle"
+              />
+              <Button type="submit" variant="cta" isLoading={battleLoading}>
+                <FaTrophy className="mr-1.5" /> Compare
+              </Button>
+            </form>
+
+            {battleError && <ErrorNotice message={battleError} onRetry={() => void runChannelBattle()} />}
+
+            {battleResA && battleResB && (() => {
+              const statA = summarizeForBattle(battleResA);
+              const statB = summarizeForBattle(battleResB);
+              const medianWinner = statA.median >= statB.median ? battleResA.channel.title : battleResB.channel.title;
+              const rows = [
+                {
+                  label: "Subscribers",
+                  a: formatCompactCount(battleResA.channel.subscribers),
+                  b: formatCompactCount(battleResB.channel.subscribers),
+                  winA: (battleResA.channel.subscribers || 0) >= (battleResB.channel.subscribers || 0),
+                },
+                {
+                  label: "Median Long-Form Views",
+                  a: formatCompactCount(statA.median),
+                  b: formatCompactCount(statB.median),
+                  winA: statA.median >= statB.median,
+                },
+                {
+                  label: "Peak Outlier Multiplier",
+                  a: `${statA.peak.toFixed(1)}x`,
+                  b: `${statB.peak.toFixed(1)}x`,
+                  winA: statA.peak >= statB.peak,
+                },
+                {
+                  label: "2.0x+ Breakout Videos",
+                  a: `${statA.outliers} / ${statA.sampleSize}`,
+                  b: `${statB.outliers} / ${statB.sampleSize}`,
+                  winA: statA.outliers >= statB.outliers,
+                },
+                {
+                  label: "Est. Recent Run-Rate ($4.50 RPM)",
+                  a: `$${statA.estMonthlyRev.toLocaleString()}`,
+                  b: `$${statB.estMonthlyRev.toLocaleString()}`,
+                  winA: statA.estMonthlyRev >= statB.estMonthlyRev,
+                },
+              ];
+              return (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 text-white p-4">
+                    <div>
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                        Median View Champion
+                      </span>
+                      <p className="text-lg font-black font-outfit">
+                        {medianWinner} leads per-upload median reach
+                      </p>
+                    </div>
+                    <ShareResultCardButton
+                      badgeText="Channel Battle · 2027"
+                      headline={`${battleResA.channel.title} vs ${battleResB.channel.title}`}
+                      subtitle={`Median Views Winner: ${medianWinner}`}
+                      accent="purple"
+                      filename="youtube-channel-battle.png"
+                      metrics={[
+                        { label: `${battleResA.channel.title} Median`, value: formatCompactCount(statA.median) },
+                        { label: `${battleResB.channel.title} Median`, value: formatCompactCount(statB.median) },
+                        { label: "Peak Outlier", value: `${Math.max(statA.peak, statB.peak).toFixed(1)}x` },
+                      ]}
+                    />
+                  </div>
+
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table className="w-full text-sm">
+                      <thead className="bg-slate-50 border-b border-slate-200">
+                        <tr>
+                          <th className="py-3 px-4 text-left font-extrabold text-slate-600">Metric</th>
+                          <th className="py-3 px-4 text-center font-black text-purple-900">
+                            {battleResA.channel.title}
+                          </th>
+                          <th className="py-3 px-4 text-center font-black text-indigo-900">
+                            {battleResB.channel.title}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {rows.map((r) => (
+                          <tr key={r.label}>
+                            <td className="py-3 px-4 font-semibold text-slate-700">{r.label}</td>
+                            <td className={`py-3 px-4 text-center font-black ${r.winA ? "text-emerald-700 bg-emerald-50/50" : "text-slate-700"}`}>
+                              {r.a} {r.winA ? "★" : ""}
+                            </td>
+                            <td className={`py-3 px-4 text-center font-black ${!r.winA ? "text-emerald-700 bg-emerald-50/50" : "text-slate-700"}`}>
+                              {r.b} {!r.winA ? "★" : ""}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {/* Input Card (Single Scan Mode) */}
+        <div className={scannerMode === "single" ? "bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5" : "hidden"}>
           <PresetPills
             label="Scan sample channel"
             options={CHANNEL_PRESETS.map((p, idx) => ({ id: `preset-${idx}`, label: p.label }))}

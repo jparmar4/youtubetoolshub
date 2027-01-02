@@ -42,15 +42,15 @@ export default function NewsletterSignup() {
     };
 
     return (
-        <div className="glass-premium rounded-3xl p-8 md:p-10 text-center border border-purple-100 shadow-md">
+        <div className="google-anno-skip glass-premium rounded-3xl p-8 md:p-10 text-center border border-purple-100 shadow-md">
             <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-purple-500/20 to-fuchsia-500/20 flex items-center justify-center text-purple-600 shadow-inner">
                 <FaEnvelope className="w-6 h-6" />
             </div>
             <span className="inline-block bg-purple-100 text-purple-700 text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full mb-3 border border-purple-200">
-                Free Creator Resource
+                Free 2027 Creator Resource
             </span>
             <h3 className="text-2xl font-extrabold text-slate-900 mb-2">
-                Get the 2026 YouTube SEO & High-CPM Matrix
+                Get the 2027 YouTube SEO &amp; High-CPM Matrix
             </h3>
             <p className="text-slate-600 mb-6 text-sm max-w-lg mx-auto leading-relaxed">
                 Join thousands of creators getting our breakdown of <strong>$20–$50 CPM niches</strong>, viral title formulas, and weekly algorithm updates.

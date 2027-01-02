@@ -35,6 +35,21 @@ export interface KeywordSerpResult {
   videos: SerpVideoItem[];
 }
 
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x27;/gi, "'")
+    .replace(/&#x2F;/gi, "/")
+    .replace(/&#(\d+);/g, (_, num) => {
+      const code = Number(num);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    });
+}
+
 function median(values: number[]): number {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
@@ -127,9 +142,11 @@ async function fetchPublicYouTubeSerp(keyword: string): Promise<SerpVideoItem[]>
         if (videoId && !seen.has(videoId)) {
           seen.add(videoId);
           const titleRuns = (vr.title as { runs?: Array<{ text?: string }> })?.runs;
-          const title = titleRuns?.map((r) => r.text || "").join("") || "Untitled Video";
+          const title = decodeHtmlEntities(
+            titleRuns?.map((r) => r.text || "").join("") || "Untitled Video",
+          );
           const ownerRuns = (vr.ownerText as { runs?: Array<{ text?: string; navigationEndpoint?: { browseEndpoint?: { browseId?: string } } }> })?.runs;
-          const channelTitle = ownerRuns?.[0]?.text || "YouTube Channel";
+          const channelTitle = decodeHtmlEntities(ownerRuns?.[0]?.text || "YouTube Channel");
           const channelId =
             ownerRuns?.[0]?.navigationEndpoint?.browseEndpoint?.browseId || null;
           const viewText =
@@ -345,7 +362,7 @@ export async function POST(request: Request) {
       const now = Date.now();
       const videos: SerpVideoItem[] = searchItems.map((item, idx) => {
         const videoId = item.id!.videoId!;
-        const title = item.snippet?.title || "Untitled Video";
+        const title = decodeHtmlEntities(item.snippet?.title || "Untitled Video");
         const channelId = item.snippet?.channelId || null;
         const views = viewMap.get(videoId) || 0;
         const subs = channelId && subMap.has(channelId) ? subMap.get(channelId)! : null;
@@ -364,7 +381,7 @@ export async function POST(request: Request) {
           rank: idx + 1,
           videoId,
           title,
-          channelTitle: item.snippet?.channelTitle || "YouTube Channel",
+          channelTitle: decodeHtmlEntities(item.snippet?.channelTitle || "YouTube Channel"),
           channelId,
           thumbnail:
             item.snippet?.thumbnails?.high?.url ||

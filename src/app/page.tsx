@@ -136,18 +136,18 @@ const benefits = [
 ];
 
 const FLAGSHIP_TOOL_SLUGS = new Set([
+  "youtube-keyword-difficulty-checker",
+  "youtube-monetization-checker",
+  "youtube-niche-outlier-explorer",
+  "thumbnail-critique",
   "youtube-thumbnail-downloader",
   "youtube-earnings-calculator",
-  "youtube-tag-generator",
+  "youtube-repurposer",
   "youtube-title-generator",
   "youtube-watch-hours-calculator",
   "youtube-sponsorship-calculator",
-  "youtube-channel-valuation-calculator",
-  "youtube-llc-vs-s-corp-tax-savings-calculator",
   "youtube-transcript-downloader",
-  "youtube-thumbnail-feed-previewer",
-  "youtube-ai-thumbnail-generator",
-  "youtube-channel-audit",
+  "channel-outlier-scanner",
 ]);
 
 export default function Home() {
@@ -281,7 +281,7 @@ export default function Home() {
               </span>
               <div>
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 block">
-                  High-CPC Tier-1 Suite
+                  Creator Revenue &amp; Tax Suite
                 </span>
                 <h2
                   id="home-creator-finance-heading"
@@ -361,7 +361,7 @@ export default function Home() {
             <div className="card-3d rounded-2xl p-6 bg-white">
               <div className="flex items-center justify-between gap-2 mb-4">
                 <h3 className="text-base font-black text-slate-900 font-outfit">
-                  Top Tier-1 RPM Markets (2026–2027)
+                  Top Tier-1 RPM Markets (2027)
                 </h3>
                 <Link
                   href="/tools/youtube-earnings-calculator"
@@ -693,7 +693,7 @@ export default function Home() {
                       {
                         layer: "LAYER 03 • TIER-1 MONETIZATION",
                         title: `${countryCPMData.length}-Country AdSense RPM, Tax & Valuation`,
-                        metric: "2026–2027 Benchmarks",
+                        metric: "2027 Benchmarks",
                         accent: "border-emerald-500/40 bg-emerald-950/30 text-emerald-300",
                       },
                     ].map((stack) => (
@@ -721,7 +721,7 @@ export default function Home() {
                     <div>
                       <div className="font-bold text-sm">Creator Workflow Notes</div>
                       <div className="text-[11px] text-purple-300 font-bold uppercase tracking-widest">
-                        Public Tool Documentation • 2026–2027 Verified
+                        Public Tool Documentation • 2027 Verified
                       </div>
                     </div>
                   </div>

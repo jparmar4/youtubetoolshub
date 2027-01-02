@@ -129,28 +129,28 @@ export default function ToolShell({
           </AdSectionIgnore>
 
           <div className="lg:grid lg:grid-cols-12 lg:gap-8 items-start">
-            <div className="lg:col-span-8 min-w-0 space-y-8">
+            <div className="lg:col-span-8 min-w-0 space-y-6">
               <AdSectionPrioritize>
-                {/* Hero Header */}
-                <header className="card-3d rounded-3xl p-6 sm:p-7 relative overflow-hidden">
+                {/* Compact Studio Hero Header — keeps interactive tool workspace immediately above the fold */}
+                <header className="google-anno-skip card-3d rounded-3xl p-4 sm:p-5 relative overflow-hidden">
                   <div
                     className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accentGradient}`}
                   />
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-                    <div className="flex items-start gap-4 sm:gap-5 flex-1">
-                      {icon}
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="flex items-start gap-3.5 sm:gap-4 flex-1 min-w-0">
+                      <div className="shrink-0 scale-90 sm:scale-95 origin-top-left">{icon}</div>
                       <div className="flex-1 min-w-0">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-50 border border-slate-200/80 text-slate-800 text-xs font-extrabold uppercase tracking-wider mb-2.5">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-50 border border-slate-200/80 text-slate-800 text-[11px] font-extrabold uppercase tracking-wider mb-1.5">
                           {badge}
                         </div>
                         <h1
-                          className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 mb-2 tracking-tight font-outfit leading-tight"
+                          className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 mb-1 tracking-tight font-outfit leading-tight"
                           data-speakable
                         >
                           {title}
                         </h1>
                         <p
-                          className="text-sm sm:text-base text-slate-600 leading-relaxed summary"
+                          className="text-xs sm:text-sm text-slate-600 leading-relaxed summary line-clamp-2"
                           data-speakable
                         >
                           {subtitle}
@@ -158,15 +158,14 @@ export default function ToolShell({
                       </div>
                     </div>
                     {headerRight && (
-                      <div className="shrink-0 sm:pt-1">{headerRight}</div>
+                      <div className="shrink-0">{headerRight}</div>
                     )}
                   </div>
-                  {directAnswer}
                   {headerFooter}
                 </header>
 
-                {/* Interactive Workspace Console — immediately above the fold */}
-                <div className="studio-console-3d rounded-3xl overflow-hidden">
+                {/* Interactive Workspace Console — immediately visible above the fold */}
+                <div className="google-anno-skip studio-console-3d rounded-3xl overflow-hidden">
                   <div className="flex items-center justify-between gap-2 px-5 py-3 bg-slate-900 text-white border-b border-slate-800">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
@@ -205,6 +204,13 @@ export default function ToolShell({
                     </div>
                   )}
                 </div>
+
+                {/* Direct Answer / Language Switcher placed right below workspace so inputs stay above the fold */}
+                {directAnswer && (
+                  <div className="google-anno-skip card-3d rounded-2xl p-4 sm:p-5">
+                    {directAnswer}
+                  </div>
+                )}
 
                 {/* High-Viewability Post-Result Responsive Display Slot (min-h-[280px] zero-CLS;
                     uses Display HORIZONTAL slot with format="auto" instead of fluid in-article native

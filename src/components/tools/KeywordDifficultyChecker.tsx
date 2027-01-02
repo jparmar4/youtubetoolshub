@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   FaArrowRight,
   FaCheckCircle,
@@ -42,15 +43,34 @@ function difficultyColor(score: number): string {
   return "bg-rose-50 border-rose-200 text-rose-800";
 }
 
+const LOADING_STAGES = [
+  "Fetching live YouTube top-10 search results...",
+  "Auditing ranking channel subscriber authority & video age...",
+  "Scoring keyword difficulty, saturation & small-channel openings...",
+];
+
+function KeywordSerpUrlSync({ onQuery }: { onQuery: (q: string) => void }) {
+  const sp = useSearchParams();
+  const q = (sp.get("q") || sp.get("keyword") || "").trim();
+  const lastRef = useRef("");
+  useEffect(() => {
+    if (!q || lastRef.current === q) return;
+    lastRef.current = q;
+    onQuery(q);
+  }, [q, onQuery]);
+  return null;
+}
+
 export default function KeywordDifficultyChecker() {
   const [keyword, setKeyword] = useState("");
   const [activePreset, setActivePreset] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadingStage, setLoadingStage] = useState(0);
   const [error, setError] = useState("");
   const [result, setResult] = useState<KeywordSerpResult | null>(null);
   const { checkLimit, increment, limitReachedTool, closeLimitModal } = useUsage();
 
-  const handleAnalyze = async (override?: string) => {
+  const handleAnalyze = useCallback(async (override?: string) => {
     const query = (override ?? keyword).trim();
     if (query.length < 2) {
       setError("Enter a YouTube search keyword phrase (at least 2 characters).");
@@ -60,6 +80,10 @@ export default function KeywordDifficultyChecker() {
 
     setError("");
     setLoading(true);
+    setLoadingStage(0);
+    const stageTimer = setInterval(() => {
+      setLoadingStage((prev) => (prev < LOADING_STAGES.length - 1 ? prev + 1 : prev));
+    }, 1800);
     try {
       const resp = await fetch("/api/keyword-serp", {
         method: "POST",
@@ -76,9 +100,15 @@ export default function KeywordDifficultyChecker() {
     } catch {
       setError("Network error while analyzing live YouTube SERP. Please retry.");
     } finally {
+      clearInterval(stageTimer);
       setLoading(false);
     }
-  };
+  }, [checkLimit, increment, keyword]);
+
+  const handleUrlAuto = useCallback((q: string) => {
+    setKeyword(q);
+    void handleAnalyze(q);
+  }, [handleAnalyze]);
 
   return (
     <ToolPageLayout
@@ -87,6 +117,9 @@ export default function KeywordDifficultyChecker() {
       description="Inspect YouTube's live top-10 search results for any keyword. Measure difficulty score (0–100), small-channel ranking opportunity, exact-match title saturation, and median views with zero extensions."
     >
       <div className="space-y-6">
+        <Suspense fallback={null}>
+          <KeywordSerpUrlSync onQuery={handleUrlAuto} />
+        </Suspense>
         <UsageBanner toolSlug="youtube-keyword-difficulty-checker" />
         <LimitReachedModal
           isOpen={!!limitReachedTool}
@@ -138,7 +171,23 @@ export default function KeywordDifficultyChecker() {
 
         {error && <ErrorNotice message={error} onRetry={() => void handleAnalyze()} />}
 
-        {result && (
+        {loading && (
+          <div className="rounded-3xl border border-purple-200 bg-purple-50/60 p-6 space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="w-3 h-3 rounded-full bg-purple-600 animate-ping shrink-0" />
+              <p className="text-sm font-extrabold text-purple-950">
+                {LOADING_STAGES[loadingStage]}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div key={idx} className="h-20 rounded-2xl bg-white/80 border border-purple-100 animate-pulse" />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!loading && result && (
           <div className="space-y-6">
             {/* KPI Score Row */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

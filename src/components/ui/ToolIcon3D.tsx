@@ -162,6 +162,7 @@ export default function ToolIcon3D({
             width={px * 2}
             height={px * 2}
             unoptimized
+            loading="eager"
             className="ti-img"
             aria-hidden="true"
           />

@@ -65,7 +65,7 @@ export default function Hero3DShowcase() {
 
   return (
     <div
-      className="relative max-w-6xl mx-auto mt-10 mb-6 px-1 sm:px-4 select-none"
+      className="google-anno-skip relative max-w-6xl mx-auto mt-12 sm:mt-14 mb-6 px-1 sm:px-4 select-none"
       style={{ perspective: "1400px" }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
@@ -242,8 +242,8 @@ export default function Hero3DShowcase() {
                   </span>
                 </div>
 
-                {/* 3 Mini Metric Cards */}
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-3 mb-4">
+                {/* 3 Mini Metric Cards — stacked cleanly on narrow mobile phones to prevent truncated labels */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-4">
                   <div className="rounded-xl bg-white/[0.06] border border-white/10 p-3 shadow-inner">
                     <div className="text-[11px] font-bold uppercase text-slate-300 truncate">
                       US Finance RPM

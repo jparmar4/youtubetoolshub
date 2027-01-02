@@ -387,7 +387,7 @@ export default async function BlogPostPage({
 
             <div className="min-h-screen bg-slate-50 overflow-x-clip">
                 {/* Header */}
-                <header className="py-8 lg:py-12 relative overflow-hidden text-center lg:text-left">
+                <header className="google-anno-skip py-8 lg:py-12 relative overflow-hidden text-center lg:text-left">
                     <div className="absolute top-0 left-0 w-full h-full bg-white/50 backdrop-blur-3xl -z-10" />
                     <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-purple-200/20 blur-[100px] rounded-full -z-10" />
 
@@ -551,7 +551,9 @@ export default async function BlogPostPage({
 
                             {/* In-Article Table of Contents for Google Jump-to sitelinks */}
                             {tocHeadings.length >= 2 && (
-                                <TableOfContents headings={tocHeadings} className="mb-8" />
+                                <div className="google-anno-skip">
+                                    <TableOfContents headings={tocHeadings} className="mb-8" />
+                                </div>
                             )}
 
                             {ymylType && <YmylDisclaimer type={ymylType} className="mb-8" />}

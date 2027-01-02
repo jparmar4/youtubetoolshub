@@ -250,10 +250,10 @@ export default function HighRpmSidebar({
               </span>
               <div>
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 block">
-                  Tier-1 Creator Suite
+                  Creator Finance Suite
                 </span>
                 <h2 className="text-base font-black text-slate-900 font-outfit leading-tight">
-                  Related High-RPM Tools
+                  Creator Revenue Tools
                 </h2>
               </div>
             </div>
@@ -298,7 +298,7 @@ export default function HighRpmSidebar({
             >
               <span className="inline-flex items-center gap-1.5">
                 <FaChartBar className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>2026 CPM &amp; RPM Benchmark Report</span>
+                <span>2027 CPM &amp; RPM Benchmark Report</span>
               </span>
               <FaArrowRight className="w-3 h-3 shrink-0" />
             </Link>

@@ -162,7 +162,7 @@ export default function MobileDrawer({ open, onClose }: MobileDrawerProps) {
                   >
                     <span>Creator Finance &amp; Tax Suite</span>
                     <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
-                      High-CPC
+                      RPM
                     </span>
                   </Link>
 

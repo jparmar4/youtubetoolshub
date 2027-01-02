@@ -1,16 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   FaArrowRight,
+  FaCheck,
   FaCheckCircle,
   FaDownload,
   FaExclamationTriangle,
   FaFire,
+  FaLink,
   FaPrint,
   FaSearch,
   FaSpinner,
+  FaUpload,
   FaYoutube,
 } from "react-icons/fa";
 import ToolPageLayout from "@/components/tools/ToolPageLayout";
@@ -201,6 +205,18 @@ const preLaunchChecklist = [
   { id: "audio", label: "Dialogue loudness hits -14 LUFS with clean room sound", points: 10 },
 ];
 
+function ChannelAuditUrlSync({ onHandle }: { onHandle: (h: string) => void }) {
+  const sp = useSearchParams();
+  const h = (sp.get("handle") || sp.get("channel") || "").trim();
+  const ranRef = useRef("");
+  useEffect(() => {
+    if (!h || ranRef.current === h) return;
+    ranRef.current = h;
+    onHandle(h);
+  }, [h, onHandle]);
+  return null;
+}
+
 export default function ChannelAudit() {
   const [mode, setMode] = useState<"live" | "checklist">("live");
   const [query, setQuery] = useState("");
@@ -208,13 +224,18 @@ export default function ChannelAudit() {
   const [error, setError] = useState("");
   const [report, setReport] = useState<LiveAuditReport | null>(null);
 
+  // White-label agency branding for printable PDF & client exports
+  const [agencyName, setAgencyName] = useState("");
+  const [agencyLogo, setAgencyLogo] = useState<string | null>(null);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
+
   // Manual pre-launch checklist fallback
   const [checkedIds, setCheckedIds] = useState<string[]>(["niche", "packaging"]);
 
   const { limitReachedTool, closeLimitModal } = useUsage();
   const { downloadText } = useExport();
 
-  const runLiveAudit = async (override?: string) => {
+  const runLiveAudit = useCallback(async (override?: string) => {
     const target = (override ?? query).trim();
     if (!target) {
       setError("Enter a YouTube @handle, channel URL, or UC... Channel ID.");
@@ -251,6 +272,30 @@ export default function ChannelAudit() {
     } finally {
       setLoading(false);
     }
+  }, [query]);
+
+  const handleAutoHandle = useCallback((h: string) => {
+    setQuery(h);
+    void runLiveAudit(h);
+  }, [runLiveAudit]);
+
+  const handleAgencyLogoUpload = (file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = () => setAgencyLogo(String(reader.result || ""));
+    reader.readAsDataURL(file);
+  };
+
+  const copyShareableAuditUrl = async () => {
+    if (!report) return;
+    const url = `${window.location.origin}/tools/youtube-channel-audit?handle=${encodeURIComponent(report.handle)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedShareLink(true);
+      setTimeout(() => setCopiedShareLink(false), 2000);
+    } catch {
+      // ignore
+    }
   };
 
   const buildReportText = (r: LiveAuditReport) =>
@@ -280,6 +325,9 @@ export default function ChannelAudit() {
       description="Scan any public YouTube @handle to score outlier velocity, title economy, upload cadence, and view floor—with printable PDF & TXT action reports."
     >
       <div className="space-y-6">
+        <Suspense fallback={null}>
+          <ChannelAuditUrlSync onHandle={handleAutoHandle} />
+        </Suspense>
         <UsageBanner toolSlug="youtube-channel-audit" />
         <LimitReachedModal isOpen={!!limitReachedTool} onClose={closeLimitModal} toolSlug={limitReachedTool} />
 
@@ -356,6 +404,69 @@ export default function ChannelAudit() {
 
             {report && (
               <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                {/* White-Label Client PDF Customization Strip (hidden on print, applies custom brand header to print) */}
+                <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 flex flex-col sm:flex-row sm:items-center gap-3 print:hidden">
+                  <div className="flex-1 min-w-0">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                      White-Label PDF Header (Optional Agency / Studio Name)
+                    </label>
+                    <input
+                      type="text"
+                      value={agencyName}
+                      onChange={(e) => setAgencyName(e.target.value)}
+                      placeholder="e.g., Acme Creator Agency — Prepared for Client"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-purple-500 focus:outline-none"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0 sm:pt-4">
+                    <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-purple-400 text-xs font-bold text-slate-700">
+                      <FaUpload className="w-3 h-3 text-purple-600" />
+                      <span>{agencyLogo ? "Change Logo" : "Upload Logo"}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleAgencyLogoUpload(f);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => void copyShareableAuditUrl()}
+                      className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold"
+                    >
+                      {copiedShareLink ? <FaCheck className="w-3 h-3" /> : <FaLink className="w-3 h-3" />}
+                      <span>{copiedShareLink ? "Link Copied!" : "Share Audit URL"}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {(agencyName.trim() || agencyLogo) && (
+                  <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                    <div className="flex items-center gap-3">
+                      {agencyLogo && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={agencyLogo}
+                          alt={agencyName || "Agency logo"}
+                          className="h-10 w-auto max-w-[140px] object-contain rounded"
+                        />
+                      )}
+                      {agencyName.trim() && (
+                        <span className="text-sm font-black text-slate-900 tracking-tight">
+                          {agencyName.trim()}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      YouTube Channel Growth Audit · 2027
+                    </span>
+                  </div>
+                )}
+
                 {/* Report Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
                   <div className="flex items-center gap-3.5">

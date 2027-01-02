@@ -32,10 +32,10 @@ export default function ScrollToTop() {
         <button
             type="button"
             onClick={scrollToTop}
-            className="fixed bottom-6 right-6 z-50 p-3 rounded-full bg-purple-600 hover:bg-purple-700 text-white shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2"
+            className="google-anno-skip fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 p-3 rounded-full bg-slate-900 hover:bg-purple-700 text-white shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 cursor-pointer"
             aria-label="Scroll to top"
         >
-            <FaArrowUp className="w-5 h-5" aria-hidden="true" />
+            <FaArrowUp className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
         </button>
     );
 }
